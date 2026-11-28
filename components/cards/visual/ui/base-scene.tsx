@@ -200,9 +200,8 @@ const ButtonsAboveCanvas = observer(() => {
   const visualTab = getSearchParam('visual-tab')
   const updateSearchParams = useUpdateSearchParams()
 
-  const view = state.isThirdPersonView
-    ? 'Third Person View'
-    : 'First Person View'
+  const view =
+    state.playerView === 'third' ? 'Third Person View' : 'First Person View'
 
   if (isMobile) {
     return <GameModeInfo />

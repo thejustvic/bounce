@@ -40,7 +40,7 @@ export const BaseCharacter = observer(
 
     const is3DSceneLocked = globalState.is3DSceneLocked
     const playerSize = globalState.playerSize
-    const isThirdPersonView = globalState.isThirdPersonView
+    const isThirdPersonView = globalState.playerView === 'third'
 
     const meshRef = useRef<Mesh>(null)
     const visualRef = useRef<Group>(null) // interpolated visual container

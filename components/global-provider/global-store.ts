@@ -11,7 +11,8 @@ import {
   Card,
   CardVisualType,
   GameModeType,
-  PlayerSizeType
+  PlayerSizeType,
+  PlayerViewType
 } from '../cards/types'
 import {AuthTabGroup, Tab, Theme} from './types'
 
@@ -37,10 +38,10 @@ interface State {
     anonymously: boolean
     logout: boolean
   }
-  isThirdPersonView: boolean
   gameMode: GameModeType[number]
   selectedVisualMode: CardVisualType[number] | undefined
   playerSize: PlayerSizeType[number]
+  playerView: PlayerViewType[number]
   isVisualModalFromRightDrawerOpen?: boolean
   eggsTotalCount: number
   eggsLeftToCollect: number
@@ -71,10 +72,10 @@ export class GlobalStore {
       anonymously: false,
       logout: false
     },
-    isThirdPersonView: false,
     gameMode: 'none',
     selectedVisualMode: undefined,
     playerSize: 'human',
+    playerView: 'third',
     isVisualModalFromRightDrawerOpen: false,
     eggsTotalCount: 0,
     eggsLeftToCollect: 0,
@@ -103,8 +104,8 @@ export class GlobalStore {
       'rightDrawerWidth',
       'leftDrawerWidth',
       'tab',
-      'isThirdPersonView',
       'playerSize',
+      'playerView',
       'eggsTotalCount',
       'eggsLeftToCollect',
       'isAllCompletedInScene'
@@ -128,16 +129,16 @@ export class GlobalStore {
     this.state.isVisualModalFromRightDrawerOpen = value
   }
 
-  setThirdPersonView = (value: boolean): void => {
-    this.state.isThirdPersonView = value
-  }
-
   setGameMode = (gameMode: GameModeType[number]): void => {
     this.state.gameMode = gameMode
   }
 
   setPlayerSize = (playerSize: PlayerSizeType[number]): void => {
     this.state.playerSize = playerSize
+  }
+
+  setPlayerView = (playerView: PlayerViewType[number]): void => {
+    this.state.playerView = playerView
   }
 
   setNavbarWidth = (navbarWidth: State['navbarWidth']): void => {

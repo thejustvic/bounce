@@ -85,7 +85,9 @@ const usePersonViewToggle = () => {
           if (globalState.is3DSceneLocked) {
             return
           }
-          globalStore.setThirdPersonView(!globalState.isThirdPersonView)
+          globalStore.setPlayerView(
+            globalState.playerView === 'first' ? 'third' : 'first'
+          )
         }
       }
     },

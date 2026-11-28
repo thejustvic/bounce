@@ -7,7 +7,12 @@ import {observer} from 'mobx-react-lite'
 import {useCardChecklistStore} from '../../card-checklist/card-checklist-store'
 import {useCardHandlers} from '../../cards-handlers'
 import {getSearchCard} from '../../get-search-card'
-import {CardVisualType, GameModeType, PlayerSizeType} from '../../types'
+import {
+  CardVisualType,
+  GameModeType,
+  PlayerSizeType,
+  PlayerViewType
+} from '../../types'
 import {pluralize} from '../../visual/utils/helpers'
 import {CardInfoShowData} from '../card-info-show-data'
 import {useCardInfoStore} from '../card-info-store'
@@ -51,6 +56,7 @@ const SpringContent = () => {
     <>
       <ChooseGameMode />
       <ChoosePlayerSize />
+      <ChoosePlayerView />
       <ChooseTulipColor />
     </>
   )
@@ -154,6 +160,19 @@ const ChoosePlayerSize = observer(() => {
   )
 })
 
+const ChoosePlayerView = observer(() => {
+  const [state] = useCardInfoStore()
+  return (
+    <CardInfoShowData
+      loading={state.card.loading}
+      error={state.card.error?.message}
+      data={<PlayerView />}
+      prefix={'user view'}
+      className="items-center"
+    />
+  )
+})
+
 const TwRadio = tw.div`
   flex
   gap-1
@@ -179,25 +198,57 @@ const PlayerSize = observer(() => {
   const [state, store] = useGlobalStore()
 
   return (
-    <TwWrapper>
-      {playerSizes.map(playerSize => {
-        return (
-          <TwRadio
-            key={playerSize}
-            onClick={() => store.setPlayerSize(playerSize)}
-          >
-            <div>{playerSize}</div>
-            <input
-              type="radio"
-              name="radio-player-size"
-              className="radio"
-              checked={state?.playerSize === playerSize}
-              readOnly
-            />
-          </TwRadio>
-        )
-      })}
-    </TwWrapper>
+    <div className="flex flex-col flex-1 gap-1 mb-2">
+      <TwWrapper>
+        {playerSizes.map(playerSize => {
+          return (
+            <TwRadio
+              key={playerSize}
+              onClick={() => store.setPlayerSize(playerSize)}
+            >
+              <div>{playerSize}</div>
+              <input
+                type="radio"
+                name="radio-player-size"
+                className="radio"
+                checked={state?.playerSize === playerSize}
+                readOnly
+              />
+            </TwRadio>
+          )
+        })}
+      </TwWrapper>
+    </div>
+  )
+})
+
+const playerViews: PlayerViewType = ['first', 'third']
+
+const PlayerView = observer(() => {
+  const [state, store] = useGlobalStore()
+
+  return (
+    <div className="flex flex-col flex-1 gap-1 mb-2">
+      <TwWrapper>
+        {playerViews.map(playerView => {
+          return (
+            <TwRadio
+              key={playerView}
+              onClick={() => store.setPlayerView(playerView)}
+            >
+              <div>{playerView}</div>
+              <input
+                type="radio"
+                name="radio-player-view"
+                className="radio"
+                checked={state?.playerView === playerView}
+                readOnly
+              />
+            </TwRadio>
+          )
+        })}
+      </TwWrapper>
+    </div>
   )
 })
 
