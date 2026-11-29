@@ -18,11 +18,12 @@ import {
   useCharacterLogic
 } from './use-character-logic'
 
-// 25 in the lerp formula is the stiffness coefficient of the camera-character connection
-// for a softer camera (like in GTA), try reducing the number to 10-15. if want sharp shooter control, increase to 40-50
-const firstPersonViewSmoothnessFactor = 25
-// 15 for TPS softness
-const thirdPersonViewSmoothnessFactor = 15
+// • a lower value (5–8) means the camera lags significantly, moving in a very "jelly-like" and smooth manner
+// • a medium setting (12–18) results in a smooth, pleasant lag, without the subject leaving the frame during a rapid turn
+// • a high value (25–40) means the camera follows the model almost instantly, smoothing out only the tiniest, micro-level jerks.
+// this value in the lerp formula is the stiffness coefficient of the camera-character connection
+const firstPersonViewSmoothnessFactor = 100
+const thirdPersonViewSmoothnessFactor = 50
 
 interface BaseCharacterProps {
   moveData: RefObject<Vector2>
@@ -32,7 +33,7 @@ interface BaseCharacterProps {
 
 const sittingSpeed = 1
 const walkSpeed = 2
-const runSpeed = 6
+const runSpeed = 60
 
 export const BaseCharacter = observer(
   ({moveData, lookData, rigidBodyRef}: BaseCharacterProps) => {

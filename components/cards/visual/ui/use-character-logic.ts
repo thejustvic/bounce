@@ -502,10 +502,15 @@ export const useCharacterLogic = (
         camera.position.copy(_tempTargetCam)
       } else {
         // exponential smoothing (smoothness factor)
-        camera.position.lerp(
-          _tempTargetCam,
-          1 - Math.exp(-smoothnessFactor * delta)
-        )
+        if (isMobile) {
+          // instead of lerp, use direct copying for all models
+          camera.position.copy(_tempTargetCam)
+        } else {
+          camera.position.lerp(
+            _tempTargetCam,
+            1 - Math.exp(-smoothnessFactor * delta)
+          )
+        }
       }
     } else {
       camera.position.copy(_tempVec)
