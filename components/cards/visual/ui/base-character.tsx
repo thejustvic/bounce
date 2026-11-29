@@ -33,7 +33,7 @@ interface BaseCharacterProps {
 
 const sittingSpeed = 1
 const walkSpeed = 2
-const runSpeed = 60
+const runSpeed = 6
 
 export const BaseCharacter = observer(
   ({moveData, lookData, rigidBodyRef}: BaseCharacterProps) => {
