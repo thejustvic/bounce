@@ -1,6 +1,3 @@
-/* eslint-disable max-depth */
-/* eslint-disable max-lines */
-/* eslint-disable max-lines-per-function */
 import {useFrame, useThree} from '@react-three/fiber'
 import type {RapierRigidBody} from '@react-three/rapier'
 import {RefObject, useMemo, useRef, useState} from 'react'
