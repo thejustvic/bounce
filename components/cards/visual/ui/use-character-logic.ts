@@ -19,6 +19,9 @@ const GROUNDED_THRESHOLD = 0.1 // vertical speed threshold for ground
 const CAMERA_OFFSET = new Vector3(1, 0, 4) // x: sideways, y: up, z: back
 const CAR_CAMERA_OFFSET = new Vector3(0, 0.6, 5) // x: sideways, y: up, z: back
 
+const CAMERA_OFFSET_MOBILE = new Vector3(0, 0, 6) // x: sideways, y: up, z: back
+const CAR_CAMERA_OFFSET_MOBILE = new Vector3(0, 0.6, 6) // x: sideways, y: up, z: back
+
 // temporary variables outside the renderer to avoid Garbage Collection
 const _tempVec = new Vector3()
 const _tempEuler = new Euler()
@@ -61,6 +64,7 @@ export interface ModelCharacteristics {
   justDropped: boolean
   speed: number
   carTelemetryRef: RefObject<CarTelemetry>
+  moveData: RefObject<{x: number; y: number}>
 }
 
 export const useCharacterLogic = (
@@ -118,7 +122,12 @@ export const useCharacterLogic = (
   )
 
   const cameraOffset = useMemo(() => {
-    return playerSize === 'car' ? CAR_CAMERA_OFFSET : CAMERA_OFFSET
+    const isCar = playerSize === 'car'
+    if (isMobile) {
+      return isCar ? CAR_CAMERA_OFFSET_MOBILE : CAMERA_OFFSET_MOBILE
+    } else {
+      return isCar ? CAR_CAMERA_OFFSET : CAMERA_OFFSET
+    }
   }, [playerSize])
 
   useFrame((state, rawDelta) => {
@@ -511,6 +520,7 @@ export const useCharacterLogic = (
     isPreparingJump,
     justDropped: wasFlying.current && !isFlying.current,
     speed,
-    carTelemetryRef
+    carTelemetryRef,
+    moveData
   }
 }

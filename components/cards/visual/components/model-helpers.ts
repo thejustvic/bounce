@@ -73,11 +73,13 @@ export const getNextActionBunny = (
   controls: MovementState,
   characteristics: ModelCharacteristics
 ): ActionNameBunny => {
-  const {is3DSceneLocked, isJumping, isPreparingJump, isFlying} =
+  const {moveData, is3DSceneLocked, isJumping, isPreparingJump, isFlying} =
     characteristics
   const {forward, backward, left, right, shift, leftClick} = controls
 
-  const isMoving = forward || backward || left || right
+  const joyMagnitude = Math.hypot(moveData.current.x, moveData.current.y)
+  const isMoving = forward || backward || left || right || joyMagnitude > 0.05
+  const isWalking = shift || (joyMagnitude > 0.05 && joyMagnitude < 0.5)
 
   if (is3DSceneLocked && isFlying) {
     return 'Jump_Idle'
@@ -95,7 +97,7 @@ export const getNextActionBunny = (
     return 'Jump_Idle'
   }
 
-  if (isMoving && shift) {
+  if (isMoving && isWalking) {
     return 'Walk'
   }
 
@@ -110,11 +112,13 @@ export const getNextActionHuman = (
   controls: MovementState,
   characteristics: ModelCharacteristics
 ): ActionNameHuman => {
-  const {is3DSceneLocked, isFlying, isPreparingJump, isFalling} =
+  const {moveData, is3DSceneLocked, isFlying, isPreparingJump, isFalling} =
     characteristics
   const {forward, backward, left, right, shift, sitDown, leftClick} = controls
 
-  const isMoving = forward || backward || left || right
+  const joyMagnitude = Math.hypot(moveData.current.x, moveData.current.y)
+  const isMoving = forward || backward || left || right || joyMagnitude > 0.05
+  const isWalking = shift || (joyMagnitude > 0.05 && joyMagnitude < 0.5)
 
   if (is3DSceneLocked && isFlying) {
     return 'Jump_Loop'
@@ -148,7 +152,7 @@ export const getNextActionHuman = (
     return 'Crouch_Idle_Loop'
   }
 
-  if (isMoving && shift) {
+  if (isMoving && isWalking) {
     return 'Walk_Loop'
   }
 
@@ -167,57 +171,41 @@ export const useMoveForwardCamera = (
   group: RefObject<Group | null>,
   characteristics: ModelCharacteristics
 ): void => {
-  const {is3DSceneLocked, isThirdPersonView} = characteristics
+  const {is3DSceneLocked, isThirdPersonView, moveData} = characteristics
   const controls = usePlayerControls({is3DSceneLocked})
 
-  useFrame(state => {
+  useFrame((state, delta) => {
     if (is3DSceneLocked || !group.current) {
       return
     }
 
     const {forward, backward, left, right} = controls
-    const isMoving = forward || backward || left || right
+    const inputX =
+      moveData.current.x !== 0
+        ? moveData.current.x
+        : Number(left) - Number(right)
+    const inputZ =
+      moveData.current.y !== 0
+        ? -moveData.current.y
+        : Number(backward) - Number(forward)
 
-    // get the current camera angle (Y)
+    const isMoving = Math.abs(inputX) > 0.05 || Math.abs(inputZ) > 0.05
+
     _tempEuler.setFromQuaternion(state.camera.quaternion, 'YXZ')
     const cameraAngle = _tempEuler.y
 
     if (!isThirdPersonView) {
-      // IF FIRST PERSON VIEW: Constantly turn the model behind the camera
-      // add Math.PI to make the model look "from the camera" (forward)
-      const finalAngle = cameraAngle + Math.PI
-      targetQuaternion.setFromAxisAngle(rotationAxis, finalAngle)
-
-      // copy instantly so that the model does not lag behind when turning the head
+      targetQuaternion.setFromAxisAngle(rotationAxis, cameraAngle + Math.PI)
       group.current.quaternion.copy(targetQuaternion)
     } else if (isMoving) {
-      // IF THIRD PERSON VIEW: only return while moving
-      let offset = 0
-      if (forward) {
-        if (left) {
-          offset = Math.PI / 4
-        } else if (right) {
-          offset = -Math.PI / 4
-        }
-      } else if (backward) {
-        if (left) {
-          offset = Math.PI - Math.PI / 4
-        } else if (right) {
-          offset = -Math.PI + Math.PI / 4
-        } else {
-          offset = Math.PI
-        }
-      } else if (left) {
-        offset = Math.PI / 2
-      } else if (right) {
-        offset = -Math.PI / 2
-      }
-
+      // smooth 360-degree angle for joystick and keyboard
+      const offset = Math.atan2(inputX, -inputZ)
       const finalAngle = cameraAngle + offset + Math.PI
       targetQuaternion.setFromAxisAngle(rotationAxis, finalAngle)
 
-      // smooth turn (slerp) while moving
-      group.current.quaternion.slerp(targetQuaternion, 0.15)
+      // frame-rate-independent smooth rotation
+      const turnSmoothness = 1 - Math.exp(-12 * delta)
+      group.current.quaternion.slerp(targetQuaternion, turnSmoothness)
     }
   })
 }

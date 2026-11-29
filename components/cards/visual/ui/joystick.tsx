@@ -221,7 +221,7 @@ export const DualJoysticks: React.FC<{
     <div
       style={{
         position: 'absolute',
-        bottom: '120px',
+        bottom: '50px',
         width: '100%',
         display: 'flex',
         justifyContent: 'space-around',
