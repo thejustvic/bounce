@@ -20,7 +20,7 @@ const CAMERA_OFFSET = new Vector3(1, 0, 4) // x: sideways, y: up, z: back
 const CAR_CAMERA_OFFSET = new Vector3(0, 0.6, 5) // x: sideways, y: up, z: back
 
 const CAMERA_OFFSET_MOBILE = new Vector3(0, 0, 6) // x: sideways, y: up, z: back
-const CAR_CAMERA_OFFSET_MOBILE = new Vector3(0, 0.6, 6) // x: sideways, y: up, z: back
+const CAR_CAMERA_OFFSET_MOBILE = new Vector3(0, 0.6, 7) // x: sideways, y: up, z: back
 
 // temporary variables outside the renderer to avoid Garbage Collection
 const _tempVec = new Vector3()
