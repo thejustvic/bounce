@@ -8,6 +8,7 @@ import {CardVisualType} from '../../types'
 import {CardInfoShowData} from '../card-info-show-data'
 import {useCardInfoStore} from '../card-info-store'
 import {ChooseColorData} from './visual-content'
+import {ChoosePlayerSize, ChoosePlayerView} from './visual-content-spring'
 
 export const VisualContentSummer = observer(() => {
   const [{selectedVisualMode}, globalStore] = useGlobalStore()
@@ -28,7 +29,6 @@ export const VisualContentSummer = observer(() => {
         onChange={({target: {value}}) => {
           void updateCardVisual(value, id)
           globalStore.setSelectedVisualMode(value as CardVisualType[number])
-          globalStore.setPlayerSize('human')
         }}
         label="summer"
         groupName="tabs-visual"
@@ -43,7 +43,13 @@ export const VisualContentSummer = observer(() => {
 })
 
 const SummerContent = () => {
-  return <ChooseJellyfishColor />
+  return (
+    <>
+      <ChoosePlayerSize />
+      <ChoosePlayerView />
+      <ChooseJellyfishColor />
+    </>
+  )
 }
 
 const ChooseJellyfishColor = observer(() => {

@@ -147,7 +147,7 @@ const Range = observer(() => {
   )
 })
 
-const ChoosePlayerSize = observer(() => {
+export const ChoosePlayerSize = observer(() => {
   const [state] = useCardInfoStore()
   return (
     <CardInfoShowData
@@ -160,7 +160,7 @@ const ChoosePlayerSize = observer(() => {
   )
 })
 
-const ChoosePlayerView = observer(() => {
+export const ChoosePlayerView = observer(() => {
   const [state] = useCardInfoStore()
   return (
     <CardInfoShowData
