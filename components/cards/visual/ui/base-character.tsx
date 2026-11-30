@@ -62,7 +62,7 @@ export const BaseCharacter = observer(
       } else if (shift) {
         setSpeed(walkSpeed)
       } else {
-        setSpeed(playerSize === 'car' ? 8 : runSpeed)
+        setSpeed(playerSize === 'car' ? 12 : runSpeed)
       }
     }, [isThirdPersonView, sitDown, shift, playerSize])
 

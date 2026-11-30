@@ -99,7 +99,13 @@ export const CarModel = ({characteristics}: CarModelProps) => {
     // smooth body tilt—forward/backward (pitch) and side-to-side (roll)
     if (bodyGroup.current) {
       // during acceleration (acceleration > 0), the nose rises slightly (-X); during braking, it pitches forward (+X)
-      const targetPitch = Math.max(-0.08, Math.min(0.08, -acceleration * 0.04))
+      // ignore coasting (from 0 to -4.5); react only to sharp braking (below -4.5)
+      const effectiveAccel =
+        acceleration < 0 && acceleration > -4.5 ? 0 : acceleration
+      const targetPitch = Math.max(
+        -0.08,
+        Math.min(0.08, -effectiveAccel * 0.04)
+      )
 
       // lateral tilt is proportional to the steering angle and current speed (the body does not tilt when stationary)
       const speedFactor = Math.min(Math.abs(currentSpeed) / 5, 1)
