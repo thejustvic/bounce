@@ -59,7 +59,7 @@ export class GlobalStore {
     draggingCheckbox: undefined,
     leftDrawerOpen: false,
     rightDrawerOpen: false,
-    drawerOpenByHover: true,
+    drawerOpenByHover: false,
     alwaysShowVisualTabFullscreen: true,
     showLeftMenuOnHover: true,
     lastCardId: undefined,
