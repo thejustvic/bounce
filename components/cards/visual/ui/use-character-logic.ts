@@ -175,8 +175,9 @@ export const useCharacterLogic = (
         lookData.current.y *= lookDecay
       }
 
-      const angleView = isThirdPersonView ? 0.15 : Math.PI / 2
-      // limit gaze up/down so you don't "fall over"
+      // looking down: downward tilt is limited to a value of 0.35 radians (~20°)
+      const angleView = isThirdPersonView ? 0.35 : Math.PI / 2
+      // looking up (-Math.PI / 2): the camera can tilt straight up by 90 degrees
       _tempEuler.x = Math.max(-Math.PI / 2, Math.min(angleView, _tempEuler.x))
 
       const isDriving = Math.abs(currentSpeed.current) > 0.5
