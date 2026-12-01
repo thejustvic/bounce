@@ -23,10 +23,15 @@ export const usePlayerControls = ({
 }: PlayerControlsProps): MovementState => {
   const keys: Record<string, keyof MovementState> = {
     KeyW: 'forward',
+    ArrowUp: 'forward',
     KeyS: 'backward',
+    ArrowDown: 'backward',
     KeyA: 'left',
+    ArrowLeft: 'left',
     KeyD: 'right',
+    ArrowRight: 'right',
     ShiftLeft: 'shift',
+    ShiftRight: 'shift',
     KeyC: 'sitDown',
     Space: 'jump'
   }
@@ -57,7 +62,14 @@ export const usePlayerControls = ({
         return
       }
 
-      if (e.code === 'Space') {
+      const preventDefaultKeys = [
+        'Space',
+        'ArrowUp',
+        'ArrowDown',
+        'ArrowLeft',
+        'ArrowRight'
+      ]
+      if (preventDefaultKeys.includes(e.code)) {
         e.preventDefault()
       }
 
