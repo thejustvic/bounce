@@ -65,8 +65,8 @@ Dropdown.Menu = ({children, className, ...props}: Props) => {
 
 Dropdown.Item = ({children, ...props}: Props) => {
   return (
-    <li {...props}>
-      <a>{children}</a>
+    <li>
+      <a {...props}>{children}</a>
     </li>
   )
 }
