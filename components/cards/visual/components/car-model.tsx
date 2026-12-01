@@ -1,8 +1,9 @@
 /* eslint-disable max-lines-per-function */
 import {useGLTF} from '@react-three/drei'
 import {useFrame, useGraph} from '@react-three/fiber'
+import {useRapier} from '@react-three/rapier'
 import {useEffect, useMemo, useRef} from 'react'
-import {Group, Mesh, MeshStandardMaterial} from 'three'
+import {Group, Mesh, MeshStandardMaterial, Quaternion, Vector3} from 'three'
 import {GLTF, SkeletonUtils} from 'three-stdlib'
 import {ModelCharacteristics} from '../ui/use-character-logic'
 
@@ -41,6 +42,14 @@ interface CarModelProps {
 export const CarModel = ({characteristics}: CarModelProps) => {
   const group = useRef<Group>(null)
   const bodyGroup = useRef<Group>(null)
+  const {rapier, world} = useRapier()
+
+  // auxiliary vectors and quaternions
+  const worldPos = useMemo(() => new Vector3(), [])
+  const worldQuat = useMemo(() => new Quaternion(), [])
+  const upVector = useMemo(() => new Vector3(0, 1, 0), [])
+  const localNormal = useMemo(() => new Vector3(), [])
+  const targetSlopeQuat = useMemo(() => new Quaternion(), [])
 
   const {scene} = useGLTF('/car.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
@@ -94,6 +103,75 @@ export const CarModel = ({characteristics}: CarModelProps) => {
           }
         }
       )
+    }
+
+    // aligning the entire machine (base unit) with the slope terrain
+    if (group.current) {
+      group.current.getWorldPosition(worldPos)
+
+      // forward direction in world coordinates (taking into account the rotation of the parent group)
+      const forwardWorld = new Vector3(0, 0, 1)
+      if (group.current.parent) {
+        group.current.parent.getWorldQuaternion(worldQuat)
+        forwardWorld.applyQuaternion(worldQuat)
+      }
+
+      // a beam under the front wheels and under the rear wheels (a wheelbase of ~0.5 m in global scale)
+      const wheelbaseOffset = 0.5
+      const frontOrigin = {
+        x: worldPos.x + forwardWorld.x * wheelbaseOffset,
+        y: worldPos.y + 0.6,
+        z: worldPos.z + forwardWorld.z * wheelbaseOffset
+      }
+      const rearOrigin = {
+        x: worldPos.x - forwardWorld.x * wheelbaseOffset,
+        y: worldPos.y + 0.6,
+        z: worldPos.z - forwardWorld.z * wheelbaseOffset
+      }
+
+      const frontHit = world.castRayAndGetNormal(
+        new rapier.Ray(frontOrigin, {x: 0, y: -1, z: 0}),
+        1.1,
+        true,
+        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC
+      )
+      const rearHit = world.castRayAndGetNormal(
+        new rapier.Ray(rearOrigin, {x: 0, y: -1, z: 0}),
+        1.1,
+        true,
+        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC
+      )
+
+      const bothGrounded = Boolean(frontHit && rearHit)
+      const fullyAirborne = !frontHit && !rearHit
+
+      if (bothGrounded && frontHit?.normal && rearHit?.normal) {
+        // averaging the normals of the front and rear axes for smoothness
+        localNormal
+          .set(
+            (frontHit.normal.x + rearHit.normal.x) * 0.5,
+            (frontHit.normal.y + rearHit.normal.y) * 0.5,
+            (frontHit.normal.z + rearHit.normal.z) * 0.5
+          )
+          .normalize()
+
+        if (group.current.parent) {
+          group.current.parent.getWorldQuaternion(worldQuat)
+          localNormal.applyQuaternion(worldQuat.invert())
+        }
+
+        targetSlopeQuat.setFromUnitVectors(upVector, localNormal)
+      } else if (fullyAirborne) {
+        // in flight, the craft smoothly levels out with the horizon
+        targetSlopeQuat.identity()
+      }
+      // if frontHit === null and rearHit !== null (the moment of taking off from the edge of the ramp!),
+      // do NOT change targetSlopeQuat — the car maintains its incline angle!
+
+      // variable speed: on the ground, the suspension reacts quickly (10); in flight, inertia maintains the angle (1.2)
+      const responsiveness = bothGrounded ? 10 : 1.2
+      const slopeSmoothness = 1 - Math.exp(-responsiveness * delta)
+      group.current.quaternion.slerp(targetSlopeQuat, slopeSmoothness)
     }
 
     // smooth body tilt—forward/backward (pitch) and side-to-side (roll)

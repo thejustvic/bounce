@@ -2,13 +2,13 @@ export const oceanSandVertexShader = `
   varying float vDist;
   varying float vDepth;
   varying vec2 vUv;
+  varying vec2 vWorldXY;
 
   void main() {
       vUv = uv;
-      vDepth = position.z; // depth of landscape
-
-      // calculate the distance from the center of the mesh
+      vWorldXY = position.xy;
       vDist = length(position.xy);
+      vDepth = vDist > 100.0 ? position.z : 0.0;
 
       csm_Position = position;
   }

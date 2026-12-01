@@ -6,7 +6,7 @@ import {observer} from 'mobx-react-lite'
 import {RefObject, useLayoutEffect, useRef, useState} from 'react'
 import {isMobile} from 'react-device-detect'
 import type {Group, Mesh} from 'three'
-import {PlayerSizeType} from '../../types'
+import {CardVisualType, PlayerSizeType} from '../../types'
 import {BunnyModel} from '../components/bunny-model'
 import {CarModel} from '../components/car-model'
 import {HumanModel} from '../components/human-model'
@@ -98,9 +98,10 @@ export const BaseCharacter = observer(
         )}
         <RigidBody
           ref={rigidBodyRef}
-          position={[0, 0, 120]}
+          position={getPlayerStartPosition(globalState.selectedVisualMode)}
           colliders={false}
           lockRotations
+          ccd // prevents sinking into the slope surface at speed
         >
           <group ref={visualRef}>
             {/* visual */}
@@ -114,6 +115,8 @@ export const BaseCharacter = observer(
             <CapsuleCollider
               args={argsCapsuleCollider}
               position={positionCapsuleCollider}
+              friction={0}
+              restitution={0}
             />
           </group>
         </RigidBody>
@@ -121,6 +124,31 @@ export const BaseCharacter = observer(
     )
   }
 )
+
+const getPlayerStartPosition = (
+  selectedVisualMode: CardVisualType[number] | undefined
+): [number, number, number] => {
+  const ocean: [number, number, number] = [0, 0, 100]
+  const land: [number, number, number] = [0, 0, 120]
+
+  switch (selectedVisualMode) {
+    case 'spring': {
+      return land
+    }
+    case 'summer': {
+      return ocean
+    }
+    case 'autumn': {
+      return land
+    }
+    case 'winter': {
+      return land
+    }
+    default: {
+      return land
+    }
+  }
+}
 
 const getJumpForce = (playerSize: PlayerSizeType[number]) => {
   const human = 4

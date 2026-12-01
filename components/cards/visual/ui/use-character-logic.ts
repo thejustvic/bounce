@@ -290,7 +290,7 @@ export const useCharacterLogic = (
       body.setLinvel(
         {
           x: forwardX * currentSpeed.current,
-          y: currentVel.y,
+          y: currentVel.y, // always keep Rapier’s natural gravity!
           z: forwardZ * currentSpeed.current
         },
         true

@@ -48,7 +48,7 @@ export const Snowland = () => {
           normalMap={sandNormal}
           normalScale={new Vector2(1, 1)} // microrelief strength control
           displacementMap={snowDisp}
-          displacementScale={0.1} // height of snow mounds (e.g. 20cm)
+          displacementScale={0.1} // height of snow mounds (e.g. 10cm)
           aoMap={snowAO}
           aoMapIntensity={1.5} // enhances dark areas
           color="#e8f8fc"
