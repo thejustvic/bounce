@@ -8,6 +8,7 @@ import {CardVisualType} from '../../types'
 import {CardInfoShowData} from '../card-info-show-data'
 import {useCardInfoStore} from '../card-info-store'
 import {ChooseColorData} from './visual-content'
+import {ChoosePlayerSize, ChoosePlayerView} from './visual-content-spring'
 
 export const VisualContentWinter = observer(() => {
   const [{selectedVisualMode}, globalStore] = useGlobalStore()
@@ -43,7 +44,13 @@ export const VisualContentWinter = observer(() => {
 })
 
 const WinterContent = () => {
-  return <ChooseBaubleColor />
+  return (
+    <>
+      <ChoosePlayerSize />
+      <ChoosePlayerView />
+      <ChooseBaubleColor />
+    </>
+  )
 }
 
 const ChooseBaubleColor = observer(() => {

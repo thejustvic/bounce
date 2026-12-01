@@ -6,6 +6,7 @@ import {useCardHandlers} from '../../cards-handlers'
 import {getSearchCard} from '../../get-search-card'
 import {CardVisualType} from '../../types'
 import {useCardInfoStore} from '../card-info-store'
+import {ChoosePlayerSize, ChoosePlayerView} from './visual-content-spring'
 
 export const VisualContentAutumn = observer(() => {
   const [{selectedVisualMode}, globalStore] = useGlobalStore()
@@ -33,7 +34,18 @@ export const VisualContentAutumn = observer(() => {
         checked={checked}
         icon={checked ? IconCircleCheck : IconCircle}
       />
-      <Tabs.TabContent className="p-2">autumn</Tabs.TabContent>
+      <Tabs.TabContent className="p-2">
+        <AutumnContent />
+      </Tabs.TabContent>
+    </>
+  )
+})
+
+const AutumnContent = observer(() => {
+  return (
+    <>
+      <ChoosePlayerSize />
+      <ChoosePlayerView />
     </>
   )
 })

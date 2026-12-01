@@ -29,6 +29,7 @@ export const VisualContentSummer = observer(() => {
         onChange={({target: {value}}) => {
           void updateCardVisual(value, id)
           globalStore.setSelectedVisualMode(value as CardVisualType[number])
+          globalStore.setPlayerSize('car')
         }}
         label="summer"
         groupName="tabs-visual"
@@ -42,7 +43,7 @@ export const VisualContentSummer = observer(() => {
   )
 })
 
-const SummerContent = () => {
+const SummerContent = observer(() => {
   return (
     <>
       <ChoosePlayerSize />
@@ -50,7 +51,7 @@ const SummerContent = () => {
       <ChooseJellyfishColor />
     </>
   )
-}
+})
 
 const ChooseJellyfishColor = observer(() => {
   const [state] = useCardInfoStore()

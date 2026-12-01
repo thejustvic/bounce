@@ -4,6 +4,7 @@ import {Tabs} from '@/components/daisyui/tabs'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {IconCircle, IconCircleCheck} from '@tabler/icons-react'
 import {observer} from 'mobx-react-lite'
+import {useId} from 'react'
 import {useCardChecklistStore} from '../../card-checklist/card-checklist-store'
 import {useCardHandlers} from '../../cards-handlers'
 import {getSearchCard} from '../../get-search-card'
@@ -196,7 +197,7 @@ const playerSizes: PlayerSizeType = ['human', 'bunny', 'car']
 
 const PlayerSize = observer(() => {
   const [state, store] = useGlobalStore()
-
+  const radioGroupName = useId()
   return (
     <div className="flex flex-col flex-1 gap-1 mb-2">
       <TwWrapper>
@@ -209,7 +210,7 @@ const PlayerSize = observer(() => {
               <div>{playerSize}</div>
               <input
                 type="radio"
-                name="radio-player-size"
+                name={`radio-player-size-${radioGroupName}`}
                 className="radio"
                 checked={state?.playerSize === playerSize}
                 readOnly
@@ -226,7 +227,7 @@ const playerViews: PlayerViewType = ['first', 'third']
 
 const PlayerView = observer(() => {
   const [state, store] = useGlobalStore()
-
+  const radioGroupName = useId()
   return (
     <div className="flex flex-col flex-1 gap-1 mb-2">
       <TwWrapper>
@@ -239,7 +240,7 @@ const PlayerView = observer(() => {
               <div>{playerView}</div>
               <input
                 type="radio"
-                name="radio-player-view"
+                name={`radio-player-view-${radioGroupName}`}
                 className="radio"
                 checked={state?.playerView === playerView}
                 readOnly
