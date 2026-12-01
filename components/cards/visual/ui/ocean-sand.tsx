@@ -1,5 +1,9 @@
 import {useFrame, useLoader} from '@react-three/fiber'
-import {HeightfieldCollider, RigidBody} from '@react-three/rapier'
+import {
+  CuboidCollider,
+  HeightfieldCollider,
+  RigidBody
+} from '@react-three/rapier'
 import {useMemo, useRef} from 'react'
 import {
   CatmullRomCurve3,
@@ -98,13 +102,19 @@ export const OceanSand = () => {
           {x: size, y: 1, z: size} // scale: width X, height multiplier Y (1), length Z
         ]}
       />
+
+      {/* invisible support at depth MAX_DEPTH for the entire ocean (1000x1000 m) */}
+      <CuboidCollider
+        args={[500, 0.5, 500]}
+        position={[0, TERRAIN_CONFIG.MAX_DEPTH - 0.5, 0]}
+      />
     </RigidBody>
   )
 }
 
 const TERRAIN_CONFIG = {
-  SEGMENTS: 384,
-  TOTAL_RADIUS: 500,
+  SEGMENTS: 512,
+  TOTAL_RADIUS: 300,
   MAX_DEPTH: -10,
   SURFACE_Z: 0,
   START_Y: 100,
@@ -207,6 +217,14 @@ const createSlopedBottom = () => {
 
         // slightly depressed track (-0.18 m) and gentle dunes all around
         const trackBed = -0.18 * (1 - smoothTrackMask)
+
+        // a separate mask specifically for the gradual increase in dune height beyond the track
+        const duneFade = Math.max(
+          0,
+          Math.min(1, (dist - halfWidth * 0.9) / (halfWidth * 2.2))
+        )
+        const smoothDuneFade = duneFade * duneFade * (3 - 2 * duneFade)
+
         const offTrackDunes =
           (Math.sin(x * 0.12) * Math.cos(y * 0.12) * 1.3 +
             Math.sin((x + y) * 0.07) * 1.1) *
@@ -216,7 +234,7 @@ const createSlopedBottom = () => {
           SURFACE_Z +
           trackBed +
           trackJumps * (1 - smoothTrackMask) +
-          offTrackDunes * smoothTrackMask
+          offTrackDunes * smoothDuneFade
       } else if (distance <= END_Y) {
         const t = (distance - START_Y) / (END_Y - START_Y)
         const smoothT = t * t * (3 - 2 * t)
@@ -229,6 +247,36 @@ const createSlopedBottom = () => {
   }
 
   attr.needsUpdate = true
+
+  // --- TRIMMING CORNERS TO A ROUND SHAPE ---
+  const indexAttr = geo.getIndex()
+  if (indexAttr) {
+    const oldIndices = indexAttr.array
+    const newIndices: number[] = []
+    const maxRadiusSq = Math.pow(TERRAIN_CONFIG.TOTAL_RADIUS - 2, 2)
+
+    for (let i = 0; i < oldIndices.length; i += 3) {
+      const a = oldIndices[i]
+      const b = oldIndices[i + 1]
+      const c = oldIndices[i + 2]
+
+      const distASq = pos[a * 3] ** 2 + pos[a * 3 + 1] ** 2
+      const distBSq = pos[b * 3] ** 2 + pos[b * 3 + 1] ** 2
+      const distCSq = pos[c * 3] ** 2 + pos[c * 3 + 1] ** 2
+
+      if (
+        distASq <= maxRadiusSq &&
+        distBSq <= maxRadiusSq &&
+        distCSq <= maxRadiusSq
+      ) {
+        newIndices.push(a, b, c)
+      }
+    }
+
+    geo.setIndex(newIndices)
+  }
+  // --- END OF TRIMMING CORNERS TO A ROUND SHAPE ---
+
   geo.computeVertexNormals()
   geo.computeBoundingSphere()
 
