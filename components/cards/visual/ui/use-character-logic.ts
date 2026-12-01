@@ -1,5 +1,6 @@
 import {useFrame, useThree} from '@react-three/fiber'
 import type {RapierRigidBody} from '@react-three/rapier'
+import {useRapier} from '@react-three/rapier'
 import {RefObject, useMemo, useRef, useState} from 'react'
 import {isMobile} from 'react-device-detect'
 import {Euler, Group, PerspectiveCamera, Vector3} from 'three'
@@ -83,6 +84,9 @@ export const useCharacterLogic = (
   )
   const controls = usePlayerControls({is3DSceneLocked})
   const {camera} = useThree()
+  const {rapier, world} = useRapier()
+  const rayOrigin = useMemo(() => new Vector3(), [])
+  const rayDir = useMemo(() => new Vector3(), [])
 
   const [isPreparingJump, setIsPreparingJump] = useState(false)
 
@@ -449,6 +453,59 @@ export const useCharacterLogic = (
     if (isThirdPersonView) {
       _tempOffset.copy(cameraOffset).applyQuaternion(camera.quaternion)
       _tempTargetCam.addVectors(_tempVec, _tempOffset)
+
+      // --- START OF PROTECTION AGAINST THE CAMERA FALLING THROUGH THE FLOOR ---
+      // 1. raycast from the character to the camera's target point (protects against both floor and walls)
+      rayOrigin.copy(_tempVec)
+      rayDir.subVectors(_tempTargetCam, rayOrigin)
+      const maxDist = rayDir.length()
+
+      if (maxDist > 0.001) {
+        rayDir.normalize()
+        const ray = new rapier.Ray(rayOrigin, rayDir)
+        // castRay(ray, maxToi, solid, filterFlags, filterGroups, filterExcludeCollider, filterExcludeRigidBody)
+        // the last argument (`body`) excludes the player/machine itself from the check!
+        const hit = world.castRay(
+          ray,
+          maxDist,
+          true,
+          undefined,
+          undefined,
+          undefined,
+          body
+        )
+
+        if (hit && hit.timeOfImpact < maxDist) {
+          // move the camera closer to the character, maintaining a small offset (0.3 m) from the surface
+          const safeDist = Math.max(0.5, hit.timeOfImpact - 0.3)
+          _tempTargetCam.copy(rayOrigin).addScaledVector(rayDir, safeDist)
+        }
+      }
+
+      // additional safety measure: a beam directed from above at the camera location
+      // (in case the camera has already ended up inside the floor)
+      const downRay = new rapier.Ray(
+        {x: _tempTargetCam.x, y: _tempTargetCam.y + 10, z: _tempTargetCam.z},
+        {x: 0, y: -1, z: 0}
+      )
+      const groundHit = world.castRay(
+        downRay,
+        20,
+        true,
+        undefined,
+        undefined,
+        undefined,
+        body
+      )
+
+      if (groundHit) {
+        const groundY = _tempTargetCam.y + 10 - groundHit.timeOfImpact
+        const minCameraY = groundY + 0.35 // minimum height of the chamber above the floor (35 cm)
+        if (_tempTargetCam.y < minCameraY) {
+          _tempTargetCam.y = minCameraY
+        }
+      }
+      // --- END OF PROTECTION AGAINST THE CAMERA FALLING THROUGH THE FLOOR ---
 
       if (playerSize === 'car') {
         // for the car, establish a rigid link to the model's interpolated position (zero jitter!)
