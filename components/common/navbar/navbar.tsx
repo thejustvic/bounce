@@ -205,7 +205,12 @@ const AvatarDropdown = observer(() => {
     <Dropdown placements={['end']} hover>
       <UserImage src={user.user_metadata?.avatar_url} />
       <TwDropdownMenu>
-        {cardId && <LabelShowLeftMenu />}
+        {cardId && (
+          <div className="flex flex-col">
+            <LabelShowLeftMenu />
+            <LabelAlwaysShowVisualTabFullscreen />
+          </div>
+        )}
         <Button
           soft
           color="info"
@@ -260,11 +265,26 @@ const LabelShowLeftMenu = observer(() => {
   const [state, store] = useGlobalStore()
   return (
     <Dropdown.Item className="flex">
-      <label className="fieldset-label">
+      <label className="fieldset-label w-full justify-between">
         <span className="truncate">show left menu on hover</span>
         <Toggle
           checked={state.showLeftMenuOnHover}
           onChange={store.setShowLeftMenuOnHoverToggle}
+        />
+      </label>
+    </Dropdown.Item>
+  )
+})
+
+const LabelAlwaysShowVisualTabFullscreen = observer(() => {
+  const [state, store] = useGlobalStore()
+  return (
+    <Dropdown.Item className="flex">
+      <label className="fieldset-label w-full justify-between">
+        <span className="truncate">show visual tab fullscreen</span>
+        <Toggle
+          checked={state.alwaysShowVisualTabFullscreen}
+          onChange={store.toggleAlwaysShowVisualTabFullscreen}
         />
       </label>
     </Dropdown.Item>

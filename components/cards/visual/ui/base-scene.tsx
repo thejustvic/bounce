@@ -10,7 +10,7 @@ import {useFrame} from '@react-three/fiber'
 import {Physics, RapierRigidBody} from '@react-three/rapier'
 import {IconBrowserMaximize} from '@tabler/icons-react'
 import {observer} from 'mobx-react-lite'
-import {PropsWithChildren, RefObject, Suspense} from 'react'
+import {PropsWithChildren, RefObject, Suspense, useCallback} from 'react'
 import {isMobile} from 'react-device-detect'
 import {Lighting} from '../components/lights'
 import {pluralize} from '../utils/helpers'
@@ -195,10 +195,38 @@ const TwEggs = tw.div<ITwEggs>`
   drop-shadow-xl/25
 `
 
-const ButtonsAboveCanvas = observer(() => {
-  const [state, store] = useGlobalStore()
+export const useOpenVisualModal = () => {
+  const [, store] = useGlobalStore()
   const visualTab = getSearchParam('visual-tab')
   const updateSearchParams = useUpdateSearchParams()
+
+  const openVisualModal = useCallback(() => {
+    store.setVisualModalFromRightDrawerOpen(true)
+    updateSearchParams('visual-tab', 'true')
+  }, [store, updateSearchParams])
+
+  return {
+    isVisible: visualTab,
+    openVisualModal
+  }
+}
+
+const OpenVisualModalButton = () => {
+  const {isVisible, openVisualModal} = useOpenVisualModal()
+
+  if (isVisible) {
+    return null
+  }
+
+  return (
+    <TwModalButton soft color="info" onClick={openVisualModal}>
+      <IconBrowserMaximize />
+    </TwModalButton>
+  )
+}
+
+const ButtonsAboveCanvas = observer(() => {
+  const [state] = useGlobalStore()
 
   const view =
     state.playerView === 'third' ? 'Third Person View' : 'First Person View'
@@ -211,18 +239,7 @@ const ButtonsAboveCanvas = observer(() => {
       <TwEnterButton soft color="info" id="enter-btn">
         Enter {view} With Movement by WASD keys and spacebar
       </TwEnterButton>
-      {!visualTab && (
-        <TwModalButton
-          soft
-          color="info"
-          onClick={() => {
-            store.setVisualModalFromRightDrawerOpen(true)
-            updateSearchParams('visual-tab', 'true')
-          }}
-        >
-          <IconBrowserMaximize />
-        </TwModalButton>
-      )}
+      <OpenVisualModalButton />
     </>
   ) : (
     <>

@@ -11,14 +11,24 @@ import {useCallback, useEffect} from 'react'
 import {useSetFocusAfterTransitionEnd} from '../../modal-card/use-set-focus-after-transitionend'
 
 export const ModalVisualTab = observer(() => {
+  const [state, store] = useGlobalStore()
   const updateSearchParams = useUpdateSearchParams()
   const visualTab = getSearchParam('visual-tab')
 
   const goBack = useCallback(() => {
     if (visualTab) {
       updateSearchParams('visual-tab')
+
+      if (state.alwaysShowVisualTabFullscreen) {
+        store.setTab('info')
+      }
     }
-  }, [visualTab, updateSearchParams])
+  }, [
+    visualTab,
+    state.alwaysShowVisualTabFullscreen,
+    updateSearchParams,
+    store
+  ])
 
   return (
     <Modal

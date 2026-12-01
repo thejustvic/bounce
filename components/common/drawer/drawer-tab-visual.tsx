@@ -1,13 +1,16 @@
 import {getSearchCard} from '@/components/cards/get-search-card'
-import {canvasContainerClasses} from '@/components/cards/visual/ui/base-scene'
+import {
+  canvasContainerClasses,
+  useOpenVisualModal
+} from '@/components/cards/visual/ui/base-scene'
 import tw from '@/components/common/tw-styled-components'
 import {Tabs} from '@/components/daisyui/tabs'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Tab} from '@/components/global-provider/types'
 import {useGlobalKeyDown} from '@/hooks/use-global-key-down'
-import {getSearchParam} from '@/utils/nextjs-utils/getSearchParam'
 import {observer} from 'mobx-react-lite'
 import dynamic from 'next/dynamic'
+import {useEffect} from 'react'
 import {Loader} from '../loader'
 import {TwTab} from './drawer-tabs'
 
@@ -38,8 +41,15 @@ const TwSeeModal = tw.div`
 
 export const DrawerTabVisual = observer(() => {
   const [state, store] = useGlobalStore()
+  const {isVisible, openVisualModal} = useOpenVisualModal()
   const active = state.tab === 'visual'
-  const visualTab = getSearchParam('visual-tab')
+
+  // if the 'Visual' tab becomes active, the toggle is enabled, and the modal is not yet open, an effect is triggered that automatically opens it in full-screen mode
+  useEffect(() => {
+    if (active && state.alwaysShowVisualTabFullscreen && !isVisible) {
+      openVisualModal()
+    }
+  }, [active, state.alwaysShowVisualTabFullscreen, isVisible, openVisualModal])
 
   return (
     <>
@@ -50,10 +60,10 @@ export const DrawerTabVisual = observer(() => {
         groupName="right_drawer"
         checked={active}
       />
-      {visualTab ? (
+      {isVisible ? (
         <TwSeeModal className={canvasContainerClasses}>see modal</TwSeeModal>
       ) : (
-        <>{active && !visualTab && <VisualTabContent />}</>
+        active && !isVisible && <VisualTabContent />
       )}
     </>
   )

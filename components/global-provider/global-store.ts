@@ -26,6 +26,7 @@ interface State {
   rightDrawerOpen: boolean
   drawerOpenByHover: boolean
   showLeftMenuOnHover: boolean
+  alwaysShowVisualTabFullscreen: boolean
   lastCardId: string | undefined
   navbarWidth: number | undefined
   rightDrawerWidth: number
@@ -59,6 +60,7 @@ export class GlobalStore {
     leftDrawerOpen: false,
     rightDrawerOpen: false,
     drawerOpenByHover: false,
+    alwaysShowVisualTabFullscreen: false,
     showLeftMenuOnHover: true,
     lastCardId: undefined,
     navbarWidth: undefined,
@@ -101,6 +103,7 @@ export class GlobalStore {
       'leftDrawerOpen',
       'rightDrawerOpen',
       'showLeftMenuOnHover',
+      'alwaysShowVisualTabFullscreen',
       'rightDrawerWidth',
       'leftDrawerWidth',
       'tab',
@@ -244,6 +247,11 @@ export class GlobalStore {
 
   setIsAllCompletedInScene = (value: boolean): void => {
     this.state.isAllCompletedInScene = value
+  }
+
+  toggleAlwaysShowVisualTabFullscreen = (): void => {
+    this.state.alwaysShowVisualTabFullscreen =
+      !this.state.alwaysShowVisualTabFullscreen
   }
 }
 
