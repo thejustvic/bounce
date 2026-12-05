@@ -5,7 +5,29 @@ import {ReactNode, useEffect, useState} from 'react'
 
 type Lang = 'en' | 'ua'
 
-const CONTENT = {
+interface SeasonItem {
+  title: string
+  subtitle: string
+  description: string
+  badge: string
+  image: string
+  accent: string
+}
+
+const CONTENT: Record<
+  Lang,
+  {
+    badge: string
+    title: string
+    subtitle: string
+    pills: string[]
+    loginTitle: string
+    loginSubtitle: string
+    seasonsHeading: string
+    seasonsSubheading: string
+    seasons: SeasonItem[]
+  }
+> = {
   en: {
     badge: '✨ Real-Time Interactive 3D Worlds',
     title: 'Explore seasonal worlds, fly freely, and hang out live',
@@ -20,7 +42,7 @@ const CONTENT = {
     loginSubtitle: 'Sign in with your account or jump right in as a guest',
     seasonsHeading: 'Four Living Seasons',
     seasonsSubheading:
-      'Every world is packed with unique details and interactive elements to discover',
+      'Click any world preview to inspect the details up close',
     seasons: [
       {
         title: 'Spring',
@@ -28,6 +50,7 @@ const CONTENT = {
         description:
           'Vibrant tulips, hidden Easter eggs, and a fresh spring breeze made for carefree exploration.',
         badge: '🌷 Spring',
+        image: '/seasons/spring.png',
         accent: 'from-emerald-500/20 to-pink-500/10 border-emerald-500/30'
       },
       {
@@ -36,6 +59,7 @@ const CONTENT = {
         description:
           'Sunny shoreline featuring an interactive RC car track and an ocean teeming with glowing jellyfish.',
         badge: '🏎️ Summer',
+        image: '/seasons/summer.png',
         accent: 'from-amber-500/20 to-cyan-500/10 border-amber-500/30'
       },
       {
@@ -44,6 +68,7 @@ const CONTENT = {
         description:
           'Cozy park pathways where leaves gently drift down from the trees and react to your presence.',
         badge: '🍂 Autumn',
+        image: '/seasons/autumn.png',
         accent: 'from-orange-500/20 to-amber-700/10 border-orange-500/30'
       },
       {
@@ -52,6 +77,7 @@ const CONTENT = {
         description:
           'Snow-covered wonderland centered around a decorated holiday tree and cozy winter magic.',
         badge: '🎄 Winter',
+        image: '/seasons/winter.png',
         accent: 'from-sky-500/20 to-indigo-500/10 border-sky-500/30'
       }
     ]
@@ -70,7 +96,7 @@ const CONTENT = {
     loginSubtitle: 'Обери зручний спосіб або зайди як гість (Anonymously)',
     seasonsHeading: 'Чотири живі пори року',
     seasonsSubheading:
-      "Кожен сезон наповнений унікальними об'єктами, з якими можна взаємодіяти",
+      'Натисни на будь-який скріншот, щоб роздивитися світ у деталях',
     seasons: [
       {
         title: 'Весна',
@@ -78,6 +104,7 @@ const CONTENT = {
         description:
           'Тюльпани, великодні яйця та легка весняна атмосфера для прогулянок і польотів.',
         badge: '🌷 Весна',
+        image: '/seasons/spring.png',
         accent: 'from-emerald-500/20 to-pink-500/10 border-emerald-500/30'
       },
       {
@@ -86,6 +113,7 @@ const CONTENT = {
         description:
           'Сонячне узбережжя, перегони на радіокерованих машинках та море з живими медузами.',
         badge: '🏎️ Літо',
+        image: '/seasons/summer.png',
         accent: 'from-amber-500/20 to-cyan-500/10 border-amber-500/30'
       },
       {
@@ -94,6 +122,7 @@ const CONTENT = {
         description:
           'Затишні алеї, де з дерев плавно опадає листя, з яким можна взаємодіяти.',
         badge: '🍂 Осінь',
+        image: '/seasons/autumn.png',
         accent: 'from-orange-500/20 to-amber-700/10 border-orange-500/30'
       },
       {
@@ -102,6 +131,7 @@ const CONTENT = {
         description:
           'Засніжений простір із головною ялинкою та затишною зимовою магією.',
         badge: '🎄 Зима',
+        image: '/seasons/winter.png',
         accent: 'from-sky-500/20 to-indigo-500/10 border-sky-500/30'
       }
     ]
@@ -118,6 +148,7 @@ export function LandingContent({
   techStackSlot
 }: LandingContentProps) {
   const [lang, setLang] = useState<Lang>('en')
+  const [selectedSeason, setSelectedSeason] = useState<SeasonItem | null>(null)
 
   useEffect(() => {
     const saved = localStorage.getItem('bouncevik-lang') as Lang | null
@@ -126,6 +157,16 @@ export function LandingContent({
     } else if (navigator.language.toLowerCase().startsWith('uk')) {
       setLang('ua')
     }
+  }, [])
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedSeason(null)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
   const handleLangChange = (nextLang: Lang) => {
@@ -218,7 +259,7 @@ export function LandingContent({
           </div>
         </section>
 
-        {/* ВІТРИНА 4 СЕЗОНІВ */}
+        {/* ВІТРИНА 4 СЕЗОНІВ ІЗ СКРІНШОТАМИ */}
         <section className="flex flex-col gap-6">
           <div className="text-center">
             <h2 className="text-2xl font-bold text-white sm:text-3xl">
@@ -227,17 +268,32 @@ export function LandingContent({
             <p className="mt-1 text-sm text-slate-400">{t.seasonsSubheading}</p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {t.seasons.map(season => (
-              <div
+              <button
                 key={season.title}
-                className={`group flex flex-col justify-between rounded-2xl border bg-gradient-to-b p-5 transition-all duration-300 hover:-translate-y-1 ${season.accent}`}
+                type="button"
+                onClick={() => setSelectedSeason(season)}
+                className={`group flex flex-col overflow-hidden rounded-2xl border bg-gradient-to-b text-left transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl ${season.accent}`}
               >
-                <div>
-                  <span className="inline-block rounded-lg bg-black/30 px-2.5 py-1 text-xs font-medium text-white">
+                {/* Контейнер для скріншота */}
+                <div className="relative aspect-video w-full overflow-hidden bg-black/40">
+                  <Image
+                    src={season.image}
+                    alt={`${season.title} — ${season.subtitle}`}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-110"
+                  />
+                  {/* Бейдж поверх скріншота */}
+                  <span className="absolute left-3 top-3 rounded-lg bg-black/65 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-md">
                     {season.badge}
                   </span>
-                  <h3 className="mt-3 text-lg font-bold text-white">
+                </div>
+
+                {/* Текстовий опис */}
+                <div className="flex flex-1 flex-col p-5">
+                  <h3 className="text-lg font-bold text-white">
                     {season.title}
                   </h3>
                   <p className="text-xs font-medium text-slate-300">
@@ -247,7 +303,7 @@ export function LandingContent({
                     {season.description}
                   </p>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </section>
@@ -257,6 +313,46 @@ export function LandingContent({
           {techStackSlot}
         </section>
       </div>
+
+      {/* МОДАЛЬНЕ ВІКНО ДЛЯ ПОВНОЕКРАННОГО ПЕРЕГЛЯДУ СКРІНШОТУ */}
+      {selectedSeason && (
+        <div
+          onClick={() => setSelectedSeason(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-[#151b26] shadow-2xl"
+          >
+            <div className="relative aspect-video w-full bg-black">
+              <Image
+                src={selectedSeason.image}
+                alt={selectedSeason.title}
+                fill
+                sizes="100vw"
+                className="object-contain"
+                priority
+              />
+              <button
+                type="button"
+                onClick={() => setSelectedSeason(null)}
+                aria-label="Close preview"
+                className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white transition hover:bg-black"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-5">
+              <p className="text-sm font-bold text-white">
+                {selectedSeason.badge} — {selectedSeason.subtitle}
+              </p>
+              <p className="mt-1 text-sm text-slate-400">
+                {selectedSeason.description}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   )
 }
