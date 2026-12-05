@@ -61,14 +61,15 @@ export const InputGoogleStyle = observer(() => {
   const cardId = getSearchCard()
 
   const onSubmit = async (data: FormInputs) => {
-    if (!cardId) {
+    const text = data.q_99.trim()
+    if (!cardId || text.length === 0) {
       return
     }
     try {
       const checklists = store.getCheckboxesNotCompleted(cardId)
       const lastPosition = checklists?.[checklists.length - 1]?.position ?? null
       const newPosition = generateKeyBetween(lastPosition, null)
-      await insertCheckbox({title: data.q_99, cardId, newPosition})
+      await insertCheckbox({title: text, cardId, newPosition})
       setValue('q_99', '')
     } catch (e) {
       setValue('q_99', (e as Error).message)

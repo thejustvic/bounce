@@ -131,12 +131,14 @@ export const JellyfishModel = ({
           scale={[100, 119.153, 100]}
         />
       </group>
-      <TextRibbon
-        grid={grid}
-        position={[10, -120, 30]} // attached to one of the jellyfish's legs
-        text={text}
-        color={color}
-      />
+      {text.length > 0 && (
+        <TextRibbon
+          grid={grid}
+          position={[10, -120, 30]} // attached to one of the jellyfish's legs
+          text={text}
+          color={color}
+        />
+      )}
     </group>
   )
 }

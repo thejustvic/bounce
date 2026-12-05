@@ -26,10 +26,21 @@ const TwWrapper = tw.div`
   hover:bg-accent/20
 `
 
+interface ITwTitleWrap {
+  $isEmpty: boolean
+}
+const TwTitleWrap = tw.div<ITwTitleWrap>`
+  flex
+  flex-1
+  min-w-0
+  ${({$isEmpty}) => $isEmpty && 'h-6'}
+`
+
 const TwTitle = tw.span`
   wrap-break-words
   wrap-anywhere
   text-base-content/60
+  leading-normal
 `
 
 const TwUnsavedTitle = tw.div`
@@ -67,9 +78,9 @@ const CheckboxBase = observer((props: CheckboxProps) => {
           className="checkbox"
           onChange={() => updateCheckboxIsCompleted(!is_completed, id)}
         />
-        <div className="flex-1 min-w-0" onClick={store.startEditing}>
+        <TwTitleWrap $isEmpty={title.length === 0} onClick={store.startEditing}>
           <TwTitle>{title}</TwTitle>
-        </div>
+        </TwTitleWrap>
         {!is_completed && (
           <DragCheckboxButton
             isDragging={Boolean(globalState.draggingCheckbox)}
