@@ -24,8 +24,49 @@ import {cookies} from 'next/headers'
 import {PropsWithChildren} from 'react'
 
 export const metadata: Metadata = {
-  title: 'bounce',
-  description: 'bounce app',
+  title: {
+    default: 'Bouncevik — Interactive Seasonal 3D Worlds & Live Chat',
+    template: '%s | Bouncevik'
+  },
+  description:
+    'Jump, fly, and interact with handcrafted seasonal 3D worlds — from spring tulips and summer beach RC tracks to autumn parks and winter trees. Invite friends and chat live.',
+  keywords: [
+    'interactive 3D worlds',
+    'seasonal 3D game',
+    '3D social chat',
+    'cozy 3D exploration',
+    'free-roam 3D web game',
+    'virtual hangout',
+    'RC track beach game',
+    'Bouncevik'
+  ],
+  authors: [{name: 'Bouncevik'}],
+  creator: 'Bouncevik',
+  metadataBase: new URL('https://bouncevik.vercel.app'),
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: 'https://bouncevik.vercel.app',
+    siteName: 'Bouncevik',
+    title: 'Bouncevik — Interactive Seasonal 3D Worlds & Live Chat',
+    description:
+      'Explore and interact with handcrafted 3D seasons: spring tulips & Easter eggs, summer beach with RC track & jellyfish, autumn falling leaves, and winter festivities. Squad up and chat live!',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Bouncevik Interactive Seasonal 3D Worlds Preview'
+      }
+    ]
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Bouncevik — Interactive Seasonal 3D Worlds & Live Chat',
+    description:
+      'Jump, fly, and interact with seasonal 3D worlds — spring tulips, summer RC beach, autumn leaves, and winter trees. Invite friends & chat live!',
+    images: ['/og-image.png']
+  },
   icons: {
     icon: '/favicon.svg'
   }

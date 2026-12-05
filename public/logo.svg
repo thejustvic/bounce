@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 260">
+  <defs>
+    <linearGradient id="c" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0057b7"/>
+      <stop offset="50%" stop-color="#2e7d32"/>
+      <stop offset="100%" stop-color="#fd0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- background with only the top-left corner rounded (radius 130px) -->
+  <path
+    d="M 150,20 H 680 V 195 H 20 V 150 A 130,130 0 0 1 150,20 Z"
+    fill="#2e7d32"
+    fill-opacity="0.16" />
+
+  <!-- the text "BOUNCEVIK," which extends slightly beyond the right and bottom edges of the panel -->
+  <text
+    x="90"
+    y="205"
+    font-family="Arial, Helvetica, 'Segoe UI', Roboto, sans-serif"
+    font-size="112"
+    font-weight="800"
+    letter-spacing="2"
+    fill="url(#c)">BOUNCEVIK</text>
+</svg>

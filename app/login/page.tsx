@@ -14,10 +14,10 @@ export default async function Page() {
     <Suspense fallback={<Loading />}>
       <div className="flex flex-col items-center gap-4 pt-4">
         <Image
-          src="/favicon.svg"
-          alt="Company Logo"
-          width={260}
-          height={200}
+          src="/logo.svg"
+          alt="Bouncevik"
+          width={310}
+          height={100}
           priority
         />
         <Login cookieAuthView={cookieAuthView as AuthView} />

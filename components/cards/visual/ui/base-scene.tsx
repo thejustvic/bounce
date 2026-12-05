@@ -228,8 +228,7 @@ const OpenVisualModalButton = () => {
 const ButtonsAboveCanvas = observer(() => {
   const [state] = useGlobalStore()
 
-  const view =
-    state.playerView === 'third' ? 'Third Person View' : 'First Person View'
+  const view = `${state.playerView}-person view`
 
   if (isMobile) {
     return <GameModeInfo />
@@ -237,14 +236,14 @@ const ButtonsAboveCanvas = observer(() => {
   return state.is3DSceneLocked ? (
     <>
       <TwEnterButton soft color="info" id="enter-btn">
-        Enter {view} With Movement by WASD keys and spacebar
+        Enter {view} with movement controlled by the WASD keys and Spacebar.
       </TwEnterButton>
       <OpenVisualModalButton />
     </>
   ) : (
     <>
-      <TwExit>press ESC to Exit {view}</TwExit>
-      <TwChangeView>press v for view change</TwChangeView>
+      <TwExit>Press ESC to exit {view}.</TwExit>
+      <TwChangeView>Press V to change view.</TwChangeView>
       <GameModeInfo />
     </>
   )
