@@ -38,10 +38,11 @@ export const metadata: Metadata = {
     'free-roam 3D web game',
     'virtual hangout',
     'RC track beach game',
-    'Bouncevik'
+    'bouncevik',
+    'Viktor Pylypenko'
   ],
   authors: [{name: 'Viktor Pylypenko'}],
-  creator: 'Bouncevik',
+  creator: 'Viktor Pylypenko',
   metadataBase: new URL('https://bouncevik.vercel.app'),
   openGraph: {
     type: 'website',
