@@ -26,6 +26,7 @@ const TwTechStack = tw.h1`
   justify-center
   mb-8
   font-mono
+  text-slate-100
   text-2xl
   pointer-events-none
   drop-shadow-xl/25

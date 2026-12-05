@@ -177,7 +177,7 @@ export function LandingContent({
   const t = CONTENT[lang]
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#0f141c] text-slate-100">
+    <main className="relative min-h-screen overflow-hidden bg-[#0f141c]">
       {/* Фонове м'яке світіння */}
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#0057b7]/20 via-[#2e7d32]/15 to-[#ffdd00]/10 blur-3xl" />
 
@@ -324,13 +324,14 @@ export function LandingContent({
             onClick={e => e.stopPropagation()}
             className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-[#151b26] shadow-2xl"
           >
-            <div className="relative aspect-video w-full bg-black">
+            <div className="relative w-full">
               <Image
                 src={selectedSeason.image}
                 alt={selectedSeason.title}
-                fill
+                width={1920}
+                height={1080}
                 sizes="100vw"
-                className="object-contain"
+                className="h-auto max-h-[80vh] w-full object-contain"
                 priority
               />
               <button
