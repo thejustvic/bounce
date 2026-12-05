@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import {ReactNode, useEffect, useState} from 'react'
+import {ReactNode, useCallback, useEffect, useState} from 'react'
 import {SlinkyBAnimation} from './slinky-b-animation'
 
 type Lang = 'en' | 'ua'
@@ -11,7 +11,7 @@ interface SeasonItem {
   subtitle: string
   description: string
   badge: string
-  image: string
+  images: string[] // Бібліотека фото для цього сезону (перше — обкладинка картки)
   accent: string
 }
 
@@ -26,6 +26,7 @@ const CONTENT: Record<
     loginSubtitle: string
     seasonsHeading: string
     seasonsSubheading: string
+    photosLabel: string
     seasons: SeasonItem[]
   }
 > = {
@@ -42,16 +43,16 @@ const CONTENT: Record<
     loginTitle: 'Enter the World',
     loginSubtitle: 'Sign in with your account or jump right in as a guest',
     seasonsHeading: 'Four Living Seasons',
-    seasonsSubheading:
-      'Click any world preview to inspect the details up close',
+    seasonsSubheading: 'Click any season card to open its photo gallery',
+    photosLabel: 'photos',
     seasons: [
       {
         title: 'Spring',
         subtitle: 'Blooming Meadow',
         description:
-          'Vibrant tulips, hidden Easter eggs, and a fresh spring breeze made for carefree exploration.',
+          'Playful bunnies, vibrant tulips, and hidden Easter eggs made for carefree exploration.',
         badge: '🌷 Spring',
-        image: '/seasons/spring.png',
+        images: ['/seasons/spring-1.png', '/seasons/spring-2.png'],
         accent: 'from-emerald-500/20 to-pink-500/10 border-emerald-500/30'
       },
       {
@@ -60,7 +61,7 @@ const CONTENT: Record<
         description:
           'Sunny shoreline featuring an interactive RC car track and an ocean teeming with glowing jellyfish.',
         badge: '🏎️ Summer',
-        image: '/seasons/summer.png',
+        images: ['/seasons/summer-1.png', '/seasons/summer-2.png'],
         accent: 'from-amber-500/20 to-cyan-500/10 border-amber-500/30'
       },
       {
@@ -69,7 +70,11 @@ const CONTENT: Record<
         description:
           'Cozy park pathways where leaves gently drift down from the trees and react to your presence.',
         badge: '🍂 Autumn',
-        image: '/seasons/autumn.png',
+        images: [
+          '/seasons/autumn-1.png',
+          '/seasons/autumn-2.png',
+          '/seasons/autumn-3.png'
+        ],
         accent: 'from-orange-500/20 to-amber-700/10 border-orange-500/30'
       },
       {
@@ -78,7 +83,7 @@ const CONTENT: Record<
         description:
           'Snow-covered wonderland centered around a decorated holiday tree and cozy winter magic.',
         badge: '🎄 Winter',
-        image: '/seasons/winter.png',
+        images: ['/seasons/winter-1.png'],
         accent: 'from-sky-500/20 to-indigo-500/10 border-sky-500/30'
       }
     ]
@@ -97,15 +102,16 @@ const CONTENT: Record<
     loginSubtitle: 'Обери зручний спосіб або зайди як гість (Anonymously)',
     seasonsHeading: 'Чотири живі пори року',
     seasonsSubheading:
-      'Натисни на будь-який скріншот, щоб роздивитися світ у деталях',
+      'Натисни на картку сезону, щоб відкрити галерею його локацій',
+    photosLabel: 'фото',
     seasons: [
       {
         title: 'Весна',
         subtitle: 'Квітуча галявина',
         description:
-          'Тюльпани, великодні яйця та легка весняна атмосфера для прогулянок і польотів.',
+          'Грайливі кролики, яскраві тюльпани та великодні яйця для безтурботних прогулянок і польотів.',
         badge: '🌷 Весна',
-        image: '/seasons/spring.png',
+        images: ['/seasons/spring-1.png', '/seasons/spring-2.png'],
         accent: 'from-emerald-500/20 to-pink-500/10 border-emerald-500/30'
       },
       {
@@ -114,7 +120,7 @@ const CONTENT: Record<
         description:
           'Сонячне узбережжя, перегони на радіокерованих машинках та море з живими медузами.',
         badge: '🏎️ Літо',
-        image: '/seasons/summer.png',
+        images: ['/seasons/summer-1.png', '/seasons/summer-2.png'],
         accent: 'from-amber-500/20 to-cyan-500/10 border-amber-500/30'
       },
       {
@@ -123,16 +129,20 @@ const CONTENT: Record<
         description:
           'Затишні алеї, де з дерев плавно опадає листя, з яким можна взаємодіяти.',
         badge: '🍂 Осінь',
-        image: '/seasons/autumn.png',
+        images: [
+          '/seasons/autumn-1.png',
+          '/seasons/autumn-2.png',
+          '/seasons/autumn-3.png'
+        ],
         accent: 'from-orange-500/20 to-amber-700/10 border-orange-500/30'
       },
       {
         title: 'Зима',
         subtitle: 'Святкова площа',
         description:
-          'Засніжений простір із головною ялинкою та затишною зимовою магією.',
+          'Засніжений простір із головною ялинкою, снігопадом та затишною зимовою магією.',
         badge: '🎄 Зима',
-        image: '/seasons/winter.png',
+        images: ['/seasons/winter-1.png'],
         accent: 'from-sky-500/20 to-indigo-500/10 border-sky-500/30'
       }
     ]
@@ -149,7 +159,34 @@ export function LandingContent({
   techStackSlot
 }: LandingContentProps) {
   const [lang, setLang] = useState<Lang>('en')
-  const [selectedSeason, setSelectedSeason] = useState<SeasonItem | null>(null)
+  const [selectedSeasonIdx, setSelectedSeasonIdx] = useState<number | null>(
+    null
+  )
+  const [photoIdx, setPhotoIdx] = useState<number>(0)
+
+  const t = CONTENT[lang]
+  const activeSeason =
+    selectedSeasonIdx !== null ? t.seasons[selectedSeasonIdx] : null
+  const totalPhotos = activeSeason ? activeSeason.images.length : 0
+
+  const openSeasonGallery = (seasonIndex: number) => {
+    setSelectedSeasonIdx(seasonIndex)
+    setPhotoIdx(0) // Завжди відкриваємо з першого фото цього сезону
+  }
+
+  const handlePrevPhoto = useCallback(() => {
+    if (totalPhotos <= 1) {
+      return
+    }
+    setPhotoIdx(prev => (prev - 1 + totalPhotos) % totalPhotos)
+  }, [totalPhotos])
+
+  const handleNextPhoto = useCallback(() => {
+    if (totalPhotos <= 1) {
+      return
+    }
+    setPhotoIdx(prev => (prev + 1) % totalPhotos)
+  }, [totalPhotos])
 
   useEffect(() => {
     const saved = localStorage.getItem('bouncevik-lang') as Lang | null
@@ -161,32 +198,39 @@ export function LandingContent({
   }, [])
 
   useEffect(() => {
+    if (selectedSeasonIdx === null) {
+      return
+    }
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setSelectedSeason(null)
+        setSelectedSeasonIdx(null)
+      }
+      if (e.key === 'ArrowLeft') {
+        handlePrevPhoto()
+      }
+      if (e.key === 'ArrowRight') {
+        handleNextPhoto()
       }
     }
+
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [])
+  }, [selectedSeasonIdx, handlePrevPhoto, handleNextPhoto])
 
   const handleLangChange = (nextLang: Lang) => {
     setLang(nextLang)
     localStorage.setItem('bouncevik-lang', nextLang)
   }
 
-  const t = CONTENT[lang]
-
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#0f141c]">
-      {/* a rainbow spring that bounces right off the left edge of the screen */}
       <SlinkyBAnimation />
 
-      {/* Фонове м'яке світіння */}
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#0057b7]/20 via-[#2e7d32]/15 to-[#ffdd00]/10 blur-3xl" />
 
       <div className="relative mx-auto flex max-w-6xl flex-col gap-16 px-4 py-8 md:py-14">
-        {/* Верхня панель із перемикачем мови */}
+        {/* Перемикач мови */}
         <header className="flex items-center justify-end">
           <div className="inline-flex rounded-xl border border-white/10 bg-[#151b26]/80 p-1 backdrop-blur-md">
             <button
@@ -263,7 +307,7 @@ export function LandingContent({
           </div>
         </section>
 
-        {/* ВІТРИНА 4 СЕЗОНІВ ІЗ СКРІНШОТАМИ */}
+        {/* ВІТРИНА 4 СЕЗОНІВ */}
         <section className="flex flex-col gap-6">
           <div className="text-center">
             <h2 className="text-2xl font-bold text-white sm:text-3xl">
@@ -273,29 +317,31 @@ export function LandingContent({
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {t.seasons.map(season => (
+            {t.seasons.map((season, idx) => (
               <button
                 key={season.title}
                 type="button"
-                onClick={() => setSelectedSeason(season)}
+                onClick={() => openSeasonGallery(idx)}
                 className={`group flex flex-col overflow-hidden rounded-2xl border bg-gradient-to-b text-left transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl ${season.accent}`}
               >
-                {/* Контейнер для скріншота */}
                 <div className="relative aspect-video w-full overflow-hidden bg-black/40">
                   <Image
-                    src={season.image}
+                    src={season.images[0]}
                     alt={`${season.title} — ${season.subtitle}`}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     className="object-cover transition-transform duration-500 group-hover:scale-110"
                   />
-                  {/* Бейдж поверх скріншота */}
                   <span className="absolute left-3 top-3 rounded-lg bg-black/65 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-md">
                     {season.badge}
                   </span>
+                  {season.images.length > 1 && (
+                    <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/65 px-2 py-0.5 text-[11px] font-medium text-slate-200 backdrop-blur-md">
+                      🖼️ {season.images.length} {t.photosLabel}
+                    </span>
+                  )}
                 </div>
 
-                {/* Текстовий опис */}
                 <div className="flex flex-1 flex-col p-5">
                   <h3 className="text-lg font-bold text-white">
                     {season.title}
@@ -318,11 +364,11 @@ export function LandingContent({
         </section>
       </div>
 
-      {/* МОДАЛЬНЕ ВІКНО ДЛЯ ПОВНОЕКРАННОГО ПЕРЕГЛЯДУ СКРІНШОТУ */}
-      {selectedSeason && (
+      {/* МОДАЛЬНА ГАЛЕРЕЯ КОНКРЕТНОГО СЕЗОНУ */}
+      {activeSeason && (
         <div
-          onClick={() => setSelectedSeason(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedSeasonIdx(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
         >
           <div
             onClick={e => e.stopPropagation()}
@@ -330,30 +376,79 @@ export function LandingContent({
           >
             <div className="relative w-full">
               <Image
-                src={selectedSeason.image}
-                alt={selectedSeason.title}
+                src={activeSeason.images[photoIdx]}
+                alt={`${activeSeason.title} — ${photoIdx + 1}`}
                 width={1920}
                 height={1080}
                 sizes="100vw"
-                className="h-auto max-h-[80vh] w-full object-contain"
+                className="h-auto max-h-[75vh] w-full object-contain"
                 priority
               />
+
               <button
                 type="button"
-                onClick={() => setSelectedSeason(null)}
-                aria-label="Close preview"
-                className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white transition hover:bg-black"
+                onClick={() => setSelectedSeasonIdx(null)}
+                aria-label="Close gallery"
+                className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-md transition hover:bg-black"
               >
                 ✕
               </button>
+
+              {totalPhotos > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePrevPhoto}
+                    aria-label="Previous photo"
+                    className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-lg text-white backdrop-blur-md transition hover:scale-105 hover:bg-black"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextPhoto}
+                    aria-label="Next photo"
+                    className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-lg text-white backdrop-blur-md transition hover:scale-105 hover:bg-black"
+                  >
+                    ›
+                  </button>
+                </>
+              )}
             </div>
-            <div className="p-5">
-              <p className="text-sm font-bold text-white">
-                {selectedSeason.badge} — {selectedSeason.subtitle}
-              </p>
-              <p className="mt-1 text-sm text-slate-400">
-                {selectedSeason.description}
-              </p>
+
+            <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-bold text-white">
+                  {activeSeason.badge} — {activeSeason.subtitle}
+                </p>
+                <p className="mt-1 text-sm text-slate-400">
+                  {activeSeason.description}
+                </p>
+              </div>
+
+              {totalPhotos > 1 && (
+                <div className="flex shrink-0 items-center gap-3 self-end sm:self-center">
+                  <div className="flex items-center gap-1.5">
+                    {activeSeason.images.map((_, dotIdx) => (
+                      <button
+                        key={dotIdx}
+                        type="button"
+                        onClick={() => setPhotoIdx(dotIdx)}
+                        aria-label={`Photo ${dotIdx + 1}`}
+                        className={`h-2 rounded-full transition-all ${
+                          dotIdx === photoIdx
+                            ? 'w-5 bg-emerald-400'
+                            : 'w-2 bg-white/25 hover:bg-white/50'
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-300">
+                    {photoIdx + 1} / {totalPhotos}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
