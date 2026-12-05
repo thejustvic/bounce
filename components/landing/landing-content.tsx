@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import {ReactNode, useEffect, useState} from 'react'
+import {SlinkyBAnimation} from './slinky-b-animation'
 
 type Lang = 'en' | 'ua'
 
@@ -178,6 +179,9 @@ export function LandingContent({
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#0f141c]">
+      {/* a rainbow spring that bounces right off the left edge of the screen */}
+      <SlinkyBAnimation />
+
       {/* Фонове м'яке світіння */}
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#0057b7]/20 via-[#2e7d32]/15 to-[#ffdd00]/10 blur-3xl" />
 
