@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     'RC track beach game',
     'Bouncevik'
   ],
-  authors: [{name: 'Bouncevik'}],
+  authors: [{name: 'Viktor Pylypenko'}],
   creator: 'Bouncevik',
   metadataBase: new URL('https://bouncevik.vercel.app'),
   openGraph: {
