@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     'free-roam 3D web game',
     'virtual hangout',
     'RC track beach game',
-    'bouncevik',
+    'Bouncevik',
     'Viktor Pylypenko'
   ],
   authors: [{name: 'Viktor Pylypenko'}],
