@@ -31,12 +31,12 @@ const CONTENT: Record<
   }
 > = {
   en: {
-    badge: '✨ Real-Time Interactive 3D Worlds',
+    badge: 'Real-Time Interactive 3D Worlds',
     title: 'Explore seasonal worlds, fly freely, and hang out live',
     subtitle:
       'Step into handcrafted 3D scenes synchronized with the four seasons. Jump, fly without limits, interact with the environment, and chat with friends in real time.',
     pills: [
-      '🚀 Free-Roam Jump & Fly',
+      '🕊️ Free-Roam Jump & Fly',
       '💬 Instant Chat & Reactions',
       '🎨 Customizable Interface'
     ],
@@ -89,12 +89,12 @@ const CONTENT: Record<
     ]
   },
   ua: {
-    badge: '✨ Інтерактивні 3D-світи в реальному часі',
+    badge: 'Інтерактивні 3D-світи в реальному часі',
     title: 'Досліджуй сезонні світи, літай та спілкуйся з друзями',
     subtitle:
       'Поринь у затишні авторські 3D-локації, які змінюються разом із порами року. Стрибай, літай без обмежень, взаємодій з оточенням та обговорюй усе в живому чаті.',
     pills: [
-      '🚀 Вільний політ і стрибки',
+      '🕊️ Вільний політ і стрибки',
       '💬 Живий чат та емодзі',
       '🎨 Гнучкий інтерфейс'
     ],
