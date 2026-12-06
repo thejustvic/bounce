@@ -28,6 +28,9 @@ const CONTENT: Record<
     seasonsSubheading: string
     photosLabel: string
     seasons: SeasonItem[]
+    footerCredit: string
+    footerCreditName: string
+    sourceCode: string
   }
 > = {
   en: {
@@ -86,7 +89,10 @@ const CONTENT: Record<
         images: ['/seasons/winter-1.png'],
         accent: 'from-sky-500/20 to-indigo-500/10 border-sky-500/30'
       }
-    ]
+    ],
+    footerCredit: 'Crafted with ❤️ by',
+    footerCreditName: 'Viktor Pylypenko',
+    sourceCode: 'Star on GitHub'
   },
   ua: {
     badge: 'Інтерактивні 3D-світи в реальному часі',
@@ -145,7 +151,10 @@ const CONTENT: Record<
         images: ['/seasons/winter-1.png'],
         accent: 'from-sky-500/20 to-indigo-500/10 border-sky-500/30'
       }
-    ]
+    ],
+    footerCredit: 'Створено з ❤️ —',
+    footerCreditName: 'Віктор Пилипенко',
+    sourceCode: 'Зірочка на GitHub'
   }
 }
 
@@ -163,6 +172,18 @@ export function LandingContent({
     null
   )
   const [photoIdx, setPhotoIdx] = useState<number>(0)
+
+  const [copiedDiscord, setCopiedDiscord] = useState(false)
+
+  const handleCopyDiscord = async () => {
+    try {
+      await navigator.clipboard.writeText('thejustvic')
+      setCopiedDiscord(true)
+      setTimeout(() => setCopiedDiscord(false), 2000)
+    } catch {
+      // Fallback, якщо буфер обміну заблокований
+    }
+  }
 
   const t = CONTENT[lang]
   const activeSeason =
@@ -358,9 +379,97 @@ export function LandingContent({
           </div>
         </section>
 
-        {/* ТЕХНОЛОГІЧНИЙ СТЕК */}
-        <section className="flex flex-col items-center border-t border-white/10 pt-10">
+        {/* ТЕХНОЛОГІЧНИЙ СТЕК ТА ФУТЕР АВТОРА */}
+        <section className="flex flex-col items-center gap-8 border-t border-white/10 pt-10">
           {techStackSlot}
+
+          <footer className="flex w-full flex-col items-center justify-between gap-4 border-t border-white/5 pt-6 text-xs text-slate-400 sm:flex-row">
+            {/* Копірайт та автор */}
+            <div className="flex items-center gap-1.5">
+              <span>© {new Date().getFullYear()} Bouncevik.</span>
+              <span>{t.footerCredit}</span>
+              <a
+                href="https://github.com/thejustvic"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-emerald-400 transition hover:text-emerald-300"
+              >
+                {t.footerCreditName}
+              </a>
+            </div>
+
+            {/* Посилання: Репозиторій + GitHub, LinkedIn, Discord */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              {/* Репозиторій проєкту (Star on GitHub) */}
+              <a
+                href="https://github.com/thejustvic/bounce"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Project Repository on GitHub"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 font-medium text-amber-200 transition hover:border-amber-400/50 hover:bg-amber-500/20 hover:text-white"
+              >
+                <svg className="h-3.5 w-3.5 fill-amber-400" viewBox="0 0 24 24">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                </svg>
+                <span>{t.sourceCode}</span>
+              </a>
+
+              {/* Особистий GitHub */}
+              <a
+                href="https://github.com/thejustvic"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-slate-300 transition hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-white"
+              >
+                <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+                </svg>
+                <span>GitHub</span>
+              </a>
+
+              {/* LinkedIn */}
+              <a
+                href="https://www.linkedin.com/in/viktor-pylypenko/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-slate-300 transition hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-white"
+              >
+                <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
+                </svg>
+                <span>LinkedIn</span>
+              </a>
+
+              {/* Discord (копіювання нікнейму в буфер обміну) */}
+              <button
+                type="button"
+                onClick={handleCopyDiscord}
+                title={
+                  lang === 'ua'
+                    ? 'Натисни, щоб скопіювати Discord нікнейм'
+                    : 'Click to copy Discord username'
+                }
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 transition ${
+                  copiedDiscord
+                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                    : 'border-white/10 bg-white/5 text-slate-300 hover:border-indigo-500/40 hover:bg-indigo-500/10 hover:text-white'
+                }`}
+              >
+                <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" />
+                </svg>
+                <span>
+                  {copiedDiscord
+                    ? lang === 'ua'
+                      ? 'Скопійовано!'
+                      : 'Copied!'
+                    : 'thejustvic'}
+                </span>
+              </button>
+            </div>
+          </footer>
         </section>
       </div>
 
