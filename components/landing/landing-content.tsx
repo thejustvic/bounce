@@ -383,19 +383,21 @@ export function LandingContent({
         <section className="flex flex-col items-center gap-8 border-t border-white/10 pt-10">
           {techStackSlot}
 
-          <footer className="flex w-full flex-col items-center justify-between gap-4 border-t border-white/5 pt-6 text-xs text-slate-400 sm:flex-row">
+          <footer className="flex w-full flex-col px-4 xl:px-0 items-center justify-between gap-4 border-t border-white/5 pt-6 text-xs text-slate-400 sm:flex-row">
             {/* Копірайт та автор */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <span>© {new Date().getFullYear()} Bouncevik.</span>
-              <span>{t.footerCredit}</span>
-              <a
-                href="https://github.com/thejustvic"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-emerald-400 transition hover:text-emerald-300"
-              >
-                {t.footerCreditName}
-              </a>
+              <span>
+                {t.footerCredit}{' '}
+                <a
+                  href="https://github.com/thejustvic"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-emerald-400 transition hover:text-emerald-300"
+                >
+                  {t.footerCreditName}
+                </a>
+              </span>
             </div>
 
             {/* Посилання: Репозиторій + GitHub, LinkedIn, Discord */}
