@@ -76,7 +76,8 @@ export const CarModel = ({characteristics}: CarModelProps) => {
 
   useFrame((_state, delta) => {
     const telemetry = characteristics.carTelemetryRef?.current
-    if (!telemetry) {
+    const rigidBody = characteristics.rigidBodyRef?.current
+    if (!telemetry || !rigidBody) {
       return
     }
 
@@ -129,17 +130,37 @@ export const CarModel = ({characteristics}: CarModelProps) => {
         z: worldPos.z - forwardWorld.z * wheelbaseOffset
       }
 
+      // актуальна сигнатура World.castRayAndGetNormal:
+      // 1. ray — сам промінь (new rapier.Ray(...)).
+      // 2. maxToi — максимальна довжина променя (1.1).
+      // 3. solid — чи рахувати влучання, якщо старт променя вже всередині колайдера (true).
+      // 4. filterFlags — rapier.QueryFilterFlags.EXCLUDE_DYNAMIC (ігнорує динамічні тіла).
+      // 5. filterGroups — undefined (групи колізій).
+      // 6. filterExcludeCollider — undefined (конкретний колайдер).
+      // 7. filterExcludeRigidBody — rigidBody (ігнорує всі колайдери, прикріплені до цього RapierRigidBody).
+
+      // Важлива деталь щодо EXCLUDE_DYNAMIC
+
+      // • Якщо твоя земля, міст або платформа, по якій їде авто/персонаж, має тип kinematicPosition або dynamic (наприклад, рухома платформа чи інша машина), то прапорець QueryFilterFlags.EXCLUDE_DYNAMIC проігнорує їх, і промінь пролетить крізь них.
+      // • Якщо хочеш бачити динамічні об'єкти (інші авто, коробки), але не чіпати себе — передай undefined замість QueryFilterFlags.EXCLUDE_DYNAMIC, оскільки 7-й аргумент (rigidBody) і так надійно відфільтрує сам об'єкт гравця.
+
       const frontHit = world.castRayAndGetNormal(
         new rapier.Ray(frontOrigin, {x: 0, y: -1, z: 0}),
         1.1,
         true,
-        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC
+        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC,
+        undefined,
+        undefined,
+        rigidBody // <-- виключає власний колайдер гравця
       )
       const rearHit = world.castRayAndGetNormal(
         new rapier.Ray(rearOrigin, {x: 0, y: -1, z: 0}),
         1.1,
         true,
-        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC
+        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC,
+        undefined,
+        undefined,
+        rigidBody // <-- виключає власний колайдер гравця
       )
 
       const bothGrounded = Boolean(frontHit && rearHit)

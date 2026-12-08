@@ -62,6 +62,7 @@ export interface ModelCharacteristics {
   justDropped: boolean
   speed: number
   carTelemetryRef: RefObject<CarTelemetry>
+  rigidBodyRef: RefObject<RapierRigidBody | null>
   moveData: RefObject<{x: number; y: number}>
 }
 
@@ -581,6 +582,7 @@ export const useCharacterLogic = (
     justDropped: wasFlying.current && !isFlying.current,
     speed,
     carTelemetryRef,
+    rigidBodyRef,
     moveData
   }
 }

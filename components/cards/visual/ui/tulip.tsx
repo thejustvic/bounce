@@ -5,7 +5,7 @@ import {useGlobalStore} from '@/components/global-provider/global-store'
 import {ArrUtil} from '@/utils/arr-util'
 import {Html} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
-import {RigidBody} from '@react-three/rapier'
+import {CuboidCollider, RigidBody} from '@react-three/rapier'
 import {easing} from 'maath'
 import {observer} from 'mobx-react-lite'
 import {
@@ -255,11 +255,8 @@ export const Tulip = observer(() => {
   })
   return (
     <group scale={scale} position={[0, 0, 120]}>
-      <RigidBody type="fixed" colliders="cuboid" position={[0, -0.01, 0]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[1000, 1000]} />
-          <meshStandardMaterial transparent opacity={0} />
-        </mesh>
+      <RigidBody type="fixed" colliders={false} position={[0, -0.5, 0]}>
+        <CuboidCollider args={[500, 0.5, 500]} />
       </RigidBody>
       <group ref={fieldRef}>
         <LawnInstances positions={lawnPositions} />
