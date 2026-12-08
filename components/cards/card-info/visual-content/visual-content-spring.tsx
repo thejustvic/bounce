@@ -190,7 +190,7 @@ const TwWrapper = tw.div`
   flex-wrap
 `
 
-const playerSizes: PlayerSizeType = ['human', 'bunny', 'car']
+const playerSizes: PlayerSizeType = ['human', 'bunny', 'car', 'sleigh']
 
 const PlayerSize = observer(() => {
   const [state, store] = useGlobalStore()

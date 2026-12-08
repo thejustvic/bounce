@@ -10,6 +10,7 @@ import {CardVisualType, PlayerSizeType} from '../../types'
 import {BunnyModel} from '../components/bunny-model'
 import {CarModel} from '../components/car-model'
 import {HumanModel} from '../components/human-model'
+import {SteampunkSleighXmasModel} from '../components/steampunk-sleigh-xmas-model'
 import {usePlayerControls} from '../utils/helpers'
 import {Vector2} from './joystick'
 import {
@@ -54,15 +55,16 @@ export const BaseCharacter = observer(
       : firstPersonViewSmoothnessFactor
 
     useLayoutEffect(() => {
+      const isVehicle = playerSize === 'car' || playerSize === 'sleigh'
       if (meshRef.current) {
         meshRef.current.visible = isThirdPersonView
       }
       if (sitDown) {
-        setSpeed(sittingSpeed)
+        setSpeed(isVehicle ? 12 : sittingSpeed)
       } else if (shift) {
-        setSpeed(walkSpeed)
+        setSpeed(isVehicle ? 6 : walkSpeed)
       } else {
-        setSpeed(playerSize === 'car' ? 12 : runSpeed)
+        setSpeed(isVehicle ? 12 : runSpeed)
       }
     }, [isThirdPersonView, sitDown, shift, playerSize])
 
@@ -154,6 +156,7 @@ const getJumpForce = (playerSize: PlayerSizeType[number]) => {
   const human = 4
   const bunny = 5
   const car = 5
+  const sleigh = 5
   switch (playerSize) {
     case 'human': {
       return human
@@ -163,6 +166,9 @@ const getJumpForce = (playerSize: PlayerSizeType[number]) => {
     }
     case 'car': {
       return car
+    }
+    case 'sleigh': {
+      return sleigh
     }
     default: {
       return human
@@ -177,6 +183,7 @@ const getHeadPoint = ({playerSize, sitDown}: HeadPintProps): HeadPointType => {
   const human = sitDown ? {y: 1.1, z: -0.5} : {y: 2.1, z: 0}
   const bunny = {y: 1.1, z: 0}
   const car = {y: 0.8, z: 0}
+  const sleigh = {y: 0.8, z: 0}
   switch (playerSize) {
     case 'human': {
       return human
@@ -186,6 +193,9 @@ const getHeadPoint = ({playerSize, sitDown}: HeadPintProps): HeadPointType => {
     }
     case 'car': {
       return car
+    }
+    case 'sleigh': {
+      return sleigh
     }
     default: {
       return human
@@ -213,6 +223,11 @@ const getCapsuleColliderProps = (
     argsCapsuleCollider: [0.4, 0.3],
     positionCapsuleCollider: [0, 0.7, 0]
   }
+
+  const sleigh: ICapsuleCollider = {
+    argsCapsuleCollider: [0.4, 0.3],
+    positionCapsuleCollider: [0, 0.7, 0]
+  }
   switch (playerSize) {
     case 'human': {
       return human
@@ -222,6 +237,9 @@ const getCapsuleColliderProps = (
     }
     case 'car': {
       return car
+    }
+    case 'sleigh': {
+      return sleigh
     }
     default: {
       return human
@@ -245,6 +263,9 @@ const getModel = (props: ModelProps) => {
     }
     case 'car': {
       return <CarModel characteristics={characteristics} />
+    }
+    case 'sleigh': {
+      return <SteampunkSleighXmasModel characteristics={characteristics} />
     }
     default: {
       return <HumanModel characteristics={characteristics} />

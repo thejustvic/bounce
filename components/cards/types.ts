@@ -8,7 +8,7 @@ export type CardBgImages = ['none', 'cyborg', 'matrix', 'cyberpunk']
 
 export type CardVisualType = ['winter', 'spring', 'summer', 'autumn']
 
-export type PlayerSizeType = ['human', 'bunny', 'car']
+export type PlayerSizeType = ['human', 'bunny', 'car', 'sleigh']
 export type PlayerViewType = ['first', 'third']
 
 export type GameModeType = ['none', 'egg-collecting']

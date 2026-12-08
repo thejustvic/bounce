@@ -1,12 +1,13 @@
 import {useFrame} from '@react-three/fiber'
-import {useEffect, useMemo, useRef} from 'react'
+import {RapierRigidBody} from '@react-three/rapier'
+import {RefObject, useEffect, useMemo, useRef} from 'react'
 import {Euler, InstancedMesh, Object3D, Quaternion} from 'three'
 
 const NUM_SNOWFLAKES = 1000
-const SCENE_WIDTH = 20
-const SNOW_RESET_Y = 0
-const SNOW_START_Y_MAX = 15
-const SCENE_BOTTOM = 0
+const BOX_SIZE = 24 // width and depth of the snow zone around the player
+const BOX_HEIGHT = 18 // snow zone height (from -6 to +12 relative to the player)
+const HALF_SIZE = BOX_SIZE / 2
+const MIN_Y_OFFSET = -6 // how far below the player the snow disappears
 
 export interface SnowflakeMeta {
   speed: number
@@ -21,13 +22,10 @@ export const useSnowflakes = () => {
     const meta: SnowflakeMeta[] = []
 
     for (let i = 0; i < NUM_SNOWFLAKES; i++) {
-      // Initial Position
-      pos[i * 3] = (Math.random() - 0.5) * SCENE_WIDTH
-      pos[i * 3 + 1] =
-        Math.random() * (SNOW_START_Y_MAX - SCENE_BOTTOM) + SCENE_BOTTOM
-      pos[i * 3 + 2] = (Math.random() - 0.5) * SCENE_WIDTH
+      pos[i * 3] = (Math.random() - 0.5) * BOX_SIZE
+      pos[i * 3 + 1] = Math.random() * BOX_HEIGHT + MIN_Y_OFFSET
+      pos[i * 3 + 2] = (Math.random() - 0.5) * BOX_SIZE
 
-      // Pre-calculate a rotation Quaternion to represent the "spin" per frame
       const spin = new Quaternion().setFromEuler(
         new Euler(
           Math.random() * 0.02,
@@ -37,10 +35,10 @@ export const useSnowflakes = () => {
       )
 
       meta.push({
-        speed: 2 + Math.random() * 4, // Units per second
+        speed: 2 + Math.random() * 4,
         driftX: (Math.random() - 0.5) * 0.5,
         driftZ: (Math.random() - 0.5) * 0.5,
-        spin: spin
+        spin
       })
     }
 
@@ -48,14 +46,20 @@ export const useSnowflakes = () => {
   }, [])
 }
 
-export const Snowfall = () => {
+interface SnowfallProps {
+  playerRef: RefObject<RapierRigidBody | null>
+}
+
+// helper function for cyclically wrapping coordinates within a range
+const wrap = (value: number, min: number, range: number) => {
+  return ((((value - min) % range) + range) % range) + min
+}
+
+export const Snowfall = ({playerRef}: SnowfallProps) => {
   const meshRef = useRef<InstancedMesh>(null)
   const dummy = useMemo(() => new Object3D(), [])
-
-  // 1. Setup Data
   const {positions, snowflakeMeta} = useSnowflakes()
 
-  // 2. Initial Matrix Placement
   useEffect(() => {
     const mesh = meshRef.current
     if (!mesh) {
@@ -73,33 +77,31 @@ export const Snowfall = () => {
     mesh.instanceMatrix.needsUpdate = true
   }, [dummy, positions])
 
-  // 3. Animation Loop
   useFrame((_state, delta) => {
     const mesh = meshRef.current
-    if (!mesh) {
+    const player = playerRef.current
+    if (!mesh || !player) {
       return
     }
+
+    // get the player's current position (as in DynamicSun)
+    const pPos = player.translation()
 
     for (let i = 0; i < NUM_SNOWFLAKES; i++) {
       const meta = snowflakeMeta[i]
 
-      // Update values using delta for frame-rate independence
+      // 1. updating the snowflake's world coordinates (wind and falling)
       positions[i * 3] += meta.driftX * delta
       positions[i * 3 + 1] -= meta.speed * delta
       positions[i * 3 + 2] += meta.driftZ * delta
 
-      if (positions[i * 3 + 1] < SNOW_RESET_Y) {
-        positions[i * 3 + 1] = SNOW_START_Y_MAX
-      }
-      // Update Dummy
-      dummy.position.set(
-        positions[i * 3],
-        positions[i * 3 + 1],
-        positions[i * 3 + 2]
-      )
-      // Apply pre-calculated spin
-      dummy.quaternion.multiply(meta.spin)
+      // 2. wrap the snowflake around the player's current position along the X, Y, and Z axes.
+      const x = wrap(positions[i * 3], pPos.x - HALF_SIZE, BOX_SIZE)
+      const y = wrap(positions[i * 3 + 1], pPos.y + MIN_Y_OFFSET, BOX_HEIGHT)
+      const z = wrap(positions[i * 3 + 2], pPos.z - HALF_SIZE, BOX_SIZE)
 
+      dummy.position.set(x, y, z)
+      dummy.quaternion.multiply(meta.spin)
       dummy.updateMatrix()
       mesh.setMatrixAt(i, dummy.matrix)
     }
@@ -107,14 +109,14 @@ export const Snowfall = () => {
   })
 
   return (
-    <group position={[0, 0, 114]}>
-      <instancedMesh
-        ref={meshRef}
-        args={[undefined, undefined, NUM_SNOWFLAKES]}
-      >
-        <sphereGeometry args={[0.05, 6, 6]} />
-        <meshBasicMaterial color="white" transparent opacity={0.7} />
-      </instancedMesh>
-    </group>
+    // the snow is in world coordinates
+    <instancedMesh
+      ref={meshRef}
+      args={[undefined, undefined, NUM_SNOWFLAKES]}
+      frustumCulled={false} // important: to prevent Three.js from hiding the snow when the player moves away from [0,0,0]
+    >
+      <sphereGeometry args={[0.05, 6, 6]} />
+      <meshBasicMaterial color="white" transparent opacity={0.7} />
+    </instancedMesh>
   )
 }

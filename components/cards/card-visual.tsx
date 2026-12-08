@@ -1,6 +1,6 @@
 import {RapierRigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
-import {useRef} from 'react'
+import {RefObject, useRef} from 'react'
 import {useGlobalStore} from '../global-provider/global-store'
 import {BaseCharacter} from './visual/ui/base-character'
 import {BasicScene} from './visual/ui/base-scene'
@@ -24,7 +24,7 @@ export const CardVisual = () => {
       lookData={lookData}
       rigidBodyRef={rigidBodyRef}
     >
-      <PhysicsContent />
+      <PhysicsContent rigidBodyRef={rigidBodyRef} />
       <BaseCharacter
         moveData={moveData}
         lookData={lookData}
@@ -34,7 +34,10 @@ export const CardVisual = () => {
   )
 }
 
-const PhysicsContent = observer(() => {
+interface PhysicsContentProps {
+  rigidBodyRef: RefObject<RapierRigidBody | null>
+}
+const PhysicsContent = observer(({rigidBodyRef}: PhysicsContentProps) => {
   const [{selectedVisualMode}] = useGlobalStore()
 
   return (
@@ -47,7 +50,7 @@ const PhysicsContent = observer(() => {
       {selectedVisualMode === 'winter' && (
         <>
           <ConeWithSpheres />
-          <Snowfall />
+          <Snowfall playerRef={rigidBodyRef} />
           <Snowland />
         </>
       )}

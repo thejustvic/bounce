@@ -1,12 +1,17 @@
+// oxlint-disable max-lines-per-function max-depth
 import {useFrame, useThree} from '@react-three/fiber'
 import type {RapierRigidBody} from '@react-three/rapier'
 import {useRapier} from '@react-three/rapier'
 import {RefObject, useMemo, useRef, useState} from 'react'
 import {isMobile} from 'react-device-detect'
-import {Euler, Group, PerspectiveCamera, Vector3} from 'three'
+import {Euler, Group, PerspectiveCamera, Quaternion, Vector3} from 'three'
 import {PlayerSizeType} from '../../types'
 import {usePlayerControls} from '../utils/helpers'
 import {useCarEngineSound} from './use-car-engine-sound'
+
+const CAMERA_AUTO_CENTER_DELAY = 2.0 // time in seconds until alignment begins
+const CAMERA_AUTO_CENTER_SPEED = 2.0 // alignment turn speed (1.0 = very smooth, 4.0 = fast)
+const CAMERA_DEFAULT_PITCH = -0.25 // high view from above (~14°)
 
 const JUMP_PREP_DURATION = 0.2 // 200ms time for jump-start animation
 const DOUBLE_CLICK_WINDOW = 0.25 // 250ms time between the first and second click
@@ -32,6 +37,7 @@ export interface CarTelemetry {
   currentSpeed: number
   currentSteer: number
   acceleration: number
+  verticalSpeed?: number
 }
 
 interface CharacterLogicProps {
@@ -80,6 +86,7 @@ export const useCharacterLogic = (
     jumpForce,
     playerSize
   } = characteristics
+  const isVehicle = playerSize === 'car' || playerSize === 'sleigh'
   const {updateEngineSound} = useCarEngineSound(
     playerSize === 'car' && !is3DSceneLocked
   )
@@ -97,6 +104,8 @@ export const useCharacterLogic = (
 
   const isFlying = useRef(false)
   const wasFlying = useRef(false) // flight status in the last frame
+  const cameraIdleTimer = useRef(0)
+  const lastCamQuat = useMemo(() => new Quaternion(), [])
   const lastJumpTime = useRef(0)
   const jumpPressed = useRef(false)
   const jumpTargetTime = useRef<number | null>(null)
@@ -124,13 +133,12 @@ export const useCharacterLogic = (
   )
 
   const cameraOffset = useMemo(() => {
-    const isCar = playerSize === 'car'
     if (isMobile) {
-      return isCar ? CAR_CAMERA_OFFSET_MOBILE : CAMERA_OFFSET_MOBILE
+      return isVehicle ? CAR_CAMERA_OFFSET_MOBILE : CAMERA_OFFSET_MOBILE
     } else {
-      return isCar ? CAR_CAMERA_OFFSET : CAMERA_OFFSET
+      return isVehicle ? CAR_CAMERA_OFFSET : CAMERA_OFFSET
     }
-  }, [playerSize])
+  }, [isVehicle])
 
   useFrame((state, rawDelta) => {
     const body = rigidBodyRef.current
@@ -157,53 +165,118 @@ export const useCharacterLogic = (
 
     // turn processing (looking)
     if (!is3DSceneLocked) {
+      // 1. compare the current camera rotation with what it was at the end of the last frame!
+      // if an external script or mouse rotated the camera, the angle between quaternions will be > 0
+      const cameraRotatedExternally =
+        camera.quaternion.angleTo(lastCamQuat) > 0.0001
+
+      const hasMouseInput =
+        cameraRotatedExternally ||
+        Math.abs(lookData.current.x) > 0.0001 ||
+        Math.abs(lookData.current.y) > 0.0001
+
       _tempEuler.setFromQuaternion(camera.quaternion, 'YXZ')
 
       if (isMobile) {
-        // mobile joystick: works as velocity
-        // factor of 2-3 is usually better for a joystick
         _tempEuler.y -= lookData.current.x * 2 * delta
         _tempEuler.x -= lookData.current.y * 2 * delta
       } else {
-        // for desktop: use a constant multiplier for smoothness
         const sensitivity = 0.1
         _tempEuler.y -= lookData.current.x * sensitivity
         _tempEuler.x -= lookData.current.y * sensitivity
 
-        // decay mouse only
         const lookDecay = Math.exp(-smoothnessFactor * delta)
         lookData.current.x *= lookDecay
         lookData.current.y *= lookDecay
       }
 
-      // looking down: downward tilt is limited to a value of 0.35 radians (~20°)
       const angleView = isThirdPersonView ? 0.35 : Math.PI / 2
-      // looking up (-Math.PI / 2): the camera can tilt straight up by 90 degrees
       _tempEuler.x = Math.max(-Math.PI / 2, Math.min(angleView, _tempEuler.x))
 
       const isDriving = Math.abs(currentSpeed.current) > 0.5
-      const isMouseIdle =
-        Math.abs(lookData.current.x) < 0.01 &&
-        Math.abs(lookData.current.y) < 0.01
 
-      if (playerSize === 'car' && isDriving && isMouseIdle) {
+      // 2. reset the timer if the camera moves or the vehicle is stationary
+      if (hasMouseInput || !isDriving) {
+        cameraIdleTimer.current = 0
+      } else {
+        cameraIdleTimer.current += delta
+      }
+
+      // 3. center the camera ONLY if N seconds of complete camera immobility have passed
+      if (
+        isVehicle &&
+        isDriving &&
+        cameraIdleTimer.current >= CAMERA_AUTO_CENTER_DELAY
+      ) {
+        const smoothAlign = 1 - Math.exp(-CAMERA_AUTO_CENTER_SPEED * delta)
+
+        // 1. Horizontal (Yaw)
         const targetCamYaw = carYaw.current + Math.PI
-        const diff = Math.atan2(
+        const diffYaw = Math.atan2(
           Math.sin(targetCamYaw - _tempEuler.y),
           Math.cos(targetCamYaw - _tempEuler.y)
         )
-        _tempEuler.y += diff * (1 - Math.exp(-3.0 * delta))
+        _tempEuler.y += diffYaw * smoothAlign
+
+        // 2. Vertical (Pitch)
+        _tempEuler.x += (CAMERA_DEFAULT_PITCH - _tempEuler.x) * smoothAlign
       }
 
-      // apply changes to the camera
       camera.quaternion.setFromEuler(_tempEuler)
+
+      // 4. remember the final quaternion of this frame for comparison in the next one!
+      lastCamQuat.copy(camera.quaternion)
     }
 
     // movement physics (if the scene is not locked)
     if (is3DSceneLocked) {
       body.setLinvel({x: 0, y: 0, z: 0}, true)
-    } else if (playerSize === 'car') {
-      const {forward, backward, left, right} = controls
+    } else if (isVehicle) {
+      const {forward, backward, left, right, jump, sitDown} = controls
+
+      // altitude control for flying sleds
+      let verticalVel = body.linvel().y
+
+      if (playerSize === 'sleigh') {
+        body.setGravityScale(0, true)
+
+        const MIN_GROUND_CLEARANCE = 0.8 // minimum distance from the center of the sled to the ground
+        const currentPos = body.translation()
+
+        // cast a ray downwards from the sled, ignoring its own collider (the final `body` argument)
+        const downRay = new rapier.Ray(
+          {x: currentPos.x, y: currentPos.y, z: currentPos.z},
+          {x: 0, y: -1, z: 0}
+        )
+        const hit = world.castRay(
+          downRay,
+          10,
+          true,
+          undefined,
+          undefined,
+          undefined,
+          body
+        )
+
+        const verticalInput = Number(jump) - Number(sitDown)
+        let targetVertical = verticalInput * (speed * 0.6)
+
+        if (hit && hit.timeOfImpact <= MIN_GROUND_CLEARANCE) {
+          // if the ground is too close, we block the descent and give a gentle upward push when hitting a hill
+          if (targetVertical < 0) {
+            targetVertical = 0
+          }
+          const penetration = MIN_GROUND_CLEARANCE - hit.timeOfImpact
+          if (penetration > 0.05) {
+            targetVertical = Math.max(targetVertical, penetration * 8)
+          }
+        }
+
+        verticalVel +=
+          (targetVertical - verticalVel) * (1 - Math.exp(-5 * delta))
+      } else {
+        body.setGravityScale(1, true)
+      }
 
       const throttleInput =
         moveData.current.y !== 0
@@ -248,6 +321,7 @@ export const useCharacterLogic = (
       carTelemetryRef.current.currentSpeed = currentSpeed.current
       carTelemetryRef.current.currentSteer = currentSteer.current
       carTelemetryRef.current.acceleration = instantAccel
+      carTelemetryRef.current.verticalSpeed = verticalVel
 
       const engineSpeedRatio =
         Math.abs(currentSpeed.current) / Math.max(maxSpeed, 0.01)
@@ -291,12 +365,11 @@ export const useCharacterLogic = (
 
       const forwardX = Math.sin(carYaw.current)
       const forwardZ = Math.cos(carYaw.current)
-      const currentVel = body.linvel()
 
       body.setLinvel(
         {
           x: forwardX * currentSpeed.current,
-          y: currentVel.y, // always keep Rapier’s natural gravity!
+          y: verticalVel, // for a car, it’s gravity; for a sled, it’s flight control.
           z: forwardZ * currentSpeed.current
         },
         true
@@ -509,7 +582,7 @@ export const useCharacterLogic = (
       }
       // --- END OF PROTECTION AGAINST THE CAMERA FALLING THROUGH THE FLOOR ---
 
-      if (playerSize === 'car') {
+      if (isVehicle) {
         // for the car, establish a rigid link to the model's interpolated position (zero jitter!)
         camera.position.copy(_tempTargetCam)
 
