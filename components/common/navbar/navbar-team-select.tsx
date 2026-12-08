@@ -1,5 +1,6 @@
 import tw from '@/components/common/tw-styled-components'
 import {Button} from '@/components/daisyui/button'
+import {SwitchTheme} from '@/components/switch-theme'
 import {useTeamHandlers} from '@/components/team/team-handlers'
 import {TeamStore, useTeamStore} from '@/components/team/team-store'
 import {updateCurrentTeamId} from '@/components/team/update-current-team-id'
@@ -129,6 +130,10 @@ export const NavbarTeamSelect = observer(() => {
               <p className="truncate ">{state.currentTeam.data?.name}</p>
             </summary>
             <ul>
+              <div className="px-3 items-center gap-2 pr-0 mb-1 flex w-full justify-between hover:">
+                <span>switch theme</span> <SwitchTheme />
+              </div>
+
               <MyTeams
                 handleRemove={handleRemove}
                 showDeleteButton={Number(state.myTeams.data?.length) > 1}

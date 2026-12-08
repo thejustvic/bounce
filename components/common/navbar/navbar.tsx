@@ -7,7 +7,6 @@ import {Dropdown} from '@/components/daisyui/dropdown'
 import {Navbar as Nav} from '@/components/daisyui/navbar'
 import {Toggle} from '@/components/daisyui/toggle'
 import {useGlobalStore} from '@/components/global-provider/global-store'
-import {SwitchTheme} from '@/components/switch-theme'
 import {useResize} from '@/hooks/use-resize'
 import {headerHeight, minDrawerWidth, minNavbarWidth} from '@/utils/const'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
@@ -157,7 +156,6 @@ const NavEnd = () => {
     <Nav.End className="gap-2">
       <TwNavEndWrapper>
         <div className="flex gap-2">
-          <SwitchTheme />
           <AvatarDropdown />
         </div>
         <NavbarRightDrawerButton />
@@ -171,7 +169,6 @@ const NavEndMobile = () => {
     <Nav.End className="gap-2">
       <TwNavEndWrapper>
         <div className="flex gap-2">
-          <SwitchTheme />
           <AvatarDropdownMobile />
         </div>
         <NavbarRightDrawerButton />
