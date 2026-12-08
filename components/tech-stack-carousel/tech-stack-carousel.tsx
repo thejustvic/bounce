@@ -177,7 +177,7 @@ const Card = ({card}: {card: CardProps}) => {
               width={58}
               src={card.logo}
               alt={`${card.name} logo`}
-              className="h-auto w-auto"
+              className="h-1/2 w-1/2"
             />
           </TwImage>
           <TwLink>
