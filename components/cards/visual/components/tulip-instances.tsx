@@ -35,7 +35,7 @@ type GLTFResult = GLTF & {
 
 interface Props {
   positions: PositionType[]
-  card: Card | null
+  card: Card | undefined
   checklist: Checkbox[] | undefined
   shouldShrink: boolean
   eggsCount: number

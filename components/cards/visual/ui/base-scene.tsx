@@ -202,7 +202,7 @@ export const useOpenVisualModal = () => {
 
   const openVisualModal = useCallback(() => {
     store.setVisualModalFromRightDrawerOpen(true)
-    updateSearchParams('visual-tab', 'true')
+    void updateSearchParams('visual-tab', 'true')
   }, [store, updateSearchParams])
 
   return {

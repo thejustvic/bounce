@@ -29,7 +29,7 @@ export const Card = observer(
 
     const remove = () => {
       store.setIdCardToDelete(card.id)
-      updateSearchParams('delete-card', 'true')
+      void updateSearchParams('delete-card', 'true')
     }
 
     const my = user?.id === card.author_id

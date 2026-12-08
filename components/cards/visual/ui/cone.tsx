@@ -153,7 +153,7 @@ const useMainSequence = ({
   updateCardData: Dispatch<SetStateAction<CardDataProps>>
   cardData: CardDataProps
   checklist: Checkbox[] | undefined
-  card: Card | null
+  card: Card | undefined
   coneRadius: number
   coneHeight: number
   minRequiredDistance: number
@@ -203,7 +203,7 @@ const useMainSequence = ({
 }
 
 interface CardDataProps {
-  card: Card | null
+  card: Card | undefined
   checklist: Checkbox[] | undefined
 }
 
@@ -213,7 +213,7 @@ export const ConeWithSpheres = observer(() => {
   const [cardInfoState] = useCardInfoStore()
 
   const checklist = cardChecklistStore.getAllCheckboxes(id)
-  const card = cardInfoState.card.data
+  const card = cardInfoState.card
 
   const treeRef = useRef<Group>(null)
   const [spherePositions, updateSpherePositions] = useState<SphereData[]>([])
@@ -290,7 +290,7 @@ const Spheres = ({
   checklist
 }: {
   radius: number
-  cardData: CardInfoStore['state']['card']['data']
+  cardData: CardInfoStore['state']['card']
   shouldShrink: boolean
   spherePositions: SphereData[]
   checklist: Checkbox[] | undefined

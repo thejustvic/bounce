@@ -129,8 +129,8 @@ const CardsList = observer(() => {
         {cards.map(card => (
           <TwCard
             key={card.id}
-            onMouseDown={() => {
-              updateSearchParams('card', card.id)
+            onMouseDown={async () => {
+              await updateSearchParams('card', card.id)
             }}
           >
             {card.text}

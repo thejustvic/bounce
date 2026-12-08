@@ -5,6 +5,7 @@ import {Menu} from '@/components/daisyui/menu'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {observer} from 'mobx-react-lite'
+import {useCardsStore} from '../cards-store'
 import {CardInfoCover} from './card-info-cover'
 import {CardInfoCreator} from './card-info-creator'
 import {useCardInfoStore} from './card-info-store'
@@ -12,6 +13,7 @@ import {CardInfoText} from './card-info-text'
 import {CardInfoTime} from './card-info-time'
 import {CardInfoVisual} from './card-info-visual'
 import {useCardInfoListener} from './fetch/use-card-info-listener'
+import {useSetVisual} from './visual-content/visual-content-autumn'
 
 const TwMenu = tw(Menu)`
   flex-nowrap
@@ -31,17 +33,20 @@ const TwCardInfoWrapper = tw.div`
 `
 
 export const CardInfo = observer(() => {
-  const {supabase, user} = useSupabase()
-  const [, store] = useCardInfoStore()
+  const {user} = useSupabase()
+  const [, cardsStore] = useCardsStore()
+  const [, cardInfoStore] = useCardInfoStore()
   const [, globalStore] = useGlobalStore()
-  const cardId = getSearchCard()
+  const {setVisual} = useSetVisual()
+  const cardId = String(getSearchCard())
 
   useCardInfoListener({
     cardId,
-    store,
+    cardsStore,
+    cardInfoStore,
     globalStore,
-    supabase,
-    user
+    user,
+    setVisual
   })
 
   return (

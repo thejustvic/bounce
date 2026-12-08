@@ -2,17 +2,18 @@ import {useCardHandlers} from '@/components/cards/cards-handlers'
 import {getSearchCard} from '@/components/cards/get-search-card'
 import tw from '@/components/common/tw-styled-components'
 import {observer} from 'mobx-react-lite'
+import {useCardsStore} from '../cards-store'
 import {CardBgImages} from '../types'
 import {CardInfoShowData} from './card-info-show-data'
 import {useCardInfoStore} from './card-info-store'
 
 export const CardInfoCover = observer(() => {
-  const [state] = useCardInfoStore()
+  const [state] = useCardsStore()
 
   return (
     <CardInfoShowData
-      loading={state.card.loading}
-      error={state.card.error?.message}
+      loading={state.cards.loading}
+      error={state.cards.error?.message}
       data={<CoverData />}
       prefix={'cover'}
     />
@@ -38,7 +39,7 @@ const CoverData = observer(() => {
   const {updateCardBgImage} = useCardHandlers()
   const id = String(getSearchCard())
 
-  if (!state.card.data) {
+  if (!state.card) {
     return null
   }
 
@@ -53,7 +54,7 @@ const CoverData = observer(() => {
               type="radio"
               name="radio-cover"
               className="radio"
-              checked={state?.card?.data?.bg_image === image}
+              checked={state?.card?.bg_image === image}
               readOnly
             />
           </TwRadio>

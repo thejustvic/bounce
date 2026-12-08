@@ -76,7 +76,7 @@ export const JellyfishGrid = observer(
     const [cardInfoState] = useCardInfoStore()
 
     const checklist = cardChecklistStore.getCheckboxesCompleted(id)
-    const card = cardInfoState.card.data
+    const card = cardInfoState.card
 
     const swimmers = useMemo(() => {
       const result: ISwimmer[] = []

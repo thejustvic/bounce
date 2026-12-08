@@ -32,7 +32,7 @@ export const JellyfishTorus = observer(() => {
   const [cardInfoState] = useCardInfoStore()
 
   const checklist = cardChecklistStore.getAllCheckboxes(id)
-  const card = cardInfoState.card.data
+  const card = cardInfoState.card
 
   const swimmers = useMemo(() => {
     const result: ISwimmer[] = []

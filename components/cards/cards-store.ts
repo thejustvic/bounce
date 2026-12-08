@@ -104,6 +104,11 @@ export class CardsStore {
     }
     return cards.filter(card => card.text.includes(this.state.searchValue))
   }
+
+  getCard = (id: string): Card | undefined => {
+    const card = this.state.cards.data?.find(card => card.id === id)
+    return card ? Util.clone(card) : undefined
+  }
 }
 
 const [CardsContext, useCardsStore] = createUseStore<CardsStore>()

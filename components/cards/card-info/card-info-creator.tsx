@@ -1,6 +1,6 @@
 import tw from '@/components/common/tw-styled-components'
-import {UserImage} from '@/components/common/user-image'
 import {observer} from 'mobx-react-lite'
+import {useCardsStore} from '../cards-store'
 import {CardInfoShowData} from './card-info-show-data'
 import {useCardInfoStore} from './card-info-store'
 
@@ -13,12 +13,12 @@ const TwUserImageWrapper = tw.div`
 `
 
 export const CardInfoCreator = observer(() => {
-  const [cardCreatorState] = useCardInfoStore()
+  const [store] = useCardsStore()
 
   return (
     <CardInfoShowData
-      loading={cardCreatorState.cardCreator.loading}
-      error={cardCreatorState.cardCreator.error?.message}
+      loading={store.cards.loading}
+      error={store.cards.error?.message}
       data={<CreatorData />}
       prefix={'creator'}
     />
@@ -28,16 +28,13 @@ export const CardInfoCreator = observer(() => {
 const CreatorData = observer(() => {
   const [state] = useCardInfoStore()
 
-  if (!state.cardCreator.data) {
+  if (!state.card) {
     return null
   }
 
-  const src = state.cardCreator.data.user_metadata?.avatar_url
-
   return (
     <TwUserImageWrapper>
-      <UserImage src={src} />
-      <div className="truncate">{state.cardCreator.data.email}</div>
+      <div className="truncate">{state.card.author_email}</div>
     </TwUserImageWrapper>
   )
 })

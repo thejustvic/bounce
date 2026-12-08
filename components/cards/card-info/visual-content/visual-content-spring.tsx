@@ -7,25 +7,23 @@ import {observer} from 'mobx-react-lite'
 import {useId} from 'react'
 import {useCardChecklistStore} from '../../card-checklist/card-checklist-store'
 import {useCardHandlers} from '../../cards-handlers'
+import {useCardsStore} from '../../cards-store'
 import {getSearchCard} from '../../get-search-card'
-import {
-  CardVisualType,
-  GameModeType,
-  PlayerSizeType,
-  PlayerViewType
-} from '../../types'
+import {GameModeType, PlayerSizeType, PlayerViewType} from '../../types'
 import {pluralize} from '../../visual/utils/helpers'
 import {CardInfoShowData} from '../card-info-show-data'
 import {useCardInfoStore} from '../card-info-store'
 import {ChooseColorData} from './visual-content'
+import {useSetVisual} from './visual-content-autumn'
 
 export const VisualContentSpring = observer(() => {
-  const [{selectedVisualMode}, globalStore] = useGlobalStore()
+  const [{selectedVisualMode}] = useGlobalStore()
   const [state] = useCardInfoStore()
   const {updateCardVisual} = useCardHandlers()
   const id = String(getSearchCard())
+  const {setVisual} = useSetVisual()
 
-  if (!state.card.data) {
+  if (!state.card) {
     return null
   }
 
@@ -37,8 +35,7 @@ export const VisualContentSpring = observer(() => {
         value="spring"
         onChange={({target: {value}}) => {
           void updateCardVisual(value, id)
-          globalStore.setSelectedVisualMode(value as CardVisualType[number])
-          globalStore.setPlayerSize('bunny')
+          setVisual('spring')
         }}
         label="spring"
         groupName="tabs-visual"
@@ -64,11 +61,11 @@ const SpringContent = () => {
 }
 
 const ChooseGameMode = observer(() => {
-  const [state] = useCardInfoStore()
+  const [state] = useCardsStore()
   return (
     <CardInfoShowData
-      loading={state.card.loading}
-      error={state.card.error?.message}
+      loading={state.cards.loading}
+      error={state.cards.error?.message}
       data={<GameMode />}
       prefix={'game mode'}
       className="items-center"
@@ -149,11 +146,11 @@ const Range = observer(() => {
 })
 
 export const ChoosePlayerSize = observer(() => {
-  const [state] = useCardInfoStore()
+  const [state] = useCardsStore()
   return (
     <CardInfoShowData
-      loading={state.card.loading}
-      error={state.card.error?.message}
+      loading={state.cards.loading}
+      error={state.cards.error?.message}
       data={<PlayerSize />}
       prefix={'user size'}
       className="items-center"
@@ -162,11 +159,11 @@ export const ChoosePlayerSize = observer(() => {
 })
 
 export const ChoosePlayerView = observer(() => {
-  const [state] = useCardInfoStore()
+  const [state] = useCardsStore()
   return (
     <CardInfoShowData
-      loading={state.card.loading}
-      error={state.card.error?.message}
+      loading={state.cards.loading}
+      error={state.cards.error?.message}
       data={<PlayerView />}
       prefix={'user view'}
       className="items-center"
@@ -254,13 +251,13 @@ const PlayerView = observer(() => {
 })
 
 const ChooseTulipColor = observer(() => {
-  const [state] = useCardInfoStore()
+  const [state] = useCardsStore()
 
   return (
     <div className="flex mt-4 gap-2 flex-col">
       <CardInfoShowData
-        loading={state.card.loading}
-        error={state.card.error?.message}
+        loading={state.cards.loading}
+        error={state.cards.error?.message}
         data={
           <ChooseColorData
             colorCompleted="tulip_color_completed"
@@ -271,8 +268,8 @@ const ChooseTulipColor = observer(() => {
         className="items-center"
       />
       <CardInfoShowData
-        loading={state.card.loading}
-        error={state.card.error?.message}
+        loading={state.cards.loading}
+        error={state.cards.error?.message}
         data={
           <ChooseColorData
             colorCompleted="tulip_plate_color_completed"
@@ -283,8 +280,8 @@ const ChooseTulipColor = observer(() => {
         className="items-center"
       />
       <CardInfoShowData
-        loading={state.card.loading}
-        error={state.card.error?.message}
+        loading={state.cards.loading}
+        error={state.cards.error?.message}
         data={
           <ChooseColorData
             colorCompleted="tulip_plate_text_color_completed"

@@ -131,19 +131,19 @@ export const useMainSequence = ({
   minRequiredDistance,
   fieldRadius
 }: {
-  card: Card | null
+  card: Card | undefined
   checklist: Checkbox[] | undefined
   minRequiredDistance: number
   fieldRadius: number
   updatePositions: Dispatch<SetStateAction<PositionType[]>>
   updateShouldShrink: Dispatch<SetStateAction<boolean>>
   cardData: {
-    card: Card | null
+    card: Card | undefined
     checklist: Checkbox[] | undefined
   }
   updateCardData: Dispatch<
     SetStateAction<{
-      card: Card | null
+      card: Card | undefined
       checklist: Checkbox[] | undefined
     }>
   >
@@ -194,7 +194,7 @@ export const useMainSequence = ({
 }
 
 interface CardDataProps {
-  card: Card | null
+  card: Card | undefined
   checklist: Checkbox[] | undefined
 }
 
@@ -214,7 +214,7 @@ export const Tulip = observer(() => {
 
   const playerSize = globalState.playerSize
   const checklist = cardChecklistStore.getAllCheckboxes(id)
-  const card = cardInfoState.card.data
+  const card = cardInfoState.card
   const eggsCount = globalState.eggsTotalCount
 
   const fieldRef = useRef<Group>(null)

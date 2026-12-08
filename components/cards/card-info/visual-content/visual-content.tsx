@@ -21,7 +21,7 @@ const TwVisualContent = tw(Tabs)`
 export const VisualContent = observer(() => {
   const [state] = useCardInfoStore()
 
-  if (!state.card.data) {
+  if (!state.card) {
     return null
   }
 
@@ -54,19 +54,16 @@ export const ChooseColorData = observer(
     const {updateColor} = useCardHandlers()
     const id = String(getSearchCard())
 
-    if (!state.card.data) {
+    if (!state.card) {
       return null
     }
-    if (
-      !state.card.data[colorNotCompleted] ||
-      !state.card.data[colorCompleted]
-    ) {
+    if (!state.card[colorNotCompleted] || !state.card[colorCompleted]) {
       return null
     }
     return (
       <TwColorPickerWrapper>
         <ColorPicker
-          color={state.card.data[colorNotCompleted]}
+          color={state.card[colorNotCompleted]}
           label="not checked"
           onBlur={async e => {
             const color = e.target.value
@@ -74,7 +71,7 @@ export const ChooseColorData = observer(
           }}
         />
         <ColorPicker
-          color={state.card.data[colorCompleted]}
+          color={state.card[colorCompleted]}
           label="checked"
           onBlur={async e => {
             const color = e.target.value

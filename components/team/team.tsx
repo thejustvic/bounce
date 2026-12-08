@@ -26,7 +26,7 @@ export const Team = observer(() => {
 const AddTeamMember = () => {
   const updateSearchParams = useUpdateSearchParams()
   const handlerAddMember = () => {
-    updateSearchParams('create-team-member', 'true')
+    void updateSearchParams('create-team-member', 'true')
   }
 
   return (

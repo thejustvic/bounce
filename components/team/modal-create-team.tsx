@@ -20,7 +20,7 @@ export const ModalCreateTeam = () => {
 
   const goBack = useCallback(() => {
     if (createTeam) {
-      updateSearchParams('create-team')
+      void updateSearchParams('create-team')
     }
   }, [createTeam, updateSearchParams])
 
@@ -77,7 +77,7 @@ const Data = observer(() => {
         name: data.teamName69
       }
     })
-    updateSearchParams('create-team')
+    void updateSearchParams('create-team')
   }
 
   return (

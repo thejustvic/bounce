@@ -3,20 +3,22 @@ import {useGlobalStore} from '@/components/global-provider/global-store'
 import {IconCircle, IconCircleCheck} from '@tabler/icons-react'
 import {observer} from 'mobx-react-lite'
 import {useCardHandlers} from '../../cards-handlers'
+import {useCardsStore} from '../../cards-store'
 import {getSearchCard} from '../../get-search-card'
-import {CardVisualType} from '../../types'
 import {CardInfoShowData} from '../card-info-show-data'
 import {useCardInfoStore} from '../card-info-store'
 import {ChooseColorData} from './visual-content'
+import {useSetVisual} from './visual-content-autumn'
 import {ChoosePlayerSize, ChoosePlayerView} from './visual-content-spring'
 
 export const VisualContentWinter = observer(() => {
-  const [{selectedVisualMode}, globalStore] = useGlobalStore()
+  const [{selectedVisualMode}] = useGlobalStore()
   const [state] = useCardInfoStore()
   const {updateCardVisual} = useCardHandlers()
   const id = String(getSearchCard())
+  const {setVisual} = useSetVisual()
 
-  if (!state.card.data) {
+  if (!state.card) {
     return null
   }
 
@@ -28,8 +30,7 @@ export const VisualContentWinter = observer(() => {
         value="winter"
         onChange={({target: {value}}) => {
           void updateCardVisual(value, id)
-          globalStore.setSelectedVisualMode(value as CardVisualType[number])
-          globalStore.setPlayerSize('human')
+          setVisual('winter')
         }}
         label="winter"
         groupName="tabs-visual"
@@ -54,13 +55,13 @@ const WinterContent = () => {
 }
 
 const ChooseBaubleColor = observer(() => {
-  const [state] = useCardInfoStore()
+  const [state] = useCardsStore()
 
   return (
     <div className="mt-4 flex flex-col gap-2">
       <CardInfoShowData
-        loading={state.card.loading}
-        error={state.card.error?.message}
+        loading={state.cards.loading}
+        error={state.cards.error?.message}
         data={
           <ChooseColorData
             colorCompleted="bauble_color_completed"
@@ -71,8 +72,8 @@ const ChooseBaubleColor = observer(() => {
         className="items-center"
       />
       <CardInfoShowData
-        loading={state.card.loading}
-        error={state.card.error?.message}
+        loading={state.cards.loading}
+        error={state.cards.error?.message}
         data={
           <ChooseColorData
             colorCompleted="bauble_text_color_completed"

@@ -26,7 +26,7 @@ export const ModalCardDelete = observer(() => {
 
   const goBack = useCallback(() => {
     if (deleteCard) {
-      updateSearchParams('delete-card')
+      void updateSearchParams('delete-card')
     }
   }, [deleteCard, updateSearchParams])
 
@@ -69,7 +69,7 @@ const ModalBody = observer(() => {
 
   const handlerClear = () => {
     store.setIdCardToDelete(null)
-    updateSearchParams('delete-card')
+    void updateSearchParams('delete-card')
   }
 
   const onFormSubmit = async () => {

@@ -26,7 +26,7 @@ const CardBody = observer(() => {
   const updateSearchParams = useUpdateSearchParams()
   const onClickHandler = () => {
     if (user) {
-      updateSearchParams('create-card', 'true')
+      void updateSearchParams('create-card', 'true')
     }
   }
 

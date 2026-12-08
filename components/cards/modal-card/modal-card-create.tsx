@@ -33,7 +33,7 @@ export const ModalCardCreate = () => {
 
   const goBack = useCallback(() => {
     if (createCard) {
-      updateSearchParams('create-card')
+      void updateSearchParams('create-card')
     }
   }, [createCard, updateSearchParams])
 
@@ -98,7 +98,7 @@ const Text = observer(() => {
     const {data: insertCardData, error} = await insertCard(data.createCard69)
     if (insertCardData) {
       load.turnOff()
-      updateSearchParams('create-card')
+      void updateSearchParams('create-card')
     }
     if (error) {
       load.turnOff()

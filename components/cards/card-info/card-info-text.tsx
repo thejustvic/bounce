@@ -5,6 +5,7 @@ import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {useInput} from '@/hooks/use-input'
 import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'
+import {useCardsStore} from '../cards-store'
 import {CardInfoShowData, TwLoading} from './card-info-show-data'
 import {useCardInfoStore} from './card-info-store'
 
@@ -18,11 +19,11 @@ const TwLoadingTextarea = tw(TwLoading)`
 `
 
 export const CardInfoText = observer(() => {
-  const [state] = useCardInfoStore()
+  const [state] = useCardsStore()
   return (
     <CardInfoShowData
-      loading={state.card.loading}
-      error={state.card.error?.message}
+      loading={state.cards.loading}
+      error={state.cards.error?.message}
       data={<TextData />}
       prefix={'content'}
     />
@@ -32,18 +33,19 @@ export const CardInfoText = observer(() => {
 const TextData = observer(() => {
   const {updateCard} = useCardHandlers()
   const [state] = useCardInfoStore()
-  const [text, onChange] = useInput(state.card.data?.text ?? '')
+  const [cardsState] = useCardsStore()
+  const [text, onChange] = useInput(state.card?.text ?? '')
   const debounced = useDebouncedValue(text, 5000)
 
   useEffect(() => {
-    const text = state.card.data?.text
-    const id = state.card.data?.id
+    const text = state.card?.text
+    const id = state.card?.id
     if (id && text !== debounced && debounced.length > 0) {
       void updateCard(debounced, id)
     }
   }, [debounced])
 
-  if (state.card.loading) {
+  if (cardsState.cards.loading) {
     return (
       <div className="relative w-full">
         <Textarea
@@ -66,7 +68,7 @@ const TextData = observer(() => {
         value={text}
         onChange={onChange}
         onBlur={async () => {
-          const id = state.card.data?.id
+          const id = state.card?.id
           if (id && text.length > 0) {
             await updateCard(text, id)
           }

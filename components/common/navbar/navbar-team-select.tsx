@@ -78,7 +78,7 @@ export const useTeamSync = () => {
       return
     }
     if (state.id === 'create-team') {
-      updateSearchParams('create-team', 'true')
+      void updateSearchParams('create-team', 'true')
     } else {
       const syncTeam = async () => {
         const currentTeamId = await updateCurrentTeamId({

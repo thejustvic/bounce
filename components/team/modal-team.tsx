@@ -14,7 +14,7 @@ export const ModalTeam = observer(() => {
 
   const goBack = useCallback(() => {
     if (team) {
-      updateSearchParams('team')
+      void updateSearchParams('team')
     }
   }, [team, updateSearchParams])
 

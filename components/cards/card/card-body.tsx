@@ -8,7 +8,8 @@ import {DraggableAttributes} from '@dnd-kit/core'
 import {SyntheticListenerMap} from '@dnd-kit/core/dist/hooks/utilities'
 import {observer} from 'mobx-react-lite'
 import {useGlobalStore} from '../../global-provider/global-store'
-import {Card as CardType} from '../types'
+import {useSetVisual} from '../card-info/visual-content/visual-content-autumn'
+import {Card as CardType, CardVisualType} from '../types'
 import {CardActionButtons} from './card-action-buttons'
 
 interface ITwWrapper {
@@ -29,6 +30,7 @@ const TwCardTitle = tw(CardUI.Title)`
 
 const TwCardActions = tw(CardUI.Actions)`
   justify-center
+  flex
 `
 
 export const TwCardText = tw.div`
@@ -50,8 +52,8 @@ export const CardBody = observer(
     const updateSearchParams = useUpdateSearchParams()
     const hovered = useBoolean(false)
 
-    const onClickHandler = () => {
-      updateSearchParams('card', card.id)
+    const onClickHandler = async () => {
+      await updateSearchParams('card', card.id)
     }
 
     return (
@@ -80,13 +82,69 @@ export const CardBody = observer(
           <Button
             soft
             color="primary"
-            className="w-full"
+            className="flex-1"
             onClick={onClickHandler}
           >
             <CardChecklistProgress id={card.id} />
           </Button>
+          <VisualButton card={card} />
         </TwCardActions>
       </TwWrapper>
     )
   }
 )
+
+interface VisualButtonProps {
+  card: CardType
+}
+
+const TwButton = tw(Button)`
+  transition-all
+  duration-300
+  hover:-translate-y-1.5
+  hover:shadow-x
+`
+
+const VISUAL_CONFIG: Record<
+  CardVisualType[number],
+  {className: string; emoji: string}
+> = {
+  spring: {
+    className: 'bg-emerald-500/20 border-emerald-500/30',
+    emoji: '🌷'
+  },
+  summer: {
+    className: 'bg-rose-500/20 border-rose-500/30',
+    emoji: '🏎️'
+  },
+  autumn: {
+    className: 'bg-orange-500/20 border-orange-500/30',
+    emoji: '🍂'
+  },
+  winter: {
+    className: 'bg-sky-500/20 border-sky-500/30',
+    emoji: '🎄'
+  }
+}
+
+const VisualButton = observer(({card}: VisualButtonProps) => {
+  const [, store] = useGlobalStore()
+  const updateSearchParams = useUpdateSearchParams()
+  const {setVisual} = useSetVisual()
+
+  const currentVisual =
+    (card?.selected_visual as CardVisualType[number]) ?? 'winter'
+  const {className, emoji} = VISUAL_CONFIG[currentVisual]
+
+  const onClickHandler = async () => {
+    await updateSearchParams('card', card.id)
+    setVisual(currentVisual)
+    store.setTab('visual')
+  }
+
+  return (
+    <TwButton shape="circle" className={className} onClick={onClickHandler}>
+      {emoji}
+    </TwButton>
+  )
+})

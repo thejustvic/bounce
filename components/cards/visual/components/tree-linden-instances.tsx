@@ -53,7 +53,7 @@ const calcPositions = (newData: Point[]) => {
 }
 
 interface CardDataProps {
-  card: Card | null
+  card: Card | undefined
   checklist: Checkbox[] | undefined
 }
 
@@ -84,7 +84,7 @@ export const Trees = observer(() => {
   const [cardInfoState] = useCardInfoStore()
 
   const checklist = cardChecklistStore.getAllCheckboxes(id)
-  const card = cardInfoState.card.data
+  const card = cardInfoState.card
 
   const {fieldRadius, minRequiredDistance} = getBaseConstants(checklist)
 
@@ -194,7 +194,7 @@ const IsAllCompleted = observer(
 
 interface TreeLindenInstancesProps {
   positions: PositionType[]
-  card: Card | null
+  card: Card | undefined
   checklist: Checkbox[] | undefined
   shouldShrink: boolean
 }

@@ -288,7 +288,7 @@ export function LandingContent({
               width={310}
               height={100}
               priority
-              className="mb-4"
+              className="mb-4 h-auto w-auto"
             />
 
             <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-medium text-emerald-300">

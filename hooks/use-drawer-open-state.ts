@@ -52,9 +52,9 @@ export const useRightDrawerOpenState = (): void => {
   useEffect(() => {
     if (!state.rightDrawerOpen && cardId) {
       store.setLastCardId(cardId)
-      updateSearchParams('card')
+      void updateSearchParams('card')
     } else if (state.rightDrawerOpen && state.lastCardId && !cardId) {
-      updateSearchParams('card', state.lastCardId)
+      void updateSearchParams('card', state.lastCardId)
     }
   }, [state.rightDrawerOpen])
 }

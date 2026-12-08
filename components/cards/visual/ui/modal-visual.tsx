@@ -17,7 +17,7 @@ export const ModalVisualTab = observer(() => {
 
   const goBack = useCallback(() => {
     if (visualTab) {
-      updateSearchParams('visual-tab')
+      void updateSearchParams('visual-tab')
 
       if (state.alwaysShowVisualTabFullscreen) {
         store.setTab('info')

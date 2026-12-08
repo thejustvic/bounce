@@ -1,15 +1,15 @@
 import {observer} from 'mobx-react-lite'
+import {useCardsStore} from '../cards-store'
 import {CardInfoShowData} from './card-info-show-data'
-import {useCardInfoStore} from './card-info-store'
 import {VisualContent} from './visual-content/visual-content'
 
 export const CardInfoVisual = observer(() => {
-  const [state] = useCardInfoStore()
+  const [state] = useCardsStore()
 
   return (
     <CardInfoShowData
-      loading={state.card.loading}
-      error={state.card.error?.message}
+      loading={state.cards.loading}
+      error={state.cards.error?.message}
       data={<VisualContent />}
       prefix={'visual'}
     />

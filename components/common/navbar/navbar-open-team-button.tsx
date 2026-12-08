@@ -7,8 +7,8 @@ import {observer} from 'mobx-react-lite'
 export const NavbarOpenTeamButton = observer(() => {
   const {user} = useSupabase()
   const updateSearchParams = useUpdateSearchParams()
-  const handleOpenTeam = () => {
-    updateSearchParams('team', 'true')
+  const handleOpenTeam = async () => {
+    await updateSearchParams('team', 'true')
   }
 
   if (user?.is_anonymous) {

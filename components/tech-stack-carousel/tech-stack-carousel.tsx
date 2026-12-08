@@ -53,6 +53,8 @@ const TwImage = tw.div`
   justify-center
   flex-1
   drop-shadow-xl/25
+  w-auto
+  h-auto
 `
 const TwLink = tw.div`
   flex
@@ -175,6 +177,7 @@ const Card = ({card}: {card: CardProps}) => {
               width={58}
               src={card.logo}
               alt={`${card.name} logo`}
+              className="h-auto w-auto"
             />
           </TwImage>
           <TwLink>

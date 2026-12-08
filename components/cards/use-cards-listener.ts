@@ -45,7 +45,7 @@ export const useCheckCardExistInCurrentTeam = (): void => {
       return
     }
     if (cardId && cardState.cards?.data.length >= 0 && !cardExists(cardId)) {
-      updateSearchParams('card')
+      void updateSearchParams('card')
     }
   }, [cardState.cards?.data, cardExists, updateSearchParams])
 }
