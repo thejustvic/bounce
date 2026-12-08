@@ -61,6 +61,7 @@ export const EmailLoginCard = observer(() => {
       perspective={1000}
       transitionSpeed={700}
       style={{transformStyle: 'preserve-3d'}}
+      className="mb-1"
     >
       <TwLoginCardInner $rotate={!isLogin}>
         {isLogin ? (

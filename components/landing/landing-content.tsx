@@ -34,7 +34,7 @@ const CONTENT: Record<
   }
 > = {
   en: {
-    badge: 'Real-Time Interactive 3D Worlds',
+    badge: 'Interactive Seasonal 3D Worlds & Live Chat',
     title: 'Explore seasonal worlds, fly freely, and hang out live',
     subtitle:
       'Step into handcrafted 3D scenes synchronized with the four seasons. Jump, fly without limits, interact with the environment, and chat with friends in real time.',
@@ -95,7 +95,7 @@ const CONTENT: Record<
     sourceCode: 'Star on GitHub'
   },
   ua: {
-    badge: 'Інтерактивні 3D-світи в реальному часі',
+    badge: 'Інтерактивні сезонні 3D-світи та живий чат',
     title: 'Досліджуй сезонні світи, літай та спілкуйся з друзями',
     subtitle:
       'Поринь у затишні авторські 3D-локації, які змінюються разом із порами року. Стрибай, літай без обмежень, взаємодій з оточенням та обговорюй усе в живому чаті.',
@@ -250,7 +250,7 @@ export function LandingContent({
 
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#0057b7]/20 via-[#2e7d32]/15 to-[#ffdd00]/10 blur-3xl" />
 
-      <div className="relative mx-auto flex max-w-6xl flex-col gap-16 px-4 py-8 md:py-14">
+      <div className="relative mx-auto flex max-w-6xl flex-col gap-16 px-1 py-8 md:py-14">
         {/* Перемикач мови */}
         <header className="flex items-center justify-end">
           <div className="inline-flex rounded-xl border border-white/10 bg-[#151b26]/80 p-1 backdrop-blur-md">
@@ -288,10 +288,10 @@ export function LandingContent({
               width={310}
               height={100}
               priority
-              className="mb-4 h-auto w-auto"
+              className="h-auto w-3/4 min-w-[310px]"
             />
 
-            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-medium text-emerald-300">
+            <span className="mb-8 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-sm font-medium text-emerald-300">
               {t.badge}
             </span>
 
@@ -316,7 +316,7 @@ export function LandingContent({
           </div>
 
           <div className="flex justify-center lg:col-span-5 lg:justify-end">
-            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#151b26]/80 p-6 shadow-2xl backdrop-blur-md">
+            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#151b26]/80 max-[600px]:px-0 p-6 shadow-2xl backdrop-blur-md">
               <div className="mb-4 text-center">
                 <h2 className="text-lg font-semibold text-white">
                   {t.loginTitle}
