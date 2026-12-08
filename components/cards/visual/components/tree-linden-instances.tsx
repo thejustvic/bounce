@@ -117,7 +117,10 @@ export const Trees = observer(() => {
           card={cardData.card}
           shouldShrink={shouldShrink}
         />
-        <Mushrooms />
+        {/* a separate Suspense will prevent the tree rendering from stopping */}
+        <Suspense fallback={null}>
+          <Mushrooms />
+        </Suspense>
       </Suspense>
     </group>
   )
