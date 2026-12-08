@@ -62,7 +62,10 @@ const CardComp = (props: Props) => {
 
   return (
     <TwCard style={cardStyle} bordered size="sm" $isActive={active} $isMy={my}>
-      <Card.Body style={disableTransform ? {} : transform}>
+      <Card.Body
+        style={disableTransform ? {} : transform}
+        className="p-2 sm:p-3"
+      >
         {cardNodeBody}
       </Card.Body>
     </TwCard>

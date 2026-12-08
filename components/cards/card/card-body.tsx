@@ -31,6 +31,7 @@ const TwCardTitle = tw(CardUI.Title)`
 const TwCardActions = tw(CardUI.Actions)`
   justify-center
   flex
+  flex-nowrap
 `
 
 export const TwCardText = tw.div`
