@@ -3,6 +3,7 @@
   width: 200px;
   height: 200px; // angle of inclination towards the observer
   perspective: 300px; // fov angle
+  touch-action: pan-y; // prevents swipe delays on mobile
 
   .carousel.keen-slider {
     width: 100%;
@@ -11,6 +12,7 @@
     display: block;
     position: relative;
     transform-style: preserve-3d;
+    will-change: transform; // moves rotation to a separate GPU layer
   }
 }
 
@@ -18,5 +20,4 @@
   position: absolute;
   width: 200px;
   height: 200px;
-  transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
 }

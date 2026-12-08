@@ -3,10 +3,8 @@
 import tw from '@/components/common/tw-styled-components'
 import {Button} from '@/components/daisyui/button'
 import {Link} from '@/components/daisyui/link'
-import {useBoolean} from '@/hooks/use-boolean'
 import {KeenSliderPlugin, useKeenSlider} from 'keen-slider/react'
 import Image from 'next/image'
-import {twJoin} from 'tailwind-merge'
 import './style.scss'
 
 const TwCarousel = tw.div`
@@ -35,24 +33,26 @@ const TwTechStack = tw.h1`
 const TwCard = tw.div`
   p-4
   bg-base-300
-  shadow-xl
+  shadow-md
   rounded-2xl
   h-[142px]
   w-[190px]
   carousel__cell
   transform-3d
+  group
 `
 const TwCardInner = tw.div`
   flex
   flex-col
   h-full
+  transform-[translateZ(30px)]
 `
 const TwImage = tw.div`
   flex
   items-center
   justify-center
   flex-1
-  drop-shadow-xl/25
+  drop-shadow-md
   w-auto
   h-auto
 `
@@ -60,7 +60,6 @@ const TwLink = tw.div`
   flex
   items-center
   justify-center
-  drop-shadow-xl/25
 `
 
 const carousel: KeenSliderPlugin = slider => {
@@ -113,6 +112,7 @@ const autoplayPlugin: KeenSliderPlugin = slider => {
     slider.container.addEventListener('mouseout', onMouseOut)
     next()
   })
+  slider.on('dragStarted', clear) // stops autoplay upon touch
   slider.on('animationEnded', next)
   slider.on('updated', next)
   slider.on('destroyed', () => {
@@ -157,14 +157,9 @@ export const TechStackCarousel = () => {
 }
 
 const Card = ({card}: {card: CardProps}) => {
-  const hovered = useBoolean(false)
   return (
     <TwCard>
-      <TwCardInner
-        style={{transform: 'translateZ(30px)'}}
-        onMouseEnter={hovered.turnOn}
-        onMouseLeave={hovered.turnOff}
-      >
+      <TwCardInner>
         <Link
           href={card.href}
           rel="noopener noreferrer"
@@ -177,6 +172,8 @@ const Card = ({card}: {card: CardProps}) => {
               width={58}
               src={card.logo}
               alt={`${card.name} logo`}
+              loading="eager"
+              decoding="async"
               className="h-1/2 w-1/2"
             />
           </TwImage>
@@ -185,7 +182,7 @@ const Card = ({card}: {card: CardProps}) => {
               color="primary"
               variant="link"
               size="xl"
-              className={twJoin(hovered.value && 'btn-warning')}
+              className="group-hover:btn-warning"
             >
               {card.name}
             </Button>
