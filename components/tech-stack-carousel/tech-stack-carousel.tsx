@@ -27,7 +27,7 @@ const TwTechStack = tw.h1`
   text-slate-100
   text-2xl
   pointer-events-none
-  drop-shadow-xl/25
+  drop-shadow-md
   truncate
 `
 const TwCard = tw.div`
@@ -52,7 +52,6 @@ const TwImage = tw.div`
   items-center
   justify-center
   flex-1
-  drop-shadow-md
   w-auto
   h-auto
 `
