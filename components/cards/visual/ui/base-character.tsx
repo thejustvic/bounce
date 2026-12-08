@@ -100,7 +100,11 @@ export const BaseCharacter = observer(
         )}
         <RigidBody
           ref={rigidBodyRef}
-          position={getPlayerStartPosition(globalState.selectedVisualMode)}
+          position={getPlayerStartPosition(
+            globalState.selectedVisualMode,
+            playerSize
+          )}
+          gravityScale={playerSize === 'sleigh' ? 0 : 1}
           colliders={false}
           lockRotations
           ccd // prevents sinking into the slope surface at speed
@@ -128,10 +132,12 @@ export const BaseCharacter = observer(
 )
 
 const getPlayerStartPosition = (
-  selectedVisualMode: CardVisualType[number] | undefined
+  selectedVisualMode: CardVisualType[number] | undefined,
+  playerSize: PlayerSizeType[number]
 ): [number, number, number] => {
-  const ocean: [number, number, number] = [0, 0, 100]
-  const land: [number, number, number] = [0, 0, 120]
+  const spawnHeight = playerSize === 'sleigh' ? 0.8 : 0
+  const ocean: [number, number, number] = [0, spawnHeight, 100]
+  const land: [number, number, number] = [0, spawnHeight, 120]
 
   switch (selectedVisualMode) {
     case 'spring': {
