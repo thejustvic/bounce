@@ -28,10 +28,11 @@ const CAR_CAMERA_OFFSET_MOBILE = new Vector3(0, 0.6, 7) // x: sideways, y: up, z
 // temporary variables outside the renderer to avoid Garbage Collection
 const _tempVec = new Vector3()
 const _tempEuler = new Euler()
+const _upAxis = new Vector3(0, 1, 0)
 const _tempOffset = new Vector3()
 const _tempTargetCam = new Vector3()
 
-export type HeadPointType = {y: number; z: number}
+export type HeadPointType = {x?: number; y: number; z: number}
 
 export interface CarTelemetry {
   currentSpeed: number
@@ -111,6 +112,9 @@ export const useCharacterLogic = (
   const jumpTargetTime = useRef<number | null>(null)
 
   const carYaw = useRef(0)
+  const driverLookOffset = useRef({yaw: 0, pitch: 0})
+  const _prevEuler = useMemo(() => new Euler(), [])
+
   const currentSpeed = useRef(0)
   const currentSteer = useRef(0)
   const carTelemetryRef = useRef<CarTelemetry>({
@@ -163,10 +167,8 @@ export const useCharacterLogic = (
       body.setLinvel({x: 0, y: 0, z: 0}, true)
     }
 
-    // turn processing (looking)
+    // === STAGE 1: Reading mouse rotation (prior to physics) ===
     if (!is3DSceneLocked) {
-      // 1. compare the current camera rotation with what it was at the end of the last frame!
-      // if an external script or mouse rotated the camera, the angle between quaternions will be > 0
       const cameraRotatedExternally =
         camera.quaternion.angleTo(lastCamQuat) > 0.0001
 
@@ -177,55 +179,92 @@ export const useCharacterLogic = (
 
       _tempEuler.setFromQuaternion(camera.quaternion, 'YXZ')
 
+      let deltaYaw = 0
+      let deltaPitch = 0
+
       if (isMobile) {
-        _tempEuler.y -= lookData.current.x * 2 * delta
-        _tempEuler.x -= lookData.current.y * 2 * delta
+        deltaYaw = -lookData.current.x * 2 * delta
+        deltaPitch = -lookData.current.y * 2 * delta
       } else {
         const sensitivity = 0.1
-        _tempEuler.y -= lookData.current.x * sensitivity
-        _tempEuler.x -= lookData.current.y * sensitivity
+        deltaYaw = -lookData.current.x * sensitivity
+        deltaPitch = -lookData.current.y * sensitivity
 
         const lookDecay = Math.exp(-smoothnessFactor * delta)
         lookData.current.x *= lookDecay
         lookData.current.y *= lookDecay
       }
 
-      const angleView = isThirdPersonView ? 0.35 : Math.PI / 2
-      _tempEuler.x = Math.max(-Math.PI / 2, Math.min(angleView, _tempEuler.x))
+      if (isVehicle && !isThirdPersonView) {
+        // For the 1st-person view in a vehicle, we simply accumulate the driver's head rotation.
+        if (cameraRotatedExternally) {
+          _prevEuler.setFromQuaternion(lastCamQuat, 'YXZ')
+          const extYawDiff = Math.atan2(
+            Math.sin(_tempEuler.y - _prevEuler.y),
+            Math.cos(_tempEuler.y - _prevEuler.y)
+          )
+          driverLookOffset.current.yaw += extYawDiff
+          driverLookOffset.current.pitch += _tempEuler.x - _prevEuler.x
+        }
 
-      const isDriving = Math.abs(currentSpeed.current) > 0.5
-
-      // 2. reset the timer if the camera moves or the vehicle is stationary
-      if (hasMouseInput || !isDriving) {
-        cameraIdleTimer.current = 0
-      } else {
-        cameraIdleTimer.current += delta
-      }
-
-      // 3. center the camera ONLY if N seconds of complete camera immobility have passed
-      if (
-        isVehicle &&
-        isDriving &&
-        cameraIdleTimer.current >= CAMERA_AUTO_CENTER_DELAY
-      ) {
-        const smoothAlign = 1 - Math.exp(-CAMERA_AUTO_CENTER_SPEED * delta)
-
-        // 1. Horizontal (Yaw)
-        const targetCamYaw = carYaw.current + Math.PI
-        const diffYaw = Math.atan2(
-          Math.sin(targetCamYaw - _tempEuler.y),
-          Math.cos(targetCamYaw - _tempEuler.y)
+        driverLookOffset.current.yaw = Math.max(
+          -1.75,
+          Math.min(1.75, driverLookOffset.current.yaw + deltaYaw)
         )
-        _tempEuler.y += diffYaw * smoothAlign
+        driverLookOffset.current.pitch = Math.max(
+          -Math.PI / 3,
+          Math.min(0.4, driverLookOffset.current.pitch + deltaPitch)
+        )
 
-        // 2. Vertical (Pitch)
-        _tempEuler.x += (CAMERA_DEFAULT_PITCH - _tempEuler.x) * smoothAlign
+        if (hasMouseInput) {
+          cameraIdleTimer.current = 0
+        } else {
+          cameraIdleTimer.current += delta
+        }
+
+        if (cameraIdleTimer.current >= CAMERA_AUTO_CENTER_DELAY) {
+          const smoothAlign = 1 - Math.exp(-CAMERA_AUTO_CENTER_SPEED * delta)
+          driverLookOffset.current.yaw +=
+            (0 - driverLookOffset.current.yaw) * smoothAlign
+          driverLookOffset.current.pitch +=
+            (0 - driverLookOffset.current.pitch) * smoothAlign
+        }
+      } else {
+        // For the pedestrian and third-person view, we update the camera immediately (instant response to WASD inputs!)
+        driverLookOffset.current.yaw = 0
+        driverLookOffset.current.pitch = 0
+
+        _tempEuler.y += deltaYaw
+        _tempEuler.x += deltaPitch
+
+        const angleView = isThirdPersonView ? 0.35 : Math.PI / 2
+        _tempEuler.x = Math.max(-Math.PI / 2, Math.min(angleView, _tempEuler.x))
+
+        const isDriving = Math.abs(currentSpeed.current) > 0.5
+        if (hasMouseInput || !isDriving) {
+          cameraIdleTimer.current = 0
+        } else {
+          cameraIdleTimer.current += delta
+        }
+
+        if (
+          isVehicle &&
+          isDriving &&
+          cameraIdleTimer.current >= CAMERA_AUTO_CENTER_DELAY
+        ) {
+          const smoothAlign = 1 - Math.exp(-CAMERA_AUTO_CENTER_SPEED * delta)
+          const targetCamYaw = carYaw.current + Math.PI
+          const diffYaw = Math.atan2(
+            Math.sin(targetCamYaw - _tempEuler.y),
+            Math.cos(targetCamYaw - _tempEuler.y)
+          )
+          _tempEuler.y += diffYaw * smoothAlign
+          _tempEuler.x += (CAMERA_DEFAULT_PITCH - _tempEuler.x) * smoothAlign
+        }
+
+        camera.quaternion.setFromEuler(_tempEuler)
+        lastCamQuat.copy(camera.quaternion)
       }
-
-      camera.quaternion.setFromEuler(_tempEuler)
-
-      // 4. remember the final quaternion of this frame for comparison in the next one!
-      lastCamQuat.copy(camera.quaternion)
     }
 
     // movement physics (if the scene is not locked)
@@ -510,6 +549,18 @@ export const useCharacterLogic = (
       }
     }
 
+    // === STAGE 3: Synchronizing the camera with the car's nose after updating carYaw ===
+    if (!is3DSceneLocked && isVehicle && !isThirdPersonView) {
+      _tempEuler.set(
+        driverLookOffset.current.pitch,
+        carYaw.current + Math.PI + driverLookOffset.current.yaw,
+        0,
+        'YXZ'
+      )
+      camera.quaternion.setFromEuler(_tempEuler)
+      lastCamQuat.copy(camera.quaternion)
+    }
+
     // update the ref for detection in the next frame
     wasFlying.current = isFlying.current
     // camera position — always at the end of useFrame
@@ -518,14 +569,15 @@ export const useCharacterLogic = (
       visualRef.current.getWorldPosition(_tempVec)
     } else {
       const bodyPos = body.translation()
-      // determine the "headPoint" point (center of the body + upward movement)
-      // y + headPoint: this offset raises the camera from the center of the capsule to the top. if the camera is too low, increase headPoint
-      _tempVec.set(bodyPos.x, bodyPos.y + headPoint.y, bodyPos.z + headPoint.z)
+      _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
     }
 
-    _tempVec.y += headPoint?.y ?? 0
-    _tempVec.z += headPoint?.z ?? 0
     if (isThirdPersonView) {
+      // For the third-person view, we simply raise the focus point (and adjust along the X/Z axes if necessary).
+      _tempVec.x += headPoint?.x ?? 0
+      _tempVec.y += headPoint?.y ?? 0
+      _tempVec.z += headPoint?.z ?? 0
+
       _tempOffset.copy(cameraOffset).applyQuaternion(camera.quaternion)
       _tempTargetCam.addVectors(_tempVec, _tempOffset)
 
@@ -642,6 +694,23 @@ export const useCharacterLogic = (
         }
       }
     } else {
+      // For 1st person (firstPersonView):
+      // 1. Raise the camera to head height
+      _tempVec.y += headPoint?.y ?? 0
+
+      // 2. Rotate the displacement vector (x — to the side, z — backward) by the horizontal viewing angle (Yaw)
+      _tempOffset.set(headPoint?.x ?? 0, 0, headPoint?.z ?? 0)
+
+      if (isVehicle) {
+        // If it’s a vehicle or a sled, secure the camera relative to the vehicle’s body
+        _tempOffset.applyAxisAngle(_upAxis, carYaw.current)
+      } else {
+        // If it is a character, we return an offset based on the camera's horizontal orientation
+        _tempEuler.setFromQuaternion(camera.quaternion, 'YXZ')
+        _tempOffset.applyAxisAngle(_upAxis, _tempEuler.y)
+      }
+
+      _tempVec.add(_tempOffset)
       camera.position.copy(_tempVec)
     }
   })

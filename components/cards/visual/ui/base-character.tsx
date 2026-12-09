@@ -5,7 +5,7 @@ import {CapsuleCollider, RigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
 import {RefObject, useLayoutEffect, useRef, useState} from 'react'
 import {isMobile} from 'react-device-detect'
-import type {Group, Mesh} from 'three'
+import type {Group} from 'three'
 import {CardVisualType, PlayerSizeType} from '../../types'
 import {BunnyModel} from '../components/bunny-model'
 import {CarModel} from '../components/car-model'
@@ -44,7 +44,6 @@ export const BaseCharacter = observer(
     const playerSize = globalState.playerSize
     const isThirdPersonView = globalState.playerView === 'third'
 
-    const meshRef = useRef<Mesh>(null)
     const visualRef = useRef<Group>(null) // interpolated visual container
 
     const {shift, sitDown} = usePlayerControls({is3DSceneLocked})
@@ -56,9 +55,6 @@ export const BaseCharacter = observer(
 
     useLayoutEffect(() => {
       const isVehicle = playerSize === 'car' || playerSize === 'sleigh'
-      if (meshRef.current) {
-        meshRef.current.visible = isThirdPersonView
-      }
       if (sitDown) {
         setSpeed(isVehicle ? 12 : sittingSpeed)
       } else if (shift) {
@@ -80,7 +76,7 @@ export const BaseCharacter = observer(
         smoothnessFactor,
         isThirdPersonView,
         speed,
-        headPoint: getHeadPoint({playerSize, sitDown}),
+        headPoint: getHeadPoint({playerSize, sitDown, isThirdPersonView}),
         jumpForce: getJumpForce(playerSize),
         playerSize
       }
@@ -111,7 +107,7 @@ export const BaseCharacter = observer(
         >
           <group ref={visualRef}>
             {/* visual */}
-            <mesh ref={meshRef} position={[0, 0, 0]} castShadow receiveShadow>
+            <mesh position={[0, 0, 0]} castShadow receiveShadow>
               {getModel({
                 playerSize,
                 characteristics
@@ -184,28 +180,37 @@ const getJumpForce = (playerSize: PlayerSizeType[number]) => {
 interface HeadPintProps {
   playerSize: PlayerSizeType[number]
   sitDown: boolean
+  isThirdPersonView: boolean
 }
-const getHeadPoint = ({playerSize, sitDown}: HeadPintProps): HeadPointType => {
-  const human = sitDown ? {y: 1.1, z: -0.5} : {y: 2.1, z: 0}
-  const bunny = {y: 1.1, z: 0}
-  const car = {y: 0.8, z: 0}
-  const sleigh = {y: 0.8, z: 0}
+const getHeadPoint = ({
+  playerSize,
+  sitDown,
+  isThirdPersonView
+}: HeadPintProps): HeadPointType => {
+  const human = sitDown ? {x: 0, y: 1.1, z: -0.6} : {x: 0.05, y: 2.1, z: -0.6} // z: -0.5 відсуне камеру трохи вперед
+  const bunny = {x: 0, y: 1.1, z: -0.5}
+  const car = {x: 0, y: 0.9, z: 0.3}
+  const sleigh = {x: 0, y: 1.2, z: -0.5} // z: -0.5 — трохи назад, оскільки корпус дивиться у +Z
+
+  if (isThirdPersonView) {
+    const human = sitDown ? {x: 0, y: 1.1, z: 0} : {x: 0.05, y: 2.1, z: 0}
+    if (playerSize === 'human') {
+      return human
+    } else {
+      return {x: 0, y: 1, z: 0}
+    }
+  }
   switch (playerSize) {
-    case 'human': {
+    case 'human':
       return human
-    }
-    case 'bunny': {
+    case 'bunny':
       return bunny
-    }
-    case 'car': {
+    case 'car':
       return car
-    }
-    case 'sleigh': {
+    case 'sleigh':
       return sleigh
-    }
-    default: {
+    default:
       return human
-    }
   }
 }
 
