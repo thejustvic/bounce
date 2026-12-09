@@ -6,7 +6,6 @@ import {
 } from '@react-three/rapier'
 import {useMemo, useRef} from 'react'
 import {
-  CatmullRomCurve3,
   Color,
   DataTexture,
   DoubleSide,
@@ -18,11 +17,11 @@ import {
   RGBAFormat,
   Texture,
   TextureLoader,
-  Vector2,
-  Vector3
+  Vector2
 } from 'three'
 import CustomShaderMaterial from 'three-custom-shader-material'
 import {EXRLoader} from 'three-stdlib'
+import {getTrackInfo, TERRAIN_CONFIG} from '../components/terrain-utils'
 import {oceanSandFragmentShader} from './shaders/ocean-sand-fragment-shader'
 import {oceanSandVertexShader} from './shaders/ocean-sand-vertex-shader'
 
@@ -112,16 +111,6 @@ export const OceanSand = () => {
   )
 }
 
-const TERRAIN_CONFIG = {
-  SEGMENTS: 512,
-  TOTAL_RADIUS: 300,
-  MAX_DEPTH: -10,
-  SURFACE_Z: 0,
-  START_Y: 100,
-  END_Y: 200,
-  TRACK_WIDTH: 12 // track width (12 meters)
-}
-
 const createSlopedBottom = () => {
   const {
     SEGMENTS,
@@ -132,58 +121,6 @@ const createSlopedBottom = () => {
     END_Y,
     TRACK_WIDTH
   } = TERRAIN_CONFIG
-
-  // closed zigzag-shaped track
-  const trackCurve = new CatmullRomCurve3(
-    [
-      new Vector3(0, 68, 0),
-      new Vector3(45, 58, 0),
-      new Vector3(72, 22, 0),
-      new Vector3(42, 5, 0),
-      new Vector3(68, -28, 0),
-      new Vector3(45, -62, 0),
-      new Vector3(0, -42, 0),
-      new Vector3(-42, -65, 0),
-      new Vector3(-72, -30, 0),
-      new Vector3(-45, 0, 0),
-      new Vector3(-70, 35, 0),
-      new Vector3(-42, 62, 0)
-    ],
-    true
-  )
-
-  const TRACK_SAMPLES = 400
-  const trackPoints = trackCurve.getSpacedPoints(TRACK_SAMPLES)
-
-  // auxiliary function for finding the nearest point of the route and its normal
-  const getTrackInfo = (x: number, y: number) => {
-    let minDistSq = Infinity
-    let closestIdx = 0
-
-    for (let s = 0; s < TRACK_SAMPLES; s++) {
-      const pt = trackPoints[s]
-      const dx = x - pt.x
-      const dy = y - pt.y
-      const dSq = dx * dx + dy * dy
-      if (dSq < minDistSq) {
-        minDistSq = dSq
-        closestIdx = s
-      }
-    }
-
-    const dist = Math.sqrt(minDistSq)
-    const t = closestIdx / TRACK_SAMPLES
-
-    // determine on which side of the track centerline the point is located (for paired wheel tracks)
-    const pt = trackPoints[closestIdx]
-    const nextPt = trackPoints[(closestIdx + 1) % TRACK_SAMPLES]
-    const tangentX = nextPt.x - pt.x
-    const tangentY = nextPt.y - pt.y
-    const cross = tangentX * (y - pt.y) - tangentY * (x - pt.x)
-    const signedDist = cross >= 0 ? dist : -dist
-
-    return {dist, signedDist, t}
-  }
 
   // generating 3D geometry and a height array for physics
   const size = TOTAL_RADIUS * 2

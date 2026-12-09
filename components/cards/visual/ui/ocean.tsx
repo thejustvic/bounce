@@ -1,3 +1,4 @@
+import {PalmTrees} from '../components/palm-trees'
 import {PondTurtleModel} from '../components/pond-turtle-model'
 import {WorldTurtleModel} from '../components/world-turtle-model'
 import {DolphinScene} from './dolphin-scene'
@@ -18,6 +19,7 @@ export const Ocean = () => {
         <JellyfishTorus />
       </mesh>
       <OceanSand />
+      <PalmTrees />
       {/* hide caught jellyfish for now */}
       {/* <CanopyJellyfish /> */}
       <PondTurtleModel />
