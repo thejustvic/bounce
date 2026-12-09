@@ -111,7 +111,9 @@ export const useCharacterLogic = (
   const jumpPressed = useRef(false)
   const jumpTargetTime = useRef<number | null>(null)
 
-  const carYaw = useRef(0)
+  // Math.PI for that the movement and first-person logic immediately know that the vehicle is facing forward
+  const carYaw = useRef(!isThirdPersonView ? Math.PI : 0)
+
   const driverLookOffset = useRef({yaw: 0, pitch: 0})
   const _prevEuler = useMemo(() => new Euler(), [])
 

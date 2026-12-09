@@ -100,6 +100,14 @@ export const BaseCharacter = observer(
             globalState.selectedVisualMode,
             playerSize
           )}
+          rotation={[
+            0,
+            (playerSize === 'car' || playerSize === 'sleigh') &&
+            !isThirdPersonView
+              ? Math.PI
+              : 0,
+            0
+          ]}
           gravityScale={playerSize === 'sleigh' ? 0 : 1}
           colliders={false}
           lockRotations
