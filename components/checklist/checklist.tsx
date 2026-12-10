@@ -30,6 +30,7 @@ import {
 } from '@dnd-kit/sortable'
 import {CSS} from '@dnd-kit/utilities'
 import {observer} from 'mobx-react-lite'
+import {createPortal} from 'react-dom'
 import {useGlobalStore} from '../global-provider/global-store'
 import {useCheckboxDragHandlers} from './checkbox/checkbox-drag-handlers'
 
@@ -120,12 +121,13 @@ const SortableContextContainer = observer(() => {
   const items = store.getCheckboxesNotCompleted(id) ?? []
 
   return (
-    <SortableContext items={items} strategy={verticalListSortingStrategy}>
-      <div className="pb-1">
-        {items.map(checkbox => (
-          <SortableContainer key={checkbox.id} checkbox={checkbox} />
-        ))}
-      </div>
+    <SortableContext
+      items={items.map(i => i.id)}
+      strategy={verticalListSortingStrategy}
+    >
+      {items.map(checkbox => (
+        <SortableContainer key={checkbox.id} checkbox={checkbox} />
+      ))}
     </SortableContext>
   )
 })
@@ -184,7 +186,8 @@ const TwDraggingCheckbox = tw.div`
 
 const DragOverlayContainer = observer(() => {
   const [state] = useGlobalStore()
-  return (
+
+  return createPortal(
     <DragOverlay
       dropAnimation={{
         sideEffects: defaultDropAnimationSideEffects({
@@ -197,7 +200,8 @@ const DragOverlayContainer = observer(() => {
           <CheckboxComponent checkbox={state.draggingCheckbox} />
         </TwDraggingCheckbox>
       ) : null}
-    </DragOverlay>
+    </DragOverlay>,
+    document.body
   )
 })
 

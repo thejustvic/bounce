@@ -6,6 +6,7 @@ import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {IconSquareRoundedPlus} from '@tabler/icons-react'
 import {observer} from 'mobx-react-lite'
 import tw from '../common/tw-styled-components'
+import {useGlobalStore} from '../global-provider/global-store'
 import {TwCardText} from './card/card-body'
 
 export const AddNewCard = () => {
@@ -21,7 +22,19 @@ const TwWrapper = tw.div`
   justify-between
 `
 
+interface ITwCardUITitle {
+  $textSmall: boolean
+}
+const TwCardUITitle = tw(CardUI.Title)<ITwCardUITitle>`
+  ${({$textSmall}) => $textSmall && 'text-sm'}
+  flex
+  flex-col
+  flex-1
+  justify-between
+`
+
 const CardBody = observer(() => {
+  const [state] = useGlobalStore()
   const {user} = useSupabase()
   const updateSearchParams = useUpdateSearchParams()
   const onClickHandler = () => {
@@ -32,12 +45,13 @@ const CardBody = observer(() => {
 
   return (
     <TwWrapper>
-      <CardUI.Title>
+      <TwCardUITitle $textSmall={!state.leftDrawerOpen}>
         <TwCardText>push the button below to add a new card</TwCardText>
-      </CardUI.Title>
+      </TwCardUITitle>
       <CardUI.Actions>
         <Button
           soft
+          size={state.leftDrawerOpen ? 'xl' : 'sm'}
           color="primary"
           className="flex-1"
           onClick={onClickHandler}
