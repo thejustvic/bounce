@@ -10,11 +10,17 @@ export const useMousePosition = (): MousePositionState => {
     x: null,
     y: null
   })
+
   useEffect(() => {
     const updateMousePosition = (ev: MouseEvent): void => {
-      setMousePosition({x: ev.clientX, y: ev.clientY})
+      setMousePosition({
+        x: window.innerWidth - ev.clientX,
+        y: ev.clientY
+      })
     }
+
     window.addEventListener('mousemove', updateMousePosition)
+
     return () => {
       window.removeEventListener('mousemove', updateMousePosition)
     }

@@ -22,7 +22,7 @@ export const CardDeleteButton = ({
     <TwButton
       soft
       shape="circle"
-      size="sm"
+      size="xs"
       onClick={remove}
       $isVisible={isVisible}
     >

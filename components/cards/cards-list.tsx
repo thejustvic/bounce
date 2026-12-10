@@ -7,6 +7,7 @@ import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {observer} from 'mobx-react-lite'
 import dynamic from 'next/dynamic'
 import {useMemo} from 'react'
+import {useGlobalStore} from '../global-provider/global-store'
 import {useTeamStore} from '../team/team-store'
 import {useCardChecklistListener} from './card-checklist/use-card-checklist-listener'
 import {useCardsStore} from './cards-store'
@@ -30,15 +31,29 @@ const TwContainer = tw.div`
   max-[425px]:p-2
 `
 
+const TwCollapsedContainer = tw.div`
+  grid
+  grid-cols-[repeat(auto-fill,minmax(min(70px,100%),1fr))]
+  gap-2
+  p-2
+`
+
 export const CardsList = observer(() => {
   const {supabase, user} = useSupabase()
+  const [globalState] = useGlobalStore()
   const [state, store] = useCardsStore()
   const [, cardChecklistStore] = useCardChecklistStore()
   const [teamState] = useTeamStore()
 
   useLoggingOff()
   useCheckCardExistInCurrentTeam()
-  useCardsListener({supabase, user, store, teamState})
+  useCardsListener({
+    supabase,
+    user,
+    store,
+    teamState,
+    lastCardId: globalState.lastCardId
+  })
 
   const cards = state.cards.data
   const cardsCount = cards?.length
@@ -58,6 +73,14 @@ export const CardsList = observer(() => {
     store: cardChecklistStore,
     user
   })
+
+  if (!globalState.leftDrawerOpen) {
+    return (
+      <TwCollapsedContainer>
+        <CardNoSSR />
+      </TwCollapsedContainer>
+    )
+  }
 
   return (
     <TwContainer>

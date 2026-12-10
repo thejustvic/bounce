@@ -1,6 +1,6 @@
 import {CardChecklistProgress} from '@/components/cards/card-checklist/card-checklist-progress'
 import tw from '@/components/common/tw-styled-components'
-import {Button} from '@/components/daisyui/button'
+import {Button, ButtonProps} from '@/components/daisyui/button'
 import {Card as CardUI} from '@/components/daisyui/card'
 import {useBoolean} from '@/hooks/use-boolean'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
@@ -20,6 +20,7 @@ const TwWrapper = tw.div<ITwWrapper>`
   flex-1
   flex-col
   justify-between
+  gap-1
   ${({$isDragging}) => $isDragging && 'cursor-grabbing'}
 `
 
@@ -29,7 +30,7 @@ const TwCardTitle = tw(CardUI.Title)`
 `
 
 const TwCardActions = tw(CardUI.Actions)`
-  justify-center
+  justify-between
   flex
   flex-nowrap
 `
@@ -38,6 +39,9 @@ export const TwCardText = tw.div`
   text-base-content/50
   line-clamp-3
   drop-shadow-xl/25
+  self-start
+  wrap-break-words
+  wrap-anywhere
 `
 
 interface CardProps {
@@ -67,35 +71,66 @@ export const CardBody = observer(
         }}
         onMouseLeave={hovered.turnOff}
       >
-        <TwCardTitle>
-          <TwCardText>{card.text}</TwCardText>
-          {my && (
-            <CardActionButtons
-              isDragging={Boolean(state.draggingCard)}
-              hovered={hovered.value}
-              remove={remove}
-              dragListeners={dragListeners}
-              dragAttributes={dragAttributes}
-            />
-          )}
-        </TwCardTitle>
-        <TwCardActions>
-          <Button
-            soft
-            color="primary"
-            className="flex-1"
-            onClick={onClickHandler}
-          >
-            <CardChecklistProgress id={card.id} />
-          </Button>
-          <VisualButton card={card} />
-        </TwCardActions>
+        {state.leftDrawerOpen ? (
+          <>
+            <TwCardTitle>
+              <TwCardText>{card.text}</TwCardText>
+              {my && (
+                <CardActionButtons
+                  isDragging={Boolean(state.draggingCard)}
+                  hovered={hovered.value}
+                  remove={remove}
+                  dragListeners={dragListeners}
+                  dragAttributes={dragAttributes}
+                />
+              )}
+            </TwCardTitle>
+            <TwCardActions>
+              <Button
+                soft
+                color="primary"
+                className="flex-1 items-center"
+                onClick={onClickHandler}
+              >
+                <CardChecklistProgress id={card.id} />
+              </Button>
+              <VisualButton card={card} />
+            </TwCardActions>
+          </>
+        ) : (
+          <>
+            <TwCardTitle className="text-sm">
+              <TwCardText>{card.text}</TwCardText>
+              {my && (
+                <CardActionButtons
+                  isDragging={Boolean(state.draggingCard)}
+                  hovered={hovered.value}
+                  remove={remove}
+                  dragListeners={dragListeners}
+                  dragAttributes={dragAttributes}
+                />
+              )}
+            </TwCardTitle>
+            <TwCardActions>
+              <Button
+                soft
+                size="sm"
+                color="primary"
+                className="flex-1 p-1 max-w-[60px] w-full self-end"
+                onClick={onClickHandler}
+              >
+                <CardChecklistProgress id={card.id} />
+              </Button>
+              <VisualButton card={card} size="sm" />
+            </TwCardActions>
+          </>
+        )}
       </TwWrapper>
     )
   }
 )
 
-interface VisualButtonProps {
+interface VisualButtonProps extends ButtonProps {
   card: CardType
 }
 
@@ -128,7 +163,7 @@ const VISUAL_CONFIG: Record<
   }
 }
 
-const VisualButton = observer(({card}: VisualButtonProps) => {
+const VisualButton = observer(({card, size}: VisualButtonProps) => {
   const [, store] = useGlobalStore()
   const updateSearchParams = useUpdateSearchParams()
   const {setVisual} = useSetVisual()
@@ -144,7 +179,12 @@ const VisualButton = observer(({card}: VisualButtonProps) => {
   }
 
   return (
-    <TwButton shape="circle" className={className} onClick={onClickHandler}>
+    <TwButton
+      shape="circle"
+      size={size}
+      className={className}
+      onClick={onClickHandler}
+    >
       {emoji}
     </TwButton>
   )

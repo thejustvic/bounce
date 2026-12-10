@@ -9,7 +9,7 @@ const TwLoading = tw.span`
   absolute
 `
 
-interface Props
+export interface ButtonProps
   extends PropsWithChildren, React.ButtonHTMLAttributes<HTMLButtonElement> {
   color?: 'error' | 'primary' | 'info'
   size?: 'xs' | 'xl' | 'sm'
@@ -34,7 +34,7 @@ export const Button = ({
   children,
   className,
   ...props
-}: Props) => {
+}: ButtonProps) => {
   return (
     <button
       ref={handleRef}

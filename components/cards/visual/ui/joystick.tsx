@@ -201,13 +201,13 @@ export const DualJoysticks: React.FC<{
   onMove: (v: Vector2) => void
   onLook: (v: Vector2) => void
 }> = ({onMove, onLook}) => {
-  const [radius, setRadius] = useState(60)
+  const [radius, setRadius] = useState(50)
 
   useEffect(() => {
     const updateSize = () => {
       const calculatedRadius = Math.min(
-        Math.max(window.innerWidth * 0.2, 30),
-        60
+        Math.max(window.innerWidth * 0.2, 20),
+        50
       )
       setRadius(calculatedRadius)
     }
@@ -221,7 +221,7 @@ export const DualJoysticks: React.FC<{
     <div
       style={{
         position: 'absolute',
-        bottom: '50px',
+        bottom: '20px',
         width: '100%',
         display: 'flex',
         justifyContent: 'space-around',

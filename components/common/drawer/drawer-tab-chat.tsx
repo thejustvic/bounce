@@ -1,4 +1,4 @@
-import {ChatWrapper} from '@/components/common/drawer-menu'
+import {ChatWithInput} from '@/components/common/drawer-menu'
 import {Tabs} from '@/components/daisyui/tabs'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Tab} from '@/components/global-provider/types'
@@ -26,8 +26,8 @@ export const DrawerTabChat = observer(() => {
 const ChatTabContent = () => {
   return (
     <Tabs.TabContent>
-      <div className="h-[calc(100dvh-72px)]">
-        <ChatWrapper />
+      <div className="h-[calc(100dvh-104px)]">
+        <ChatWithInput />
       </div>
     </Tabs.TabContent>
   )

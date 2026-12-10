@@ -3,6 +3,7 @@ import {useSupabaseFetch} from '@/hooks/use-supabase-fetch'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {SupabaseContext} from '@/utils/supabase-utils/supabase-provider'
 import {useCallback, useEffect} from 'react'
+import {GlobalStore} from '../global-provider/global-store'
 import {CardsStore, useCardsStore} from './cards-store'
 import {getSearchCard} from './get-search-card'
 import type {Card} from './types'
@@ -102,13 +103,18 @@ export const useCardsListener = ({
   user,
   supabase,
   store,
-  teamState
+  teamState,
+  lastCardId
 }: {
   user: SupabaseContext['user']
   supabase: SupabaseContext['supabase']
   store: CardsStore
   teamState: TeamStore['state']
+  lastCardId: GlobalStore['state']['lastCardId']
 }): void => {
+  const cardId = getSearchCard()
+  const updateSearchParams = useUpdateSearchParams()
+
   const currentTeamId = teamState.currentTeamId
   const fetchCards = useCallback(() => {
     if (!user) {
@@ -118,13 +124,22 @@ export const useCardsListener = ({
       return null
     }
     return getMyCards(supabase, currentTeamId)
-  }, [currentTeamId])
+  }, [user, supabase, currentTeamId])
 
   const {data, loading, error} = useSupabaseFetch(fetchCards, [currentTeamId])
 
   useEffect(() => {
     store.setCards({loading, data, error})
-  }, [data, loading, error])
+  }, [store, data, loading, error])
+
+  useEffect(() => {
+    const firstCard = data?.[0]?.id
+    if (firstCard && lastCardId && !cardId) {
+      void updateSearchParams('card', lastCardId)
+    } else if (firstCard && !cardId) {
+      void updateSearchParams('card', firstCard)
+    }
+  }, [lastCardId, cardId, data, updateSearchParams])
 
   useSupabaseListener(supabase, currentTeamId, store)
 }

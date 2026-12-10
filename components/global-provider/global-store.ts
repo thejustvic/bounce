@@ -25,10 +25,10 @@ interface State {
   leftDrawerOpen: boolean
   rightDrawerOpen: boolean
   drawerOpenByHover: boolean
-  showLeftMenuOnHover: boolean
+  showRightMenuOnHover: boolean
   alwaysShowVisualTabFullscreen: boolean
   lastCardId: string | undefined
-  navbarWidth: number | undefined
+  mainPanelWidth: number | undefined
   rightDrawerWidth: number
   leftDrawerWidth: number
   tab: Tab
@@ -61,9 +61,9 @@ export class GlobalStore {
     rightDrawerOpen: false,
     drawerOpenByHover: false,
     alwaysShowVisualTabFullscreen: !isMobile, // on mobile devices, full-screen mode is disabled by default, while on desktop, it is enabled
-    showLeftMenuOnHover: true,
+    showRightMenuOnHover: true,
     lastCardId: undefined,
-    navbarWidth: undefined,
+    mainPanelWidth: undefined,
     rightDrawerWidth: minDrawerWidth,
     leftDrawerWidth: minDrawerWidth,
     tab: 'info',
@@ -100,9 +100,10 @@ export class GlobalStore {
   initPersist(): () => void {
     const dispose = makeAutoPersist(this, 'global-store', [
       'theme',
+      'lastCardId',
       'leftDrawerOpen',
       'rightDrawerOpen',
-      'showLeftMenuOnHover',
+      'showRightMenuOnHover',
       'alwaysShowVisualTabFullscreen',
       'rightDrawerWidth',
       'leftDrawerWidth',
@@ -144,16 +145,16 @@ export class GlobalStore {
     this.state.playerView = playerView
   }
 
-  setNavbarWidth = (navbarWidth: State['navbarWidth']): void => {
-    this.state.navbarWidth = navbarWidth
-  }
-
-  setRightDrawerWidth = (rightDrawerWidth: State['rightDrawerWidth']): void => {
-    this.state.rightDrawerWidth = rightDrawerWidth
+  setMainPanelWidth = (mainPanelWidth: State['mainPanelWidth']): void => {
+    this.state.mainPanelWidth = mainPanelWidth
   }
 
   setLeftDrawerWidth = (leftDrawerWidth: State['leftDrawerWidth']): void => {
     this.state.leftDrawerWidth = leftDrawerWidth
+  }
+
+  setRightDrawerWidth = (rightDrawerWidth: State['rightDrawerWidth']): void => {
+    this.state.rightDrawerWidth = rightDrawerWidth
   }
 
   setTheme = (theme: Theme): void => {
@@ -176,35 +177,35 @@ export class GlobalStore {
     this.state.lastCardId = cardId
   }
 
-  setRightDrawerToggle = (): void => {
-    this.state.rightDrawerOpen = !this.state.rightDrawerOpen
+  setLeftDrawerToggle = (): void => {
+    this.state.leftDrawerOpen = !this.state.leftDrawerOpen
   }
 
-  setRightDrawerOpen = (): void => {
-    this.state.rightDrawerOpen = true
-  }
-
-  setRightDrawerClosed = (): void => {
-    this.state.rightDrawerOpen = false
-  }
-
-  setLeftDrawerOpen = (byHoverValue = false): void => {
+  setLeftDrawerOpen = (): void => {
     this.state.leftDrawerOpen = true
+  }
+
+  setLeftDrawerClosed = (): void => {
+    this.state.leftDrawerOpen = false
+  }
+
+  setRightDrawerOpen = (byHoverValue = false): void => {
+    this.state.rightDrawerOpen = true
     this.state.drawerOpenByHover = byHoverValue
   }
 
-  setLeftDrawerToggle = (): void => {
-    this.state.leftDrawerOpen = !this.state.leftDrawerOpen
+  setRightDrawerToggle = (): void => {
+    this.state.rightDrawerOpen = !this.state.rightDrawerOpen
     this.state.drawerOpenByHover = false
   }
 
-  setLeftDrawerClosed = (byHoverValue = false): void => {
-    this.state.leftDrawerOpen = false
+  setRightDrawerClosed = (byHoverValue = false): void => {
+    this.state.rightDrawerOpen = false
     this.state.drawerOpenByHover = byHoverValue
   }
 
-  setShowLeftMenuOnHoverToggle = (): void => {
-    this.state.showLeftMenuOnHover = !this.state.showLeftMenuOnHover
+  setShowRightMenuOnHoverToggle = (): void => {
+    this.state.showRightMenuOnHover = !this.state.showRightMenuOnHover
   }
 
   setTab = (tab: Tab): void => {

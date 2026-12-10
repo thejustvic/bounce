@@ -57,7 +57,9 @@ export const Drawer = ({
         <label htmlFor={id} aria-label="open sidebar"></label>
         {children}
       </div>
-      <div className={twMerge('drawer-side', sideClassName)}>
+      <div
+        className={twMerge('drawer-side h-[calc(100dvh-64px)]', sideClassName)}
+      >
         <label
           htmlFor={id}
           aria-label="close sidebar"

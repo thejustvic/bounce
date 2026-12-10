@@ -102,6 +102,7 @@ const TwNavbarTeamSelect = tw.div`
   flex
   flex-col
   items-center
+  relative
 `
 
 export const NavbarTeamSelect = observer(() => {
@@ -124,7 +125,7 @@ export const NavbarTeamSelect = observer(() => {
   return (
     <TwNavbarTeamSelect>
       <TwMenu>
-        <li className="w-full min-w-[110px]">
+        <li className="w-full min-w-[110px] z-100">
           <details ref={ref}>
             <summary>
               <p className="truncate ">{state.currentTeam.data?.name}</p>
@@ -173,7 +174,7 @@ const MyTeams = observer(
 
     return (
       <li>
-        <details open>
+        <details>
           <summary>my teams</summary>
           <ul>
             {teamState.myTeams.data?.map(team => {

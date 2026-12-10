@@ -1,13 +1,15 @@
+'use client'
+
 import {DragDrawerSide} from '@/components/common/drag-drawer-side/drag-drawer-side'
 import tw from '@/components/common/tw-styled-components'
-import {Button} from '@/components/daisyui/button'
 import {Tabs} from '@/components/daisyui/tabs'
 import {useGlobalStore} from '@/components/global-provider/global-store'
-import {minDrawerWidth} from '@/utils/const'
-import {IconArrowBarLeft} from '@tabler/icons-react'
+import {useResize} from '@/hooks/use-resize'
+import {minDrawerWidth, minMainPanelWidth} from '@/utils/const'
 import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'
 import {isMobile} from 'react-device-detect'
+import {ChatWithInput, TwMenu} from '../drawer-menu'
 import {DrawerTabChat} from './drawer-tab-chat'
 import {DrawerTabChecklist} from './drawer-tab-checklist'
 import {DrawerTabInfo} from './drawer-tab-info'
@@ -31,19 +33,84 @@ export const TabsComponent = observer(() => {
     if (state.rightDrawerWidth >= window.innerWidth) {
       store.setRightDrawerWidth(minDrawerWidth)
     }
-  }, [state.rightDrawerWidth])
+  }, [state.rightDrawerWidth, store])
 
   return (
     <TwTabsWrapper style={isMobile ? {} : {width: state.rightDrawerWidth}}>
-      <DragDrawerSide drawer="right" />
-      <Tabs className="flex justify-between">
-        {isMobile && <CloseRightDrawer />}
-        <DrawerTabInfo />
-        <DrawerTabChecklist />
-        {isMobile && <DrawerTabChat />}
-        <DrawerTabVisual />
-      </Tabs>
+      <TwMenu $withGradient>
+        <ChatWithInput />
+      </TwMenu>
     </TwTabsWrapper>
+  )
+})
+
+const useAdjustingDrawerWidth = (mainPanelWidth: number) => {
+  const [globalState, globalStore] = useGlobalStore()
+  useEffect(() => {
+    // wait until the data is restored from localStorage and the real width of the navbar is measured
+    if (
+      isMobile ||
+      !globalState.isHydrated ||
+      !mainPanelWidth ||
+      mainPanelWidth <= 0
+    ) {
+      return
+    }
+
+    globalStore.setMainPanelWidth(mainPanelWidth)
+
+    const threshold = minMainPanelWidth - 100
+    if (mainPanelWidth >= threshold) {
+      return
+    }
+
+    const gap = threshold - mainPanelWidth
+    const {rightDrawerWidth, leftDrawerWidth} = globalState
+
+    // calculate how many pixels the right panel can actually output.
+    const availableRightReduction = Math.max(
+      0,
+      rightDrawerWidth - minDrawerWidth
+    )
+    const actualRightReduction = Math.min(gap, availableRightReduction)
+
+    if (actualRightReduction > 0) {
+      globalStore.setRightDrawerWidth(rightDrawerWidth - actualRightReduction)
+    }
+
+    // calculate the remaining deficit that the right panel could not cover
+    const remainingGap = gap - actualRightReduction
+
+    // if there is still some space left, shrink the left panel (but not less than minDrawerWidth)
+    if (remainingGap > 0) {
+      const newLeftWidth = Math.max(
+        minDrawerWidth,
+        leftDrawerWidth - remainingGap
+      )
+      if (newLeftWidth !== leftDrawerWidth) {
+        globalStore.setLeftDrawerWidth(newLeftWidth)
+      }
+    }
+  }, [mainPanelWidth, isMobile, globalState.isHydrated])
+}
+
+export const AllTabs = observer(() => {
+  const [state] = useGlobalStore()
+
+  const {ref, width: mainPanelWidth} = useResize()
+  useAdjustingDrawerWidth(mainPanelWidth)
+
+  return (
+    <div className="w-full h-full" ref={ref}>
+      <Tabs className="flex py-0 justify-between rounded-none">
+        {state.leftDrawerOpen && <DragDrawerSide drawer="left" />}
+        <DrawerTabInfo />
+        <DrawerTabVisual />
+        {isMobile && <DrawerTabChat />}
+        <DrawerTabChecklist />
+        {state.rightDrawerOpen && <DragDrawerSide drawer="right" />}
+      </Tabs>
+    </div>
   )
 })
 
@@ -51,31 +118,3 @@ export const TwTab = tw(Tabs.Tab)`
   flex
   flex-1
 `
-
-const TwCloseRightDrawerWrapper = tw.div`
-  flex
-  w-10
-  items-center
-  text-lg
-  normal-case
-`
-
-const TwCloseRightDrawerButton = tw(Button)`
-  rounded-none
-  rounded-l-md
-  h-10
-`
-
-const CloseRightDrawer = observer(() => {
-  const [, store] = useGlobalStore()
-  const closeRightDrawer = () => {
-    store.setRightDrawerClosed()
-  }
-  return (
-    <TwCloseRightDrawerWrapper>
-      <TwCloseRightDrawerButton soft size="xs" onClick={closeRightDrawer}>
-        <IconArrowBarLeft size={16} />
-      </TwCloseRightDrawerButton>
-    </TwCloseRightDrawerWrapper>
-  )
-})

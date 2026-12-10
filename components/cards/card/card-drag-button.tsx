@@ -8,7 +8,7 @@ interface ITwTooltip {
   $isVisible: boolean
 }
 const TwTooltip = tw.div<ITwTooltip>`
-  ${({$isVisible}) => $isVisible && 'tooltip tooltip-top tooltip-info'}
+  ${({$isVisible}) => $isVisible && 'tooltip tooltip-left tooltip-info'}
 `
 
 const TwTooltipContent = tw.p`
@@ -50,7 +50,7 @@ export const CardDragButton = ({
         {...dragAttributes}
         {...dragListeners}
         soft
-        size="sm"
+        size="xs"
         shape="circle"
         $isVisible={isVisible}
         $isDragging={isDragging}

@@ -1,13 +1,13 @@
 import {getSearchCard} from '@/components/cards/get-search-card'
 import {ChatBase} from '@/components/chat/chat'
 import {ChatInput} from '@/components/chat/chat-input'
-import {DragDrawerSide} from '@/components/common/drag-drawer-side/drag-drawer-side'
 import tw from '@/components/common/tw-styled-components'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {minDrawerWidth} from '@/utils/const'
 import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'
-import {isMobile} from 'react-device-detect'
+import {CardsList} from '../cards/cards-list'
+import {SimpleScrollbar} from './simple-scrollbar'
 
 const gradient = `
   bg-linear-to-b
@@ -21,11 +21,8 @@ const gradient = `
 interface ITwMenu {
   $withGradient: boolean
 }
-const TwMenu = tw.div<ITwMenu>`
-  ${({$withGradient}) => ($withGradient ? gradient : 'bg-base-300/70')}
-  border
-  border-y-0
-  border-base-300
+export const TwMenu = tw.div<ITwMenu>`
+  ${({$withGradient}) => ($withGradient ? gradient : 'bg-base-300/30')}
   text-base-content
   flex
   flex-col
@@ -33,13 +30,13 @@ const TwMenu = tw.div<ITwMenu>`
   h-full
 `
 
-export const DrawerMenu = observer(() => {
+export const DrawerCardsMenu = observer(() => {
   const [state, store] = useGlobalStore()
 
   useEffect(() => {
-    if (isMobile) {
-      return
-    }
+    // if (isMobile) {
+    //   return
+    // }
     if (state.leftDrawerWidth >= window.innerWidth) {
       store.setLeftDrawerWidth(minDrawerWidth)
     }
@@ -47,18 +44,18 @@ export const DrawerMenu = observer(() => {
 
   return (
     <TwMenu
-      $withGradient={false}
-      style={isMobile ? {} : {width: state.leftDrawerWidth}}
+      $withGradient
+      style={{width: state.leftDrawerOpen ? state.leftDrawerWidth : '150px'}}
     >
-      <DragDrawerSide drawer="left" />
-      <ChatWrapper />
+      <SimpleScrollbar>
+        <CardsWrapper />
+      </SimpleScrollbar>
     </TwMenu>
   )
 })
 
 const TwChatWrapper = tw.div`
   relative
-  h-full
 `
 
 const TwChatBase = tw.div`
@@ -79,10 +76,18 @@ const TwChatInput = tw.div`
   left-0
 `
 
-export const ChatWrapper = () => {
-  const cardId = getSearchCard()
+export const CardsWrapper = () => {
   return (
     <TwChatWrapper>
+      <CardsList />
+    </TwChatWrapper>
+  )
+}
+
+export const ChatWithInput = () => {
+  const cardId = getSearchCard()
+  return (
+    <>
       <TwChatBase>
         <ChatBase />
       </TwChatBase>
@@ -91,6 +96,6 @@ export const ChatWrapper = () => {
           <ChatInput />
         </TwChatInput>
       )}
-    </TwChatWrapper>
+    </>
   )
 }

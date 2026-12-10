@@ -7,11 +7,8 @@ import {Dropdown} from '@/components/daisyui/dropdown'
 import {Navbar as Nav} from '@/components/daisyui/navbar'
 import {Toggle} from '@/components/daisyui/toggle'
 import {useGlobalStore} from '@/components/global-provider/global-store'
-import {useResize} from '@/hooks/use-resize'
-import {headerHeight, minDrawerWidth, minNavbarWidth} from '@/utils/const'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {observer} from 'mobx-react-lite'
-import {useEffect} from 'react'
 import {isMobile} from 'react-device-detect'
 import tw from '../tw-styled-components'
 import {NavbarLeftDrawerButton} from './navbar-left-drawer-button'
@@ -20,60 +17,7 @@ import {NavbarRightDrawerButton} from './navbar-right-drawer-button'
 import {NavbarSearch} from './navbar-search'
 import {NavbarTeamSelect, useTeamSync} from './navbar-team-select'
 
-const useAdjustingDrawerWidth = (navbarWidth: number) => {
-  const [globalState, globalStore] = useGlobalStore()
-  useEffect(() => {
-    // wait until the data is restored from localStorage and the real width of the navbar is measured
-    if (
-      isMobile ||
-      !globalState.isHydrated ||
-      !navbarWidth ||
-      navbarWidth <= 0
-    ) {
-      return
-    }
-
-    globalStore.setNavbarWidth(navbarWidth)
-
-    const threshold = minNavbarWidth - 100
-    if (navbarWidth >= threshold) {
-      return
-    }
-
-    const gap = threshold - navbarWidth
-    const {rightDrawerWidth, leftDrawerWidth} = globalState
-
-    // calculate how many pixels the right panel can actually output.
-    const availableRightReduction = Math.max(
-      0,
-      rightDrawerWidth - minDrawerWidth
-    )
-    const actualRightReduction = Math.min(gap, availableRightReduction)
-
-    if (actualRightReduction > 0) {
-      globalStore.setRightDrawerWidth(rightDrawerWidth - actualRightReduction)
-    }
-
-    // calculate the remaining deficit that the right panel could not cover
-    const remainingGap = gap - actualRightReduction
-
-    // if there is still some space left, shrink the left panel (but not less than minDrawerWidth)
-    if (remainingGap > 0) {
-      const newLeftWidth = Math.max(
-        minDrawerWidth,
-        leftDrawerWidth - remainingGap
-      )
-      if (newLeftWidth !== leftDrawerWidth) {
-        globalStore.setLeftDrawerWidth(newLeftWidth)
-      }
-    }
-  }, [navbarWidth, isMobile, globalState.isHydrated])
-}
-
 const TwNavbar = tw(Nav)`
-  sticky
-  top-0
-  z-10
   px-0
   bg-base-200
   gap-6
@@ -82,14 +26,22 @@ const TwNavbar = tw(Nav)`
 
 export const Navbar = observer(() => {
   useTeamSync()
-
-  const {ref, width: navbarWidth} = useResize()
-  useAdjustingDrawerWidth(navbarWidth)
+  const [state] = useGlobalStore()
 
   const cardId = getSearchCard()
+
+  if (isMobile) {
+    return (
+      <TwNavbar>
+        {cardId && <NavbarLeftDrawerButton />}
+        <NavCenter />
+        <NavEndMobile />
+      </TwNavbar>
+    )
+  }
   return (
-    <TwNavbar ref={ref} style={{height: headerHeight}}>
-      {navbarWidth > 650 ? (
+    <TwNavbar>
+      {Number(state.mainPanelWidth) > 600 ? (
         <>
           <NavStart />
           <NavCenter />
@@ -97,7 +49,7 @@ export const Navbar = observer(() => {
         </>
       ) : (
         <>
-          {cardId && !isMobile && <NavbarLeftDrawerButton />}
+          {cardId && <NavbarLeftDrawerButton />}
           <NavCenter />
           <NavEndMobile />
         </>
@@ -107,7 +59,6 @@ export const Navbar = observer(() => {
 })
 
 const TwWrapper = tw.div`
-  ml-4
   flex
   gap-2
   items-center
@@ -117,21 +68,17 @@ const NavStart = () => {
   const cardId = getSearchCard()
 
   return (
-    <Nav.Start>
-      {cardId && !isMobile && <NavbarLeftDrawerButton />}
+    <Nav.Start className="flex items-center gap-6">
+      {cardId && <NavbarLeftDrawerButton />}
       <TwWrapper>
-        <NavbarTeamSelect />
         <NavbarOpenTeamButton />
+        <NavbarTeamSelect />
       </TwWrapper>
     </Nav.Start>
   )
 }
 
-interface ITwNavCenter {
-  $isMobile: boolean
-}
-const TwNavCenter = tw(Nav.Center)<ITwNavCenter>`
-  ${({$isMobile}) => $isMobile && 'ml-4'}
+const TwNavCenter = tw(Nav.Center)`
   font-mono
   text-lg
   w-full
@@ -139,7 +86,7 @@ const TwNavCenter = tw(Nav.Center)<ITwNavCenter>`
 
 const NavCenter = () => {
   return (
-    <TwNavCenter $isMobile={isMobile}>
+    <TwNavCenter>
       <NavbarSearch />
     </TwNavCenter>
   )
@@ -204,7 +151,7 @@ const AvatarDropdown = observer(() => {
       <TwDropdownMenu>
         {cardId && (
           <div className="flex flex-col">
-            <LabelShowLeftMenu />
+            <LabelShowRightMenu />
             <LabelAlwaysShowVisualTabFullscreen />
           </div>
         )}
@@ -225,6 +172,7 @@ const AvatarDropdown = observer(() => {
 const AvatarDropdownMobile = observer(() => {
   const [state, store] = useGlobalStore()
   const {supabase, user} = useSupabase()
+  const cardId = getSearchCard()
 
   const handleLogout = async () => {
     store.setLogging('logout')
@@ -244,6 +192,12 @@ const AvatarDropdownMobile = observer(() => {
           <NavbarTeamSelect />
           <NavbarOpenTeamButton />
         </div>
+        {cardId && (
+          <div className="flex flex-col">
+            <LabelShowRightMenu />
+            <LabelAlwaysShowVisualTabFullscreen />
+          </div>
+        )}
         <Button
           soft
           color="info"
@@ -258,15 +212,15 @@ const AvatarDropdownMobile = observer(() => {
   )
 })
 
-const LabelShowLeftMenu = observer(() => {
+const LabelShowRightMenu = observer(() => {
   const [state, store] = useGlobalStore()
   return (
     <Dropdown.Item className="flex">
       <label className="fieldset-label w-full justify-between">
-        <span className="truncate">show left menu on hover</span>
+        <span className="truncate">show right menu on hover</span>
         <Toggle
-          checked={state.showLeftMenuOnHover}
-          onChange={store.setShowLeftMenuOnHoverToggle}
+          checked={state.showRightMenuOnHover}
+          onChange={store.setShowRightMenuOnHoverToggle}
         />
       </label>
     </Dropdown.Item>

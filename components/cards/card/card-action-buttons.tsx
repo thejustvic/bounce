@@ -7,6 +7,7 @@ import {CardDragButton} from './card-drag-button'
 
 const TwWrapper = tw.div`
   flex
+  flex-col
   gap-1
   self-start
 `

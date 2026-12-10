@@ -4,14 +4,14 @@ import {useRightDrawerOpenState} from '@/hooks/use-drawer-open-state'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {observer} from 'mobx-react-lite'
 import {PropsWithChildren} from 'react'
-import {isMobile} from 'react-device-detect'
 import {TabsComponent} from './drawer-tabs'
 import {DrawerContentWrapper} from './drawer-wrapper'
 
 export const DrawerRight = observer(({children}: PropsWithChildren) => {
+  useRightDrawerOpenState()
   const [state, store] = useGlobalStore()
   const {user} = useSupabase()
-  useRightDrawerOpenState()
+
   // disable swipe
   // const {handleRightSwipe, handleLeftSwipe} = useSwipeableHandlers()
   // const rightSwipeHandlers = useSwipeable({
@@ -19,15 +19,29 @@ export const DrawerRight = observer(({children}: PropsWithChildren) => {
   //   onSwipedLeft: handleLeftSwipe
   // })
 
+  const rightDrawerOpen = () => {
+    if (user) {
+      if (state.drawerOpenByHover) {
+        return true
+      }
+      if (!state.drawerOpenByHover) {
+        return state.rightDrawerOpen
+      } else {
+        return false
+      }
+    } else {
+      return false
+    }
+  }
+
   return (
     <Drawer
       id="right-drawer"
       end
-      open={state.rightDrawerOpen}
-      mobile={isMobile}
-      side={user && state.rightDrawerOpen ? <RightDrawerSide /> : null}
+      open={rightDrawerOpen()}
+      mobile={state.drawerOpenByHover}
+      side={user && <RightDrawerSide />}
       onClickOverlay={store.setRightDrawerClosed}
-      contentClassName="h-dvh"
       // {...rightSwipeHandlers} // disable swipe
     >
       {children}

@@ -7,7 +7,7 @@ import {defaultDropAnimationSideEffects, DragOverlay} from '@dnd-kit/core'
 import {SortableContext, useSortable} from '@dnd-kit/sortable'
 import {CSS} from '@dnd-kit/utilities'
 import {observer} from 'mobx-react-lite'
-import {PropsWithChildren, useState} from 'react'
+import {PropsWithChildren, useEffect, useState} from 'react'
 import tw from '../common/tw-styled-components'
 import {useGlobalStore} from '../global-provider/global-store'
 import {useTeamStore} from '../team/team-store'
@@ -90,8 +90,25 @@ const SortableContainer = ({
   card: CardType
   active: boolean
 }) => {
-  const {attributes, listeners, setNodeRef, transform, transition, isDragging} =
-    useSortable({id})
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    node,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({id})
+
+  useEffect(() => {
+    // node.current is a ready-to-use DOM element that dnd-kit utilizes
+    if (active && node.current) {
+      node.current.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      })
+    }
+  }, [active, node])
 
   const style = {
     transform: CSS.Transform.toString(transform),

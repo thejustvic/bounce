@@ -41,7 +41,7 @@ const canvasInsideModalContainerClasses = `
   min-w-px
 `
 export const canvasContainerClasses = `
-  h-[calc(100vh-74px)]
+  h-[calc(100vh-104px)]
   w-screen
 `
 interface ITwWrapper {

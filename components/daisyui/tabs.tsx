@@ -38,7 +38,7 @@ Tabs.Tab = ({
   icon: Icon
 }: PropsTab) => {
   return (
-    <label className={twMerge('tab h-[42px] my-2', className)}>
+    <label className={twMerge('tab h-[30px] truncate', className)}>
       <input
         type="radio"
         name={groupName}
@@ -56,7 +56,7 @@ Tabs.TabContent = ({children, className, ...props}: PropsWithClassName) => {
   return (
     <div
       className={twMerge(
-        'tab-content bg-base-100/50 border-base-300/50',
+        'tab-content bg-base-100/50 border-base-300/50 mb-1',
         className
       )}
       {...props}

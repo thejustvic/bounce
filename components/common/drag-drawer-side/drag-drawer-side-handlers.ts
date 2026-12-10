@@ -4,7 +4,7 @@ import {
   maxWidthLeftDrawer,
   maxWidthRightDrawer,
   minDrawerWidth,
-  minNavbarWidth
+  minMainPanelWidth
 } from '@/utils/const'
 import {useCallback, useEffect, useRef} from 'react'
 
@@ -40,8 +40,8 @@ export const useDragDrawerSideHandlers = ({
   )
 
   // store the current navbar width in ref so as not to recreate the callback
-  const navbarWidthRef = useRef(Number(state.navbarWidth))
-  navbarWidthRef.current = Number(state.navbarWidth)
+  const mainPanelWidthWidthRef = useRef(Number(state.mainPanelWidth))
+  mainPanelWidthWidthRef.current = Number(state.mainPanelWidth)
 
   // auxiliary function to limit the value within specified limits
   const clamp = (value: number, min: number, max: number): number =>
@@ -54,17 +54,17 @@ export const useDragDrawerSideHandlers = ({
       }
 
       const delta = startXRef.current - event.screenX
-      const currentNavbarWidth = navbarWidthRef.current
+      const currentMainPanelWidth = mainPanelWidthWidthRef.current
 
       if (drawer === 'left') {
-        if (delta < 0 && currentNavbarWidth <= minNavbarWidth) {
+        if (delta < 0 && currentMainPanelWidth <= minMainPanelWidth) {
           return
         }
         const rawWidth = startWidthRef.current - delta
         const clampedWidth = clamp(rawWidth, minDrawerWidth, maxWidthLeftDrawer)
         store.setLeftDrawerWidth(clampedWidth)
       } else {
-        if (delta > 0 && currentNavbarWidth <= minNavbarWidth) {
+        if (delta > 0 && currentMainPanelWidth <= minMainPanelWidth) {
           return
         }
         const rawWidth = startWidthRef.current + delta
@@ -76,15 +76,7 @@ export const useDragDrawerSideHandlers = ({
         store.setRightDrawerWidth(clampedWidth)
       }
     },
-    [
-      mouseDown.value,
-      drawer,
-      store,
-      minNavbarWidth,
-      minDrawerWidth,
-      maxWidthLeftDrawer,
-      maxWidthRightDrawer
-    ]
+    [mouseDown.value, drawer, store, maxWidthRightDrawer]
   )
 
   const handleMouseUp = useCallback((): void => {

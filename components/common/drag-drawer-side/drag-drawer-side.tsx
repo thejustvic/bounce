@@ -10,7 +10,7 @@ interface TwDragWrap {
 }
 const TwDragWrap = tw.div<TwDragWrap>`
   ${({$isVisible}) => $isVisible && 'opacity-100'}
-  ${({$isRight}) => ($isRight ? 'right-0' : 'left-0')}
+  ${({$isRight}) => ($isRight ? 'left-0' : 'right-0')}
   absolute
   h-full
   p-0

@@ -2,9 +2,8 @@ import {getSearchCard} from '@/components/cards/get-search-card'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useEffect} from 'react'
 import {useMousePosition} from './use-mouse-position'
-import {useUpdateSearchParams} from './use-update-search-params'
 
-export const useLeftDrawerOpenState = (): void => {
+export const useRightDrawerOpenState = (): void => {
   const {x} = useMousePosition()
   const [state, store] = useGlobalStore()
   const cardId = getSearchCard()
@@ -13,48 +12,39 @@ export const useLeftDrawerOpenState = (): void => {
     if (x === null) {
       return
     }
-    if (!state.showLeftMenuOnHover) {
+    if (!state.showRightMenuOnHover) {
       return
     }
     if (
-      !state.leftDrawerOpen &&
+      !state.rightDrawerOpen &&
       !state.drawerOpenByHover &&
       cardId &&
       Number(x) < 10
     ) {
-      store.setLeftDrawerOpen(true)
+      store.setRightDrawerOpen(true)
     }
     if (
-      state.leftDrawerOpen &&
+      state.rightDrawerOpen &&
       state.drawerOpenByHover &&
-      Number(x) > state.leftDrawerWidth + 40
+      Number(x) > state.rightDrawerWidth + 40
     ) {
-      store.setLeftDrawerClosed(false)
+      store.setRightDrawerClosed(false)
     }
   }, [x])
 }
 
-export const useRightDrawerOpenState = (): void => {
-  const [state, store] = useGlobalStore()
-  const updateSearchParams = useUpdateSearchParams()
+export const useLeftDrawerOpenState = (): void => {
+  const [, store] = useGlobalStore()
   const cardId = getSearchCard()
+  useEffect(() => {
+    if (cardId) {
+      store.setLastCardId(cardId)
+    }
+  }, [cardId, store])
 
   useEffect(() => {
     if (cardId) {
       store.setLastCardId(cardId)
-      store.setRightDrawerOpen()
-    } else {
-      store.setRightDrawerClosed()
-      store.setLeftDrawerClosed()
     }
-  }, [cardId])
-
-  useEffect(() => {
-    if (!state.rightDrawerOpen && cardId) {
-      store.setLastCardId(cardId)
-      void updateSearchParams('card')
-    } else if (state.rightDrawerOpen && state.lastCardId && !cardId) {
-      void updateSearchParams('card', state.lastCardId)
-    }
-  }, [state.rightDrawerOpen])
+  }, [cardId, store])
 }

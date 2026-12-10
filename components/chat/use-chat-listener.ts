@@ -25,31 +25,50 @@ const useSupabaseChatListener = (
   store: ChatStore
 ): void => {
   useEffect(() => {
+    if (!cardId) {
+      return
+    }
+
     const channel = supabase
-      .channel('messages')
+      .channel(`messages:${cardId}:${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
-        {event: 'INSERT', schema: 'public', table: 'messages'},
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `card_id=eq.${cardId}`
+        },
         payload => store.handleInsert(payload.new as Message)
       )
       .on(
         'postgres_changes',
-        {event: 'DELETE', schema: 'public', table: 'messages'},
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'messages',
+          filter: `card_id=eq.${cardId}`
+        },
         payload => store.handleDelete(payload.old as Message)
       )
       .on(
         'postgres_changes',
-        {event: 'UPDATE', schema: 'public', table: 'messages'},
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'messages',
+          filter: `card_id=eq.${cardId}`
+        },
         payload =>
           store.handleUpdate(payload.old as Message, payload.new as Message)
       )
       .subscribe()
 
     return () => {
-      supabase.removeChannel(channel)
+      void supabase.removeChannel(channel)
       store.clear()
     }
-  }, [cardId])
+  }, [supabase, cardId, store])
 }
 
 export const useChatListener = (

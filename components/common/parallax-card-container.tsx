@@ -1,8 +1,10 @@
 import {Card} from '@/components/daisyui/card'
 import {cardHeight} from '@/utils/const'
+import {observer} from 'mobx-react-lite'
 import {CSSProperties, ReactElement} from 'react'
 import {isMobile, isTablet} from 'react-device-detect'
 import Tilt from 'react-parallax-tilt'
+import {useGlobalStore} from '../global-provider/global-store'
 import tw from './tw-styled-components'
 
 interface Props {
@@ -48,7 +50,8 @@ const transform: CSSProperties = {
   transform: 'translateZ(20px)'
 }
 
-const CardComp = (props: Props) => {
+const CardComp = observer((props: Props) => {
+  const [state] = useGlobalStore()
   const {disableTransform, my, active, cardNodeBody, bgImage = 'none'} = props
 
   const getBgImageUrl = () => {
@@ -57,17 +60,14 @@ const CardComp = (props: Props) => {
 
   const cardStyle: CSSProperties = {
     backgroundImage: bgImage ? getBgImageUrl() : 'none',
-    height: cardHeight
+    height: !state.leftDrawerOpen ? 120 : cardHeight
   }
 
   return (
     <TwCard style={cardStyle} bordered size="sm" $isActive={active} $isMy={my}>
-      <Card.Body
-        style={disableTransform ? {} : transform}
-        className="p-2 sm:p-3"
-      >
+      <Card.Body style={disableTransform ? {} : transform} className="p-3">
         {cardNodeBody}
       </Card.Body>
     </TwCard>
   )
-}
+})

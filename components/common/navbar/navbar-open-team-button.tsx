@@ -16,7 +16,13 @@ export const NavbarOpenTeamButton = observer(() => {
   }
 
   return (
-    <Button soft color="info" shape="circle" onClick={handleOpenTeam}>
+    <Button
+      soft
+      color="info"
+      shape="square"
+      className="rounded-xl"
+      onClick={handleOpenTeam}
+    >
       <IconUsersGroup />
     </Button>
   )

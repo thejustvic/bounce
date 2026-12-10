@@ -23,7 +23,7 @@ const TwMenu = tw(Menu)`
 `
 
 const TwCardInfoBodyWrapper = tw.div`
-  h-[calc(100dvh-74px)]
+  h-[calc(100dvh-104px)]
 `
 
 const TwCardInfoWrapper = tw.div`
