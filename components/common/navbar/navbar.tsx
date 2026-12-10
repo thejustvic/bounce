@@ -26,7 +26,6 @@ const TwNavbar = tw(Nav)`
 
 export const Navbar = observer(() => {
   useTeamSync()
-  const [state] = useGlobalStore()
 
   const cardId = getSearchCard()
 
@@ -41,19 +40,9 @@ export const Navbar = observer(() => {
   }
   return (
     <TwNavbar>
-      {Number(state.mainPanelWidth) > 600 ? (
-        <>
-          <NavStart />
-          <NavCenter />
-          <NavEnd />
-        </>
-      ) : (
-        <>
-          {cardId && <NavbarLeftDrawerButton />}
-          <NavCenter />
-          <NavEndMobile />
-        </>
-      )}
+      <NavStart />
+      <NavCenter />
+      <NavEnd />
     </TwNavbar>
   )
 })
