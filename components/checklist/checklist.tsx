@@ -41,6 +41,7 @@ const TwState = tw.div`
   flex
   justify-center
   items-center
+  h-[calc(100dvh-104px)]
 `
 
 const TwCheckboxes = tw.div`

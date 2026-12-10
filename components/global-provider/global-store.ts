@@ -57,16 +57,16 @@ export class GlobalStore {
     authTabGroup: 'authProviders',
     draggingCard: undefined,
     draggingCheckbox: undefined,
-    leftDrawerOpen: false,
-    rightDrawerOpen: false,
+    leftDrawerOpen: true,
+    rightDrawerOpen: true,
     drawerOpenByHover: false,
-    alwaysShowVisualTabFullscreen: !isMobile, // on mobile devices, full-screen mode is disabled by default, while on desktop, it is enabled
+    alwaysShowVisualTabFullscreen: isMobile, // on desktop devices, full-screen mode is disabled by default, while on mobile, it is enabled
     showRightMenuOnHover: true,
     lastCardId: undefined,
     mainPanelWidth: undefined,
     rightDrawerWidth: minDrawerWidth,
     leftDrawerWidth: minDrawerWidth,
-    tab: 'info',
+    tab: 'visual',
     logging: {
       email: false,
       github: false,
