@@ -41,7 +41,7 @@ export const Modal = ({
         role="dialog"
         className={twMerge('modal', className)}
       >
-        <div className={twMerge('modal-box', classNameModalBox)}>
+        <div className={twMerge('modal-box p-2', classNameModalBox)}>
           {children}
           <div className="modal-action mt-0">
             <label htmlFor={id} onClick={close}>
@@ -63,14 +63,14 @@ export const Modal = ({
 
 const TwCloseButton = tw(Button)`
   absolute
-  right-2
-  top-2
+  top-1
+  right-1
   text-info/50
 `
 
 const CloseButton = () => {
   return (
-    <TwCloseButton ghost size="sm" shape="circle">
+    <TwCloseButton ghost size="xs" shape="circle">
       <IconCircleX />
     </TwCloseButton>
   )
