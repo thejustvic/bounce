@@ -2,7 +2,6 @@
 
 import {useCardChecklistStore} from '@/components/cards/card-checklist/card-checklist-store'
 import tw from '@/components/common/tw-styled-components'
-import {useLoggingOff} from '@/hooks/use-logging-off'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {observer} from 'mobx-react-lite'
 import dynamic from 'next/dynamic'
@@ -11,10 +10,7 @@ import {useGlobalStore} from '../global-provider/global-store'
 import {useTeamStore} from '../team/team-store'
 import {useCardChecklistListener} from './card-checklist/use-card-checklist-listener'
 import {useCardsStore} from './cards-store'
-import {
-  useCardsListener,
-  useCheckCardExistInCurrentTeam
-} from './use-cards-listener'
+import {useCardsListener} from './use-cards-listener'
 
 const CardNoSSR = dynamic(
   () => import('./draggable-cards').then(mod => mod.Cards),
@@ -37,8 +33,6 @@ export const CardsList = observer(() => {
   const [, cardChecklistStore] = useCardChecklistStore()
   const [teamState] = useTeamStore()
 
-  useLoggingOff()
-  useCheckCardExistInCurrentTeam()
   useCardsListener({
     supabase,
     user,

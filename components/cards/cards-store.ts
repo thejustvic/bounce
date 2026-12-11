@@ -42,18 +42,15 @@ export class CardsStore {
   }
 
   setCards(cards: State['cards']): void {
-    // sort fractional index
-    const sorted = cards?.data?.toSorted((a, b) =>
-      a.position < b.position ? -1 : a.position > b.position ? 1 : 0
-    )
-
-    if (!sorted) {
-      return
-    }
+    const sorted = cards?.data
+      ? cards.data.toSorted((a, b) =>
+          a.position < b.position ? -1 : a.position > b.position ? 1 : 0
+        )
+      : null
 
     this.state.cards = {
       ...cards,
-      data: sorted ?? []
+      data: sorted
     }
   }
 
@@ -74,23 +71,35 @@ export class CardsStore {
   }
 
   handleInsert = (newCard: Card): void => {
-    if (!this.state.cards.data) {
+    const currentData = this.state.cards.data
+    if (!currentData) {
+      return
+    }
+    // protection against duplication if the card has already been added optimistically
+    if (currentData.some(card => card.id === newCard.id)) {
       return
     }
     this.setCards({
       ...this.state.cards,
-      data: [...this.state.cards.data, newCard]
+      data: [...currentData, newCard]
     })
   }
 
-  handleDelete = (oldCard: Card): void => {
-    const cards = Util.clone(this.state.cards.data)
-    if (cards) {
-      this.setCards({
-        ...this.state.cards,
-        data: cards.filter(message => message.id !== oldCard.id)
-      })
+  handleDelete = (oldCard: Partial<Card>): void => {
+    const currentData = this.state.cards.data
+    if (!oldCard.id || !currentData) {
+      return
     }
+
+    // if there is no card with such an ID in the current team, simply exit
+    if (!currentData.some(card => card.id === oldCard.id)) {
+      return
+    }
+
+    this.setCards({
+      ...this.state.cards,
+      data: currentData.filter(card => card.id !== oldCard.id)
+    })
   }
 
   setSearchValue = (value: string): void => {

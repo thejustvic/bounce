@@ -1,11 +1,11 @@
 import {getSearchCard} from '@/components/cards/get-search-card'
 import {Card} from '@/components/cards/types'
 import {useSupabaseFetch} from '@/hooks/use-supabase-fetch'
+import {Tables} from '@/utils/database.types'
 import {SupabaseContext} from '@/utils/supabase-utils/supabase-provider'
 import {Util} from '@/utils/util'
 import {useCallback, useEffect} from 'react'
 import {ChatStore} from './chat-store'
-import {Message} from './types'
 
 const getMessages = (
   cardId: Card['id'],
@@ -39,7 +39,7 @@ const useSupabaseChatListener = (
           table: 'messages',
           filter: `card_id=eq.${cardId}`
         },
-        payload => store.handleInsert(payload.new as Message)
+        payload => store.handleInsert(payload.new as Tables<'messages'>)
       )
       .on(
         'postgres_changes',
@@ -49,7 +49,8 @@ const useSupabaseChatListener = (
           table: 'messages',
           filter: `card_id=eq.${cardId}`
         },
-        payload => store.handleDelete(payload.old as Message)
+        payload =>
+          store.handleDelete(payload.old as Partial<Tables<'messages'>>)
       )
       .on(
         'postgres_changes',
@@ -60,7 +61,10 @@ const useSupabaseChatListener = (
           filter: `card_id=eq.${cardId}`
         },
         payload =>
-          store.handleUpdate(payload.old as Message, payload.new as Message)
+          store.handleUpdate(
+            payload.old as Tables<'messages'>,
+            payload.new as Tables<'messages'>
+          )
       )
       .subscribe()
 

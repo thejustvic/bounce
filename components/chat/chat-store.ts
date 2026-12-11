@@ -1,4 +1,5 @@
 import {SupabaseQuery} from '@/hooks/use-supabase-fetch'
+import {Tables} from '@/utils/database.types'
 import {createUseStore} from '@/utils/mobx-utils/create-use-store'
 import {Util} from '@/utils/util'
 import {makeAutoObservable, observable} from 'mobx'
@@ -60,13 +61,16 @@ export class ChatStore {
     this.state.usersWhoReacted = users
   }
 
-  handleUpdate = (oldMessage: Message, newMessage: Message): void => {
-    const messages = this.state.chat.data?.map(message => {
-      if (message.id === oldMessage.id) {
-        return newMessage
-      }
-      return message
-    })
+  handleUpdate = (
+    oldMessage: Tables<'messages'>,
+    newMessage: Tables<'messages'>
+  ): void => {
+    const formattedMessage = Util.castMessageReactions(newMessage)
+
+    const messages = this.state.chat.data?.map(message =>
+      message.id === oldMessage.id ? formattedMessage : message
+    )
+
     if (messages) {
       this.setChat({
         ...this.state.chat,
@@ -75,24 +79,36 @@ export class ChatStore {
     }
   }
 
-  handleInsert = (newMessage: Message): void => {
-    if (this.state.chat.data) {
-      this.setChat({
-        ...this.state.chat,
-        data: [...this.state.chat.data, newMessage]
-      })
+  handleInsert = (newMessage: Tables<'messages'>): void => {
+    const currentData = this.state.chat.data
+    if (!currentData || currentData.some(msg => msg.id === newMessage.id)) {
+      return
     }
+
+    const formattedMessage = Util.castMessageReactions(newMessage)
+
+    this.setChat({
+      ...this.state.chat,
+      data: [...currentData, formattedMessage]
+    })
     this.setIsNeedToUpdateScroll(true)
   }
 
-  handleDelete = (oldMessage: Message): void => {
-    const messages = Util.clone(this.state.chat.data)
-    if (messages) {
-      this.setChat({
-        ...this.state.chat,
-        data: messages.filter(message => message.id !== oldMessage.id)
-      })
+  handleDelete = (oldMessage: Partial<Tables<'messages'>>): void => {
+    const currentData = this.state.chat.data
+    if (!oldMessage.id || !currentData) {
+      return
     }
+
+    // if the message is not from this card, do not touch the store
+    if (!currentData.some(message => message.id === oldMessage.id)) {
+      return
+    }
+
+    this.setChat({
+      ...this.state.chat,
+      data: currentData.filter(message => message.id !== oldMessage.id)
+    })
   }
 }
 

@@ -37,6 +37,11 @@ export class Util {
     })
   }
 
+  static castMessageReactions = (msg: Tables<'messages'>): Message => ({
+    ...msg,
+    reactions: msg.reactions as unknown as Reactions
+  })
+
   static explicitlyCastFromJsonToReactions = (
     data: Tables<'messages'>[] | null
   ): Message[] | null => {
@@ -44,12 +49,7 @@ export class Util {
       return null
     }
 
-    const messages = data.map(msg => ({
-      ...msg,
-      reactions: msg.reactions as unknown as Reactions // Explicitly cast from Json to Reactions
-    }))
-
-    return messages
+    return data.map(this.castMessageReactions)
   }
 }
 
