@@ -86,7 +86,7 @@ const CONTENT: Record<
         description:
           'Snow-covered wonderland centered around a decorated holiday tree and cozy winter magic.',
         badge: '🎄 Winter',
-        images: ['/seasons/winter-1.png'],
+        images: ['/seasons/winter-1.png', '/seasons/winter-2.png'],
         accent: 'from-sky-500/20 to-indigo-500/10 border-sky-500/30'
       }
     ],
@@ -148,7 +148,7 @@ const CONTENT: Record<
         description:
           'Засніжений простір із головною ялинкою, снігопадом та затишною зимовою магією.',
         badge: '🎄 Зима',
-        images: ['/seasons/winter-1.png'],
+        images: ['/seasons/winter-1.png', '/seasons/winter-2.png'],
         accent: 'from-sky-500/20 to-indigo-500/10 border-sky-500/30'
       }
     ],
