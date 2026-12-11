@@ -149,7 +149,7 @@ const TwCollapseTitle = tw.div`
 
 const CheckboxesCompleted = observer(() => {
   const [, store] = useCardChecklistStore()
-  const show = useBoolean(false)
+  const show = useBoolean(true)
   const id = String(getSearchCard())
   const items = store.getCheckboxesCompleted(id) ?? []
 
