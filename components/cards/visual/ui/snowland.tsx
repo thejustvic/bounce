@@ -1,5 +1,5 @@
 import {useLoader} from '@react-three/fiber'
-import {RigidBody} from '@react-three/rapier'
+import {CuboidCollider, RigidBody} from '@react-three/rapier'
 import {useMemo, useRef} from 'react'
 import {
   MeshStandardMaterial,
@@ -33,7 +33,10 @@ export const Snowland = () => {
   }, [textures])
 
   return (
-    <RigidBody type="fixed" colliders="trimesh">
+    <RigidBody type="fixed" colliders={false}>
+      {/* the top face of the cuboid is exactly at Y = 0; it extends 1 meter downward */}
+      <CuboidCollider args={[500, 0.5, 500]} position={[0, -0.5, 0]} />
+
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         {/* [radius, circle segments, ring segments for relief] */}
         <circleGeometry args={[500, 128, 64]} />
