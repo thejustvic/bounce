@@ -23,19 +23,11 @@ const CardNoSSR = dynamic(
 
 const TwContainer = tw.div`
   grid
-  grid-cols-[repeat(auto-fill,minmax(min(190px,100%),1fr))]
+  grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))]
   gap-4
   p-4
-  max-[425px]:grid-cols-2
   max-[425px]:gap-2
   max-[425px]:p-2
-`
-
-const TwCollapsedContainer = tw.div`
-  grid
-  grid-cols-[repeat(auto-fill,minmax(min(70px,100%),1fr))]
-  gap-2
-  p-2
 `
 
 export const CardsList = observer(() => {
@@ -55,9 +47,6 @@ export const CardsList = observer(() => {
     lastCardId: globalState.lastCardId
   })
 
-  const cards = state.cards.data
-  const cardsCount = cards?.length
-
   const cardIds = useMemo(() => {
     const cards = state.cards.data
     if (!cards || cards.length === 0) {
@@ -65,7 +54,7 @@ export const CardsList = observer(() => {
     }
 
     return cards.map(card => card.id)
-  }, [cardsCount])
+  }, [state.cards.data])
 
   useCardChecklistListener({
     cardIds,
@@ -73,14 +62,6 @@ export const CardsList = observer(() => {
     store: cardChecklistStore,
     user
   })
-
-  if (!globalState.leftDrawerOpen) {
-    return (
-      <TwCollapsedContainer>
-        <CardNoSSR />
-      </TwCollapsedContainer>
-    )
-  }
 
   return (
     <TwContainer>

@@ -101,7 +101,16 @@ export const AllTabs = observer(() => {
   useAdjustingDrawerWidth(mainPanelWidth)
 
   return (
-    <div className="w-full h-full" ref={ref}>
+    <div
+      ref={ref}
+      className={
+        state.leftDrawerOpen && isMobile
+          ? 'hidden'
+          : !state.leftDrawerOpen && isMobile
+            ? 'w-full h-full'
+            : 'w-full h-full'
+      }
+    >
       <Tabs className="flex py-0 justify-between rounded-none">
         {state.leftDrawerOpen && <DragDrawerSide drawer="left" />}
         <DrawerTabInfo />

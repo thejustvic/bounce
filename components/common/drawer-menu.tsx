@@ -6,6 +6,7 @@ import {useGlobalStore} from '@/components/global-provider/global-store'
 import {minDrawerWidth} from '@/utils/const'
 import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'
+import {isMobile} from 'react-device-detect'
 import {CardsList} from '../cards/cards-list'
 import {SimpleScrollbar} from './simple-scrollbar'
 
@@ -34,19 +35,35 @@ export const DrawerCardsMenu = observer(() => {
   const [state, store] = useGlobalStore()
 
   useEffect(() => {
-    // if (isMobile) {
-    //   return
-    // }
+    if (isMobile) {
+      return
+    }
     if (state.leftDrawerWidth >= window.innerWidth) {
       store.setLeftDrawerWidth(minDrawerWidth)
     }
-  }, [state.leftDrawerWidth])
+  }, [store, state.leftDrawerWidth])
+
+  const menuClassName = [
+    'h-full',
+    isMobile
+      ? state.leftDrawerOpen
+        ? 'w-screen'
+        : 'w-0 overflow-hidden'
+      : 'w-full'
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const menuStyle: React.CSSProperties = {
+    width: isMobile
+      ? undefined
+      : state.leftDrawerOpen
+        ? state.leftDrawerWidth
+        : '150px'
+  }
 
   return (
-    <TwMenu
-      $withGradient
-      style={{width: state.leftDrawerOpen ? state.leftDrawerWidth : '150px'}}
-    >
+    <TwMenu $withGradient style={menuStyle} className={menuClassName}>
       <SimpleScrollbar>
         <CardsWrapper />
       </SimpleScrollbar>
@@ -54,7 +71,7 @@ export const DrawerCardsMenu = observer(() => {
   )
 })
 
-const TwChatWrapper = tw.div`
+const TwCardsWrapper = tw.div`
   relative
 `
 
@@ -78,9 +95,9 @@ const TwChatInput = tw.div`
 
 export const CardsWrapper = () => {
   return (
-    <TwChatWrapper>
+    <TwCardsWrapper>
       <CardsList />
-    </TwChatWrapper>
+    </TwCardsWrapper>
   )
 }
 

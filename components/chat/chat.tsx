@@ -27,6 +27,7 @@ const TwState = tw.div`
   w-full
   justify-center
   items-center
+  px-4
 `
 
 const Messages = observer(() => {
