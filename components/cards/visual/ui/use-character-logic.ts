@@ -20,7 +20,8 @@ const GROUNDED_THRESHOLD = 0.1 // vertical speed threshold for ground
 
 // side camera view
 const CAMERA_OFFSET = new Vector3(1, 0, 4) // x: sideways, y: up, z: back
-const CAR_CAMERA_OFFSET = new Vector3(0, 0.6, 5) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_HUMAN = new Vector3(1, -0.5, 4) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_CAR = new Vector3(0, 0.6, 5) // x: sideways, y: up, z: back
 
 const CAMERA_OFFSET_MOBILE = new Vector3(0, 0, 6) // x: sideways, y: up, z: back
 const CAMERA_OFFSET_MOBILE_HUMAN = new Vector3(0, -1, 6) // x: sideways, y: up, z: back
@@ -144,13 +145,13 @@ export const useCharacterLogic = (
       if (isMobile) {
         return CAMERA_OFFSET_MOBILE_HUMAN
       } else {
-        return CAMERA_OFFSET
+        return CAMERA_OFFSET_HUMAN
       }
     }
     if (isMobile) {
       return isVehicle ? CAMERA_OFFSET_MOBILE_CAR : CAMERA_OFFSET_MOBILE
     } else {
-      return isVehicle ? CAR_CAMERA_OFFSET : CAMERA_OFFSET
+      return isVehicle ? CAMERA_OFFSET_CAR : CAMERA_OFFSET
     }
   }, [isVehicle, playerSize])
 
