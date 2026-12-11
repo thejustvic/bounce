@@ -7,6 +7,8 @@ import {Dropdown} from '@/components/daisyui/dropdown'
 import {Navbar as Nav} from '@/components/daisyui/navbar'
 import {Toggle} from '@/components/daisyui/toggle'
 import {useGlobalStore} from '@/components/global-provider/global-store'
+import {useCheckCardExistInCurrentTeam} from '@/hooks/use-check-card-exist-in-current-team'
+import {useLoggingOff} from '@/hooks/use-logging-off'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {observer} from 'mobx-react-lite'
 import {isMobile} from 'react-device-detect'
@@ -25,7 +27,9 @@ const TwNavbar = tw(Nav)`
 `
 
 export const Navbar = observer(() => {
+  useLoggingOff()
   useTeamSync()
+  useCheckCardExistInCurrentTeam()
 
   const cardId = getSearchCard()
 

@@ -1,4 +1,3 @@
-import {useCheckCardExistInCurrentTeam} from '@/components/cards/use-cards-listener'
 import tw from '@/components/common/tw-styled-components'
 import {Button} from '@/components/daisyui/button'
 import {SwitchTheme} from '@/components/switch-theme'
@@ -9,7 +8,6 @@ import {useCurrentTeamListener} from '@/components/team/use-current-team-listene
 import {useMemberTeamsListener} from '@/components/team/use-member-teams-listener'
 import {useMyTeamsListener} from '@/components/team/use-my-teams-listener'
 import {useControlledDetails} from '@/hooks/use-controlled-details'
-import {useLoggingOff} from '@/hooks/use-logging-off'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {
   SupabaseContext,
@@ -66,7 +64,6 @@ export const useTeamSync = () => {
 
   const currentTeamId = state.currentTeamId
 
-  useLoggingOff()
   useMemberTeamsListener({user, supabase, store, currentTeamId})
   useMyTeamsListener({user, supabase, store, currentTeamId})
   useCurrentTeamListener({user, supabase, store, currentTeamId})
@@ -76,7 +73,6 @@ export const useTeamSync = () => {
     store,
     currentTeamId
   })
-  useCheckCardExistInCurrentTeam()
 
   useEffect(() => {
     if (!state.id) {

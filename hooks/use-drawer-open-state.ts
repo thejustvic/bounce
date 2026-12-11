@@ -41,10 +41,4 @@ export const useLeftDrawerOpenState = (): void => {
       store.setLastCardId(cardId)
     }
   }, [cardId, store])
-
-  useEffect(() => {
-    if (cardId) {
-      store.setLastCardId(cardId)
-    }
-  }, [cardId, store])
 }

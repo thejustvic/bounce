@@ -57,8 +57,8 @@ export const CardBody = observer(
     const updateSearchParams = useUpdateSearchParams()
     const hovered = useBoolean(false)
 
-    const onClickHandler = async () => {
-      await updateSearchParams('card', card.id)
+    const onClickHandler = () => {
+      void updateSearchParams('card', card.id)
     }
 
     return (
