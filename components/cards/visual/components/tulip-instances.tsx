@@ -191,7 +191,7 @@ const Tulip = observer(
         scale={0}
         ref={groupRef}
         position={position}
-        onClick={event => {
+        onPointerDown={event => {
           if (globalState.is3DSceneLocked) {
             return
           }
@@ -272,7 +272,7 @@ const Egg = observer(({eggState, toggleEgg, eggsModels}: EggProps) => {
     <group
       ref={groupRef}
       position={randomPosition}
-      onClick={event => {
+      onPointerDown={event => {
         if (globalState.is3DSceneLocked) {
           return
         }

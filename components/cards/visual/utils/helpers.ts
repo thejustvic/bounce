@@ -16,10 +16,12 @@ export type MovementState = {
 interface PlayerControlsProps {
   is3DSceneLocked: boolean
   withClickTimer?: boolean
+  clickDuration?: number
 }
 export const usePlayerControls = ({
   is3DSceneLocked,
-  withClickTimer = false
+  withClickTimer = false,
+  clickDuration = clickTimer
 }: PlayerControlsProps): MovementState => {
   const keys: Record<string, keyof MovementState> = {
     KeyW: 'forward',
@@ -109,7 +111,7 @@ export const usePlayerControls = ({
       if (is3DSceneLocked) {
         return
       }
-      // if the user clicks again before the clickTimer milliseconds are up, cancel the old timer
+      // if the user clicks again before the clickDuration milliseconds are up, cancel the old timer
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current)
       }
@@ -126,10 +128,10 @@ export const usePlayerControls = ({
       }
       if (e.button === 0) {
         if (withClickTimer) {
-          // instead of instant false, start a timer for clickTimer milliseconds
+          // instead of instant false, start a timer for clickDuration milliseconds
           timeoutRef.current = setTimeout(() => {
             setMovement(m => ({...m, leftClick: false}))
-          }, clickTimer)
+          }, clickDuration)
         } else {
           setMovement(m => ({...m, leftClick: false}))
         }

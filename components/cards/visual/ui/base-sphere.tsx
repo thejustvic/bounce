@@ -66,7 +66,7 @@ export const BaseSphere = ({
       <Sphere
         args={[radius, 64, 64]}
         position={[0, 0, 0]}
-        onClick={event => {
+        onPointerDown={event => {
           // prevent click from bleeding through to objects behind
           event.stopPropagation()
           if (checkbox) {

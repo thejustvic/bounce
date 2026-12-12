@@ -197,10 +197,16 @@ export const useCharacterLogic = (
         deltaYaw = -lookData.current.x * 2 * delta
         deltaPitch = -lookData.current.y * 2 * delta
       } else {
-        const sensitivity = 0.1
+        // with a `smoothnessFactor` value of 35–50, `sensitivity` should be 0.001
+        // values 0.002–0.003 are standard for  e.movementX/Y pixels values (as in PointerLockControls)
+        const sensitivity = 0.001
         deltaYaw = -lookData.current.x * sensitivity
         deltaPitch = -lookData.current.y * sensitivity
 
+        // Reset accumulated pixels after reading them in the frame
+        // lookData.current.x = 0
+        // lookData.current.y = 0
+        // or keep the smooth decay with Math.exp(-smoothnessFactor * delta)...
         const lookDecay = Math.exp(-smoothnessFactor * delta)
         lookData.current.x *= lookDecay
         lookData.current.y *= lookDecay
@@ -577,6 +583,7 @@ export const useCharacterLogic = (
     // camera position — always at the end of useFrame
     // camera position — we take it from the interpolated visualRef!
     if (visualRef?.current) {
+      visualRef.current.updateWorldMatrix(true, false)
       visualRef.current.getWorldPosition(_tempVec)
     } else {
       const bodyPos = body.translation()

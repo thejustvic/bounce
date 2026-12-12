@@ -1,10 +1,8 @@
 import {useGlobalStore} from '@/components/global-provider/global-store'
-import {PointerLockControls} from '@react-three/drei'
 import type {RapierRigidBody} from '@react-three/rapier'
 import {CapsuleCollider, RigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
 import {RefObject, useLayoutEffect, useRef, useState} from 'react'
-import {isMobile} from 'react-device-detect'
 import type {Group} from 'three'
 import {CardVisualType, PlayerSizeType} from '../../types'
 import {BunnyModel} from '../components/bunny-model'
@@ -18,13 +16,14 @@ import {
   ModelCharacteristics,
   useCharacterLogic
 } from './use-character-logic'
+import {useCustomPointerLock} from './use-custom-pointer-lock'
 
 // • a lower value (5–8) means the camera lags significantly, moving in a very "jelly-like" and smooth manner
 // • a medium setting (12–18) results in a smooth, pleasant lag, without the subject leaving the frame during a rapid turn
 // • a high value (25–40) means the camera follows the model almost instantly, smoothing out only the tiniest, micro-level jerks.
 // this value in the lerp formula is the stiffness coefficient of the camera-character connection
-const firstPersonViewSmoothnessFactor = 100
-const thirdPersonViewSmoothnessFactor = 50
+const firstPersonViewSmoothnessFactor = 25
+const thirdPersonViewSmoothnessFactor = 18
 
 interface BaseCharacterProps {
   moveData: RefObject<Vector2>
@@ -39,6 +38,13 @@ const runSpeed = 6
 export const BaseCharacter = observer(
   ({moveData, lookData, rigidBodyRef}: BaseCharacterProps) => {
     const [globalState, globalStore] = useGlobalStore()
+
+    useCustomPointerLock({
+      selector: '#enter-btn',
+      lookData,
+      onLock: () => globalStore.setIs3DSceneLocked(false),
+      onUnlock: () => globalStore.setIs3DSceneLocked(true)
+    })
 
     const is3DSceneLocked = globalState.is3DSceneLocked
     const playerSize = globalState.playerSize
@@ -86,51 +92,42 @@ export const BaseCharacter = observer(
       getCapsuleColliderProps(playerSize)
 
     return (
-      <>
-        {!isMobile && (
-          <PointerLockControls
-            selector="#enter-btn"
-            onLock={() => globalStore.setIs3DSceneLocked(false)}
-            onUnlock={() => globalStore.setIs3DSceneLocked(true)}
-          />
+      <RigidBody
+        ref={rigidBodyRef}
+        position={getPlayerStartPosition(
+          globalState.selectedVisualMode,
+          playerSize
         )}
-        <RigidBody
-          ref={rigidBodyRef}
-          position={getPlayerStartPosition(
-            globalState.selectedVisualMode,
-            playerSize
-          )}
-          rotation={[
-            0,
-            (playerSize === 'car' || playerSize === 'sleigh') &&
-            !isThirdPersonView
-              ? Math.PI
-              : 0,
-            0
-          ]}
-          gravityScale={playerSize === 'sleigh' ? 0 : 1}
-          colliders={false}
-          lockRotations
-          ccd // prevents sinking into the slope surface at speed
-        >
-          <group ref={visualRef}>
-            {/* visual */}
-            <mesh position={[0, 0, 0]} castShadow receiveShadow>
-              {getModel({
-                playerSize,
-                characteristics
-              })}
-            </mesh>
-            {/* physics collider */}
-            <CapsuleCollider
-              args={argsCapsuleCollider}
-              position={positionCapsuleCollider}
-              friction={0}
-              restitution={0}
-            />
-          </group>
-        </RigidBody>
-      </>
+        rotation={[
+          0,
+          (playerSize === 'car' || playerSize === 'sleigh') &&
+          !isThirdPersonView
+            ? Math.PI
+            : 0,
+          0
+        ]}
+        gravityScale={playerSize === 'sleigh' ? 0 : 1}
+        colliders={false}
+        lockRotations
+        ccd // prevents sinking into the slope surface at speed
+      >
+        <group ref={visualRef}>
+          {/* visual */}
+          <mesh position={[0, 0, 0]} castShadow receiveShadow>
+            {getModel({
+              playerSize,
+              characteristics
+            })}
+          </mesh>
+          {/* physics collider */}
+          <CapsuleCollider
+            args={argsCapsuleCollider}
+            position={positionCapsuleCollider}
+            friction={0}
+            restitution={0}
+          />
+        </group>
+      </RigidBody>
     )
   }
 )

@@ -32,6 +32,7 @@ const TwDot = tw.div<ITWDot>`
   -translate-y-1/2
   border
   border-white
+  pointer-events-none
 `
 
 const canvasInsideModalContainerClasses = `

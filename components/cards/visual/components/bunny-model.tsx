@@ -10,6 +10,8 @@ import {
   AnimationClip,
   Bone,
   Group,
+  LoopOnce,
+  LoopRepeat,
   MeshStandardMaterial,
   SkinnedMesh
 } from 'three'
@@ -48,7 +50,8 @@ export const BunnyModel = ({characteristics}: BunnyModelProps) => {
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
   const {actions} = useAnimations(animations, group)
   const controls = usePlayerControls({
-    is3DSceneLocked: characteristics.is3DSceneLocked
+    is3DSceneLocked: characteristics.is3DSceneLocked,
+    withClickTimer: true // for Weapon animation
   })
 
   const [currentAction, setCurrentAction] = useState<ActionNameBunny>('Idle')
@@ -56,9 +59,19 @@ export const BunnyModel = ({characteristics}: BunnyModelProps) => {
   useEffect(() => {
     const action = actions[currentAction]
     if (action) {
-      action.reset().fadeIn(0.5).play()
+      const isWeapon = currentAction === 'Weapon'
+      const fadeDuration = isWeapon ? 0.15 : 0.25
+
+      if (isWeapon) {
+        action.setLoop(LoopOnce, 1)
+        action.clampWhenFinished = true
+      } else {
+        action.setLoop(LoopRepeat, Infinity)
+      }
+
+      action.reset().fadeIn(fadeDuration).play()
       return () => {
-        action.fadeOut(0.5)
+        action.fadeOut(fadeDuration)
       }
     }
   }, [currentAction, actions])

@@ -572,7 +572,7 @@ export const TreeLindenModel = observer(
     return (
       <group
         dispose={null}
-        onClick={event => {
+        onPointerDown={event => {
           if (globalState.is3DSceneLocked) {
             return
           }

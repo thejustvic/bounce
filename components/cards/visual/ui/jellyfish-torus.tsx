@@ -168,7 +168,7 @@ const JellyfishSwimmer = observer(
     return (
       <group
         ref={outerGroupRef}
-        onClick={event => {
+        onPointerDown={event => {
           if (globalState.is3DSceneLocked) {
             return
           }
