@@ -60,8 +60,8 @@ export class GlobalStore {
     leftDrawerOpen: isMobile ? false : true,
     rightDrawerOpen: isMobile ? false : true,
     drawerOpenByHover: false,
-    alwaysShowVisualTabFullscreen: isMobile, // on desktop devices, full-screen mode is disabled by default, while on mobile, it is enabled
-    showRightMenuOnHover: true,
+    alwaysShowVisualTabFullscreen: false,
+    showRightMenuOnHover: isMobile ? false : true,
     lastCardId: undefined,
     mainPanelWidth: undefined,
     rightDrawerWidth: minDrawerWidth,
