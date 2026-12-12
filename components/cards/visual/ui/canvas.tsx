@@ -9,35 +9,31 @@ export const Canvas = ({children}: PropsWithChildren) => {
   const [dpr, setDpr] = useState(() => Math.min(1.25, maxDpr))
 
   return (
-    <>
-      <div>dpr: {dpr}</div>
-      <CanvasComponent
-        flat
-        shadows="soft"
-        camera={{
-          fov: 50,
-          far: 2000
-        }}
-        className="rounded-md relative"
-        // dpr={1} // 1 for maximum FPS
-        dpr={dpr}
-      >
-        <PerformanceMonitor
-          flipflops={3}
-          onIncline={() => setDpr(maxDpr)}
-          onDecline={() => setDpr(1)}
-          onFallback={() => setDpr(1)}
-        />
+    <CanvasComponent
+      flat
+      shadows="soft"
+      camera={{
+        fov: 50,
+        far: 2000
+      }}
+      className="rounded-md relative"
+      dpr={dpr}
+    >
+      <PerformanceMonitor
+        flipflops={3}
+        onIncline={() => setDpr(maxDpr)}
+        onDecline={() => setDpr(1)}
+        onFallback={() => setDpr(1)}
+      />
 
-        {children}
-        {process.env.NODE_ENV === 'development' && (
-          <>
-            <Stats />
-            <InfoLogger />
-          </>
-        )}
-      </CanvasComponent>
-    </>
+      {children}
+      {process.env.NODE_ENV === 'development' && (
+        <>
+          <Stats />
+          <InfoLogger />
+        </>
+      )}
+    </CanvasComponent>
   )
 }
 
