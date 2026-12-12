@@ -106,7 +106,7 @@ const NavEnd = () => {
 
 const NavEndMobile = () => {
   return (
-    <Nav.End className="gap-2">
+    <Nav.End className="gap-2 w-auto">
       <TwNavEndWrapper>
         <div className="flex gap-2">
           <AvatarDropdownMobile />

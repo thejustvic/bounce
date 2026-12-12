@@ -10,38 +10,35 @@ import {useCardInfoStore} from '../card-info-store'
 import {ChoosePlayerSize, ChoosePlayerView} from './visual-content-spring'
 
 export const useSetVisual = () => {
-  const [, globalStore] = useGlobalStore()
+  const [, store] = useGlobalStore()
 
   const setVisual = useCallback(
     (selectedVisual: CardVisualType[number]) => {
       switch (selectedVisual) {
         case 'spring': {
-          globalStore.setSelectedVisualMode('spring')
-          globalStore.setPlayerSize('bunny')
-          globalStore.setPlayerView('third')
+          store.setSelectedVisualMode('spring')
+          store.setPlayerSize('bunny')
           break
         }
         case 'summer': {
-          globalStore.setSelectedVisualMode('summer')
-          globalStore.setPlayerSize('car')
-          globalStore.setPlayerView('third')
+          store.setSelectedVisualMode('summer')
+          store.setPlayerSize('car')
+          store.setPlayerView('third')
           break
         }
         case 'autumn': {
-          globalStore.setSelectedVisualMode('autumn')
-          globalStore.setPlayerSize('human')
-          globalStore.setPlayerView('third')
+          store.setSelectedVisualMode('autumn')
+          store.setPlayerSize('human')
           break
         }
         case 'winter': {
-          globalStore.setSelectedVisualMode('winter')
-          globalStore.setPlayerSize('human')
-          globalStore.setPlayerView('third')
+          store.setSelectedVisualMode('winter')
+          store.setPlayerSize('human')
           break
         }
       }
     },
-    [globalStore]
+    [store]
   )
 
   return {

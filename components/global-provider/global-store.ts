@@ -77,7 +77,7 @@ export class GlobalStore {
     gameMode: 'none',
     selectedVisualMode: undefined,
     playerSize: 'human',
-    playerView: 'third',
+    playerView: isMobile ? 'first' : 'third',
     isVisualModalFromRightDrawerOpen: false,
     eggsTotalCount: 0,
     eggsLeftToCollect: 0,

@@ -11,7 +11,7 @@ interface Handlers {
   manualTiltAngle: Vector2
 }
 
-const SENSITIVITY = 1 // 1.0 — standard, 0.5 — half as slow
+const SENSITIVITY = 0.8 // 1.0 — standard, 0.5 — half as slow
 
 interface JoystickProps {
   label: string

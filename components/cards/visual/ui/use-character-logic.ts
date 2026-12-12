@@ -2,7 +2,7 @@
 import {useFrame, useThree} from '@react-three/fiber'
 import type {RapierRigidBody} from '@react-three/rapier'
 import {useRapier} from '@react-three/rapier'
-import {RefObject, useMemo, useRef, useState} from 'react'
+import {RefObject, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {isMobile} from 'react-device-detect'
 import {Euler, Group, PerspectiveCamera, Quaternion, Vector3} from 'three'
 import {PlayerSizeType} from '../../types'
@@ -24,7 +24,7 @@ const CAMERA_OFFSET_HUMAN = new Vector3(1, -0.5, 4) // x: sideways, y: up, z: ba
 const CAMERA_OFFSET_CAR = new Vector3(0, 0.6, 5) // x: sideways, y: up, z: back
 
 const CAMERA_OFFSET_MOBILE = new Vector3(0, 0, 6) // x: sideways, y: up, z: back
-const CAMERA_OFFSET_MOBILE_HUMAN = new Vector3(0, -1, 6) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_MOBILE_HUMAN = new Vector3(0, -0.7, 5) // x: sideways, y: up, z: back
 const CAMERA_OFFSET_MOBILE_CAR = new Vector3(0, 0, 7) // x: sideways, y: up, z: back
 
 // temporary variables outside the renderer to avoid Garbage Collection
@@ -128,6 +128,31 @@ export const useCharacterLogic = (
   })
   const kickTimer = useRef(0) // effect progress from 0 to 1 (0 = inactive)
   const wasStopped = useRef(true) // was the car parked before this?
+
+  const isCameraInitialized = useRef(false)
+
+  useLayoutEffect(() => {
+    if (isCameraInitialized.current) {
+      return
+    }
+    isCameraInitialized.current = true
+
+    // Initial viewing angle:
+    // yaw (Y) — rotation left/right in radians (0 = looking towards -Z, Math.PI = towards +Z)
+    // pitch (X) — tilt up/down (e.g., -0.25 = slightly from above, looking down)
+    const firstPersonLook = isMobile ? -0.05 : 0
+    const thirdPersonLook = isMobile ? CAMERA_DEFAULT_PITCH : 0
+    const initialYaw = 0
+    const initialPitch = isThirdPersonView ? thirdPersonLook : firstPersonLook
+
+    _tempEuler.set(initialPitch, initialYaw, 0, 'YXZ')
+    camera.quaternion.setFromEuler(_tempEuler)
+    lastCamQuat.copy(camera.quaternion)
+
+    if (isVehicle) {
+      carYaw.current = !isThirdPersonView ? initialYaw + Math.PI : initialYaw
+    }
+  }, [camera, isThirdPersonView, isVehicle, lastCamQuat])
 
   // cache vectors so they don't have to be created 60 times per second
   const v = useMemo(

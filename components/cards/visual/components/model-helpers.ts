@@ -79,7 +79,7 @@ export const getNextActionBunny = (
 
   const joyMagnitude = Math.hypot(moveData.current.x, moveData.current.y)
   const isMoving = forward || backward || left || right || joyMagnitude > 0.05
-  const isWalking = shift || (joyMagnitude > 0.05 && joyMagnitude < 0.5)
+  const isWalking = shift || (joyMagnitude > 0.05 && joyMagnitude < 0.7)
 
   if (is3DSceneLocked && isFlying) {
     return 'Jump_Idle'
@@ -118,7 +118,7 @@ export const getNextActionHuman = (
 
   const joyMagnitude = Math.hypot(moveData.current.x, moveData.current.y)
   const isMoving = forward || backward || left || right || joyMagnitude > 0.05
-  const isWalking = shift || (joyMagnitude > 0.05 && joyMagnitude < 0.5)
+  const isWalking = shift || (joyMagnitude > 0.05 && joyMagnitude < 0.7)
 
   if (is3DSceneLocked && isFlying) {
     return 'Jump_Loop'

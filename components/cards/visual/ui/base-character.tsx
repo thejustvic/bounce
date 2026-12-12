@@ -138,7 +138,7 @@ const getPlayerStartPosition = (
 ): [number, number, number] => {
   const spawnHeight = playerSize === 'sleigh' ? 0.8 : 0
   const ocean: [number, number, number] = [0, spawnHeight, 100]
-  const land: [number, number, number] = [0, spawnHeight, 120]
+  const land: [number, number, number] = [0, spawnHeight, 121]
 
   switch (selectedVisualMode) {
     case 'spring': {
