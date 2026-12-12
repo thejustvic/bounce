@@ -1,27 +1,43 @@
-import {Stats} from '@react-three/drei'
+import {PerformanceMonitor, Stats} from '@react-three/drei'
 import {Canvas as CanvasComponent, useFrame, useThree} from '@react-three/fiber'
-import {PropsWithChildren} from 'react'
+import {PropsWithChildren, useState} from 'react'
 
 export const Canvas = ({children}: PropsWithChildren) => {
+  // do not exceed the user's screen's actual DPR
+  const maxDpr =
+    typeof window !== 'undefined' ? Math.min(window.devicePixelRatio, 1.5) : 1.5
+  const [dpr, setDpr] = useState(() => Math.min(1.25, maxDpr))
+
   return (
-    <CanvasComponent
-      flat
-      shadows="soft"
-      camera={{
-        fov: 50,
-        far: 2000
-      }}
-      className="rounded-md relative"
-      dpr={1} // 1 for maximum FPS
-    >
-      {children}
-      {process.env.NODE_ENV === 'development' && (
-        <>
-          <Stats />
-          <InfoLogger />
-        </>
-      )}
-    </CanvasComponent>
+    <>
+      <div>dpr: {dpr}</div>
+      <CanvasComponent
+        flat
+        shadows="soft"
+        camera={{
+          fov: 50,
+          far: 2000
+        }}
+        className="rounded-md relative"
+        // dpr={1} // 1 for maximum FPS
+        dpr={dpr}
+      >
+        <PerformanceMonitor
+          flipflops={3}
+          onIncline={() => setDpr(maxDpr)}
+          onDecline={() => setDpr(1)}
+          onFallback={() => setDpr(1)}
+        />
+
+        {children}
+        {process.env.NODE_ENV === 'development' && (
+          <>
+            <Stats />
+            <InfoLogger />
+          </>
+        )}
+      </CanvasComponent>
+    </>
   )
 }
 
