@@ -1,10 +1,16 @@
+import {getSearchCard} from '@/components/cards/get-search-card'
+import {ChatBase} from '@/components/chat/chat'
+import {ChatInput} from '@/components/chat/chat-input'
 import {Drawer} from '@/components/daisyui/drawer'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useRightDrawerOpenState} from '@/hooks/use-drawer-open-state'
+import {minDrawerWidth} from '@/utils/const'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {observer} from 'mobx-react-lite'
-import {PropsWithChildren} from 'react'
-import {TabsComponent} from './drawer-tabs'
+import {PropsWithChildren, useEffect} from 'react'
+import {isMobile} from 'react-device-detect'
+import {TwMenu} from '../drawer-menu'
+import tw from '../tw-styled-components'
 import {DrawerContentWrapper} from './drawer-wrapper'
 
 export const DrawerRight = observer(({children}: PropsWithChildren) => {
@@ -52,8 +58,71 @@ export const DrawerRight = observer(({children}: PropsWithChildren) => {
 const RightDrawerSide = () => {
   return (
     <DrawerContentWrapper>
-      <TabsComponent />
+      <ChatComponent />
     </DrawerContentWrapper>
+  )
+}
+
+const TwChatWrapper = tw.div`
+  h-full
+  border
+  border-y-0
+  border-base-300/50
+  bg-base-300/30
+`
+
+const ChatComponent = observer(() => {
+  const [state, store] = useGlobalStore()
+
+  useEffect(() => {
+    if (isMobile) {
+      return
+    }
+    if (state.rightDrawerWidth >= window.innerWidth) {
+      store.setRightDrawerWidth(minDrawerWidth)
+    }
+  }, [state.rightDrawerWidth, store])
+
+  return (
+    <TwChatWrapper style={isMobile ? {} : {width: state.rightDrawerWidth}}>
+      <TwMenu $withGradient>
+        <ChatWithInput />
+      </TwMenu>
+    </TwChatWrapper>
+  )
+})
+
+const TwChatBase = tw.div`
+  flex
+  flex-col
+  justify-between
+  flex-1
+  gap-3
+  pt-6
+  h-full
+  pb-16
+`
+
+const TwChatInput = tw.div`
+  absolute
+  bottom-0
+  right-0
+  left-0
+`
+
+export const ChatWithInput = () => {
+  const cardId = getSearchCard()
+  return (
+    <>
+      <TwChatBase>
+        <ChatBase />
+      </TwChatBase>
+      {cardId && (
+        <TwChatInput>
+          <ChatInput />
+        </TwChatInput>
+      )}
+    </>
   )
 }
 

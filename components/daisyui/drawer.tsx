@@ -39,7 +39,7 @@ export const Drawer = ({
   return (
     <div
       className={twMerge(
-        'drawer',
+        'drawer overflow-x-hidden',
         className,
         end && 'drawer-end',
         open && !mobile && 'drawer-open'

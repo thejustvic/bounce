@@ -1,6 +1,3 @@
-import {getSearchCard} from '@/components/cards/get-search-card'
-import {ChatBase} from '@/components/chat/chat'
-import {ChatInput} from '@/components/chat/chat-input'
 import tw from '@/components/common/tw-styled-components'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {minDrawerWidth} from '@/utils/const'
@@ -25,6 +22,8 @@ interface ITwMenu {
 export const TwMenu = tw.div<ITwMenu>`
   ${({$withGradient}) => ($withGradient ? gradient : 'bg-base-300/30')}
   text-base-content
+  relative
+  overflow-hidden
   flex
   flex-col
   flex-nowrap
@@ -75,44 +74,10 @@ const TwCardsWrapper = tw.div`
   relative
 `
 
-const TwChatBase = tw.div`
-  flex
-  flex-col
-  justify-between
-  flex-1
-  gap-3
-  pt-6
-  h-full
-  pb-16
-`
-
-const TwChatInput = tw.div`
-  absolute
-  bottom-0
-  right-0
-  left-0
-`
-
 export const CardsWrapper = () => {
   return (
     <TwCardsWrapper>
       <CardsList />
     </TwCardsWrapper>
-  )
-}
-
-export const ChatWithInput = () => {
-  const cardId = getSearchCard()
-  return (
-    <>
-      <TwChatBase>
-        <ChatBase />
-      </TwChatBase>
-      {cardId && (
-        <TwChatInput>
-          <ChatInput />
-        </TwChatInput>
-      )}
-    </>
   )
 }

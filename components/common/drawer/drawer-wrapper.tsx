@@ -38,7 +38,6 @@ export const DrawerWrapper = observer(({children}: Props) => {
 })
 
 const TwDrawerContentWrapper = tw.div`
-
   h-full
 `
 

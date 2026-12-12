@@ -9,40 +9,10 @@ import {minDrawerWidth, minMainPanelWidth} from '@/utils/const'
 import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'
 import {isMobile} from 'react-device-detect'
-import {ChatWithInput, TwMenu} from '../drawer-menu'
 import {DrawerTabChat} from './drawer-tab-chat'
 import {DrawerTabChecklist} from './drawer-tab-checklist'
 import {DrawerTabInfo} from './drawer-tab-info'
 import {DrawerTabVisual} from './drawer-tab-visual'
-
-const TwTabsWrapper = tw.div`
-  h-full
-  border
-  border-y-0
-  border-base-300/50
-  bg-base-300/30
-`
-
-export const TabsComponent = observer(() => {
-  const [state, store] = useGlobalStore()
-
-  useEffect(() => {
-    if (isMobile) {
-      return
-    }
-    if (state.rightDrawerWidth >= window.innerWidth) {
-      store.setRightDrawerWidth(minDrawerWidth)
-    }
-  }, [state.rightDrawerWidth, store])
-
-  return (
-    <TwTabsWrapper style={isMobile ? {} : {width: state.rightDrawerWidth}}>
-      <TwMenu $withGradient>
-        <ChatWithInput />
-      </TwMenu>
-    </TwTabsWrapper>
-  )
-})
 
 const useAdjustingDrawerWidth = (mainPanelWidth: number) => {
   const [globalState, globalStore] = useGlobalStore()
@@ -91,7 +61,7 @@ const useAdjustingDrawerWidth = (mainPanelWidth: number) => {
         globalStore.setLeftDrawerWidth(newLeftWidth)
       }
     }
-  }, [mainPanelWidth, isMobile, globalState.isHydrated])
+  }, [mainPanelWidth, globalState, globalStore, globalState.isHydrated])
 }
 
 export const AllTabs = observer(() => {

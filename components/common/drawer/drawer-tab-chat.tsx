@@ -1,8 +1,8 @@
-import {ChatWithInput} from '@/components/common/drawer-menu'
 import {Tabs} from '@/components/daisyui/tabs'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Tab} from '@/components/global-provider/types'
 import {observer} from 'mobx-react-lite'
+import {ChatWithInput} from './drawer-right'
 import {TwTab} from './drawer-tabs'
 
 export const DrawerTabChat = observer(() => {
