@@ -1,5 +1,5 @@
 import {IconCircleX} from '@tabler/icons-react'
-import {HTMLProps, PropsWithChildren} from 'react'
+import {HTMLProps, PropsWithChildren, useEffect, useState} from 'react'
 import {twMerge} from 'tailwind-merge'
 import tw from '../common/tw-styled-components'
 import {Button} from './button'
@@ -27,6 +27,30 @@ export const Modal = ({
   classNameModalBox,
   children
 }: PropsModal) => {
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') {
+      return
+    }
+
+    const vv = window.visualViewport
+    if (!vv) {
+      return
+    }
+
+    const updateHeight = () => {
+      setViewportHeight(vv.height)
+    }
+
+    updateHeight()
+    vv.addEventListener('resize', updateHeight)
+    return () => {
+      vv.removeEventListener('resize', updateHeight)
+      setViewportHeight(null)
+    }
+  }, [open])
+
   return (
     <>
       <input
@@ -39,12 +63,21 @@ export const Modal = ({
       <div
         id={`dialog-${id}`}
         role="dialog"
+        style={
+          viewportHeight
+            ? {height: `${viewportHeight}px`, maxHeight: `${viewportHeight}px`}
+            : undefined
+        }
+        // top-0 left-0 right-0 bottom-auto — is critical to ensure that, when the height changes, the container remains anchored to the top visible part of the screen, above the keyboard
         className={twMerge(
-          'modal fixed inset-0 h-dvh max-h-dvh overflow-hidden',
+          'modal fixed top-0 left-0 right-0 bottom-auto h-dvh max-h-dvh overflow-hidden',
           className
         )}
       >
         <div
+          style={
+            viewportHeight ? {maxHeight: `${viewportHeight - 32}px`} : undefined
+          }
           className={twMerge(
             'modal-box max-h-[calc(100dvh-2rem)]! overflow-y-auto p-2',
             classNameModalBox
@@ -66,7 +99,6 @@ export const Modal = ({
     </>
   )
 }
-
 const TwCloseButton = tw(Button)`
   absolute
   top-1
