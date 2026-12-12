@@ -46,7 +46,12 @@ const useSupabaseListener = (
       )
       .on(
         'postgres_changes',
-        {event: 'DELETE', schema: 'public', table: 'cards'},
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'cards',
+          filter: `team_id=eq.${currentTeamId}`
+        },
         payload => store.handleDelete(payload.old as Card)
       )
       .on(
