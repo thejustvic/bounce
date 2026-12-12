@@ -6,7 +6,7 @@ import {BooleanHookState} from '@/hooks/use-boolean'
 import {useScrollNear} from '@/hooks/use-scroll-into-nearest'
 
 const TwSmileyContainer = tw.div`
-  bg-info/50
+  bg-info/20
   rounded-box
   px-1
   grid

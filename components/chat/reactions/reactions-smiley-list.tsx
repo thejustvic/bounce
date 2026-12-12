@@ -68,7 +68,7 @@ interface ITwWrapper {
   $isMy: boolean
 }
 const TwWrapper = tw.div<ITwWrapper>`
-  ${({$isMy}) => ($isMy ? 'bg-info/50' : 'bg-info-content/50')}
+  ${({$isMy}) => ($isMy ? 'bg-info/20' : 'bg-info-content/20')}
   flex
   gap-1
   px-2
