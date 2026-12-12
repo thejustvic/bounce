@@ -41,7 +41,7 @@ const canvasInsideModalContainerClasses = `
   min-w-px
 `
 export const canvasContainerClasses = `
-  h-[calc(100vh-104px)]
+  h-[calc(100dvh-104px)]
   w-screen
 `
 interface ITwWrapper {
@@ -51,6 +51,8 @@ const TwWrapper = tw.div<ITwWrapper>`
   ${({$isVisualTab}) => ($isVisualTab ? canvasInsideModalContainerClasses : canvasContainerClasses)}
   relative
   overflow-hidden
+  touch-none
+  select-none
 `
 
 interface BasicSceneProps extends PropsWithChildren {
@@ -73,13 +75,15 @@ export const BasicScene = ({
         <ButtonsAboveCanvas />
         <JoysticksAboveCanvas moveData={moveData} lookData={lookData} />
       </div>
-      <Canvas>
-        <Suspense fallback={<CanvasLoader />}>
-          <Lighting playerRef={rigidBodyRef} />
-          <Physics gravity={[0, -9.81, 0]}>{children}</Physics>
-          <RenderNotifier onFirstFrame={isReady} />
-        </Suspense>
-      </Canvas>
+      <div className="absolute inset-0">
+        <Canvas>
+          <Suspense fallback={<CanvasLoader />}>
+            <Lighting playerRef={rigidBodyRef} />
+            <Physics gravity={[0, -9.81, 0]}>{children}</Physics>
+            <RenderNotifier onFirstFrame={isReady} />
+          </Suspense>
+        </Canvas>
+      </div>
       {!isMobile && isReady.value && <TwDot />}
     </TwWrapper>
   )

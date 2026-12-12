@@ -37,9 +37,12 @@ export const ModalVisualTab = observer(() => {
       goBack={goBack}
       header={<Header />}
       body={Boolean(visualTab) && <VisualTab />}
-      classNameModalBox="container"
-      classNameBody="h-[calc(100vh-100px)]"
+      classNameModalBox="container flex flex-col h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)]! overflow-hidden"
+      classNameBody="relative flex-1 min-h-0 w-full overflow-hidden"
     />
+    // The min-h-0 class is critical for flex-1;
+    // otherwise, <CardVisualTab /> — the 3D canvas — won't shrink in height
+    // and will still stretch the container.
   )
 })
 
