@@ -69,8 +69,9 @@ export const Modal = ({
             : undefined
         }
         // top-0 left-0 right-0 bottom-auto — is critical to ensure that, when the height changes, the container remains anchored to the top visible part of the screen, above the keyboard
+        // on `.modal`: DaisyUI uses `transition-property` for `opacity`, `visibility`, and `background-color` (the background dimming). When you add `transition-[height]`, `opacity` begins to change instantly—without animation—or `visibility` behaves incorrectly when closing
         className={twMerge(
-          'modal fixed top-0 left-0 right-0 bottom-auto h-dvh max-h-dvh overflow-hidden',
+          'modal fixed top-0 left-0 right-0 bottom-auto h-dvh max-h-dvh overflow-hidden [transition-property:opacity,visibility,background-color,height,max-height] duration-200 ease-out',
           className
         )}
       >
@@ -78,8 +79,9 @@ export const Modal = ({
           style={
             viewportHeight ? {maxHeight: `${viewportHeight - 32}px`} : undefined
           }
+          // on `.modal-box`: DaisyUI uses `scale` and `translate` (or `transform`) to create a "pop-out" effect when the modal opens. By keeping `transform`, `scale`, `translate`, and `opacity` in the list, you ensure that DaisyUI’s native animation remains intact
           className={twMerge(
-            'modal-box max-h-[calc(100dvh-2rem)]! overflow-y-auto p-2',
+            'modal-box max-h-[calc(100dvh-2rem)]! overflow-y-auto p-2 [transition-property:transform,scale,translate,opacity,max-height] duration-200 ease-out',
             classNameModalBox
           )}
         >
