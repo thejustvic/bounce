@@ -39,20 +39,21 @@ export const Modal = ({
       <div
         id={`dialog-${id}`}
         role="dialog"
-        className={twMerge('modal h-dvh', className)}
+        className={twMerge(
+          'modal fixed inset-0 h-dvh max-h-dvh overflow-hidden',
+          className
+        )}
       >
         <div
           className={twMerge(
-            'modal-box max-h-[calc(100dvh-2rem)] overflow-y-auto p-2',
+            'modal-box max-h-[calc(100dvh-2rem)]! overflow-y-auto p-2',
             classNameModalBox
           )}
         >
+          <label htmlFor={id} onClick={close}>
+            <CloseButton />
+          </label>
           {children}
-          <div className="modal-action mt-0">
-            <label htmlFor={id} onClick={close}>
-              <CloseButton />
-            </label>
-          </div>
         </div>
         {backdrop && (
           <label
