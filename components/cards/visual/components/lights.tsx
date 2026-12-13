@@ -87,12 +87,18 @@ interface Props {
 }
 const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
   const [{selectedVisualMode}] = useGlobalStore()
+  const lightSpacePos = useMemo(() => new Vector3(), [])
+  const sunDir = useMemo(
+    () => new Vector3(...sunPosition).normalize(),
+    [sunPosition]
+  )
+  const sunDistance = 100
+
   const lightRef = useRef<DirectionalLight>(null)
   const {camera} = useThree()
 
   const aboveWaterLevelColor = useMemo(() => new Color('#fff4e0'), [])
   const belowWaterLevelColor = useMemo(() => new Color('#004466'), [])
-  const sunOffset = useMemo(() => new Vector3(...sunPosition), [sunPosition])
 
   const ambientIntensity = useMemo(
     () => getAmbientIntensity(selectedVisualMode),
@@ -104,19 +110,50 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
       return
     }
 
+    const light = lightRef.current
     const pPos = playerRef.current.translation()
-    // Player Tracking
-    // set the light to always shine on the player at a given angle
-    lightRef.current.position.set(
-      pPos.x + sunOffset.x,
-      pPos.y + sunOffset.y,
-      pPos.z + sunOffset.z
-    )
-    // direct to the player
-    lightRef.current.target.position.set(pPos.x, pPos.y, pPos.z)
-    lightRef.current.target.updateMatrixWorld()
 
-    // smooth change in color and intensity depending on the camera
+    // size of a single shadow pixel in meters (for left=-55, right=55 -> width 110 m)
+    const texelSize = 110 / 4096
+
+    // round the player's coordinates to increments of `texelSize`, but calculate the offset on a plane perpendicular to the light ray
+    light.position.set(
+      pPos.x + sunDir.x * sunDistance,
+      pPos.y + sunDir.y * sunDistance,
+      pPos.z + sunDir.z * sunDistance
+    )
+    light.target.position.set(pPos.x, pPos.y, pPos.z)
+    light.target.updateMatrixWorld()
+    light.updateMatrixWorld()
+
+    // take the shadow camera matrix after the target update
+    const shadowCam = light.shadow.camera
+    shadowCam.position.copy(light.position)
+    shadowCam.up.set(0, 1, 0)
+    shadowCam.lookAt(light.target.position)
+    shadowCam.updateMatrixWorld()
+
+    // transform the player point into the shadow camera space
+    lightSpacePos
+      .set(pPos.x, pPos.y, pPos.z)
+      .applyMatrix4(shadowCam.matrixWorldInverse)
+
+    // round ONLY X and Y (the screen-space axes of the shadow texture), leaving Z untouched!
+    lightSpacePos.x = Math.floor(lightSpacePos.x / texelSize) * texelSize
+    lightSpacePos.y = Math.floor(lightSpacePos.y / texelSize) * texelSize
+
+    // transforming back to world coordinates
+    lightSpacePos.applyMatrix4(shadowCam.matrixWorld)
+
+    // apply an aligned position
+    light.position.set(
+      lightSpacePos.x + sunDir.x * sunDistance,
+      lightSpacePos.y + sunDir.y * sunDistance,
+      lightSpacePos.z + sunDir.z * sunDistance
+    )
+    light.target.position.copy(lightSpacePos)
+    light.target.updateMatrixWorld()
+
     const isUnderwater = camera.position.y < 0
     const targetColor = isUnderwater
       ? belowWaterLevelColor
@@ -138,14 +175,14 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
       <directionalLight
         ref={lightRef}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[4096, 4096]}
         // shadow area (focus around the player)
-        shadow-camera-left={-25}
-        shadow-camera-right={25}
-        shadow-camera-top={25}
-        shadow-camera-bottom={-25}
+        shadow-camera-left={-55}
+        shadow-camera-right={55}
+        shadow-camera-top={55}
+        shadow-camera-bottom={-55}
         shadow-camera-near={0.1}
-        shadow-camera-far={150}
+        shadow-camera-far={250}
         shadow-bias={-0.001} // removes artifacts on the sand
       />
       {/* cold backlighting of shadows from the sky */}
