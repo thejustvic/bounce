@@ -8,6 +8,7 @@ import {IconSend} from '@tabler/icons-react'
 import {generateKeyBetween} from 'fractional-indexing'
 import {observer} from 'mobx-react-lite'
 import {useEffect, useRef, useState} from 'react'
+import {createPortal} from 'react-dom'
 import {useForm} from 'react-hook-form'
 import {useCheckboxHandlers} from './checkbox-handlers'
 
@@ -116,7 +117,12 @@ export const InputGoogleStyle = observer(() => {
     }
   }
 
-  return (
+  // protection for SSR to ensure `document` is available
+  if (typeof document === 'undefined') {
+    return null
+  }
+
+  return createPortal(
     <Form onSubmit={handleSubmit(onSubmit)} autoComplete="off">
       <TwContainer
         style={
@@ -138,6 +144,7 @@ export const InputGoogleStyle = observer(() => {
           </TwButton>
         </TwWrapper>
       </TwContainer>
-    </Form>
+    </Form>,
+    document.body
   )
 })

@@ -23,7 +23,7 @@ export const DrawerTabChecklist = observer(() => {
         groupName="right_drawer"
         checked={active}
       />
-      <ChecklistTabContent />
+      <ChecklistTabContent active={active} />
     </>
   )
 })
@@ -37,7 +37,7 @@ const TwChecklistProgress = tw.div`
   bg-primary/8
 `
 
-const ChecklistTabContent = observer(() => {
+const ChecklistTabContent = observer(({active}: {active: boolean}) => {
   const [, store] = useCardChecklistStore()
   const id = String(getSearchCard())
   return (
@@ -51,7 +51,7 @@ const ChecklistTabContent = observer(() => {
         ) : null}
       </div>
       <Checklist />
-      <InputGoogleStyle />
+      {active && <InputGoogleStyle />}
     </Tabs.TabContent>
   )
 })
