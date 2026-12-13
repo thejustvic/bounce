@@ -88,7 +88,7 @@ export const OceanSand = () => {
           normalMap={sandNormal}
           normalScale={new Vector2(1, 1)} // microrelief strength control
           displacementMap={sandDisp}
-          displacementScale={0} // height of sand mounds (e.g. 10cm)
+          displacementScale={0}
         />
       </mesh>
 

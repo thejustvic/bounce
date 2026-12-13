@@ -35,7 +35,6 @@ export const Forest = () => {
 
   return (
     <RigidBody type="fixed" colliders={false}>
-      {/* the top face of the cuboid is exactly at Y = 0; it extends 1 meter downward */}
       <CuboidCollider args={[500, 0.45, 500]} position={[0, -0.55, 0]} />
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
@@ -52,7 +51,7 @@ export const Forest = () => {
           normalMap={sandNormal}
           normalScale={new Vector2(1, 1)} // microrelief strength control
           displacementMap={groundDisp}
-          displacementScale={0} // height of ground mounds (e.g. 20cm)
+          displacementScale={0}
           aoMap={groundAO}
           aoMapIntensity={2.5} // enhances dark areas
           color="#e8f8fc"

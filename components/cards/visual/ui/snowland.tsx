@@ -34,8 +34,7 @@ export const Snowland = () => {
 
   return (
     <RigidBody type="fixed" colliders={false}>
-      {/* the top face of the cuboid is exactly at Y = 0; it extends 1 meter downward */}
-      <CuboidCollider args={[500, 0.5, 500]} position={[0, -0.5, 0]} />
+      <CuboidCollider args={[500, 0.45, 500]} position={[0, -0.55, 0]} />
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         {/* [radius, circle segments, ring segments for relief] */}
@@ -51,7 +50,7 @@ export const Snowland = () => {
           normalMap={sandNormal}
           normalScale={new Vector2(1, 1)} // microrelief strength control
           displacementMap={snowDisp}
-          displacementScale={0.1} // height of snow mounds (e.g. 10cm)
+          displacementScale={0}
           aoMap={snowAO}
           aoMapIntensity={1.5} // enhances dark areas
           color="#e8f8fc"
