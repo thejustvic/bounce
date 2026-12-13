@@ -63,7 +63,7 @@ interface BasicSceneProps extends PropsWithChildren {
 }
 export const BasicScene = observer(
   ({children, moveData, lookData, rigidBodyRef}: BasicSceneProps) => {
-    const [{is3DSceneLocked}] = useGlobalStore()
+    const [globalState] = useGlobalStore()
     const visualTab = getSearchParam('visual-tab')
     const isReady = useBoolean(false)
 
@@ -79,7 +79,7 @@ export const BasicScene = observer(
               <Lighting playerRef={rigidBodyRef} />
               <Physics
                 gravity={[0, -9.81, 0]}
-                paused={!isMobile && is3DSceneLocked}
+                paused={!isMobile && globalState.is3DSceneLocked}
               >
                 {children}
               </Physics>

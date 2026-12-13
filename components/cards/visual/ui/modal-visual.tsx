@@ -47,9 +47,9 @@ export const ModalVisualTab = observer(() => {
 })
 
 const Header = observer(() => {
-  const [{selectedVisualMode}] = useGlobalStore()
+  const [globalState] = useGlobalStore()
 
-  return <div className="capitalize">{selectedVisualMode}</div>
+  return <div className="capitalize">{globalState.selectedVisualMode}</div>
 })
 
 const VisualTab = observer(() => {

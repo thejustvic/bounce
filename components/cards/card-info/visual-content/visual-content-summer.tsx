@@ -12,7 +12,7 @@ import {useSetVisual} from './visual-content-autumn'
 import {ChoosePlayerSize, ChoosePlayerView} from './visual-content-spring'
 
 export const VisualContentSummer = observer(() => {
-  const [{selectedVisualMode}] = useGlobalStore()
+  const [globalState] = useGlobalStore()
   const [state] = useCardInfoStore()
   const {updateCardVisual} = useCardHandlers()
   const id = String(getSearchCard())
@@ -22,7 +22,7 @@ export const VisualContentSummer = observer(() => {
     return null
   }
 
-  const checked = selectedVisualMode === 'summer'
+  const checked = globalState.selectedVisualMode === 'summer'
 
   return (
     <>

@@ -92,7 +92,7 @@ const SceneQualityResetter = observer(
     cappedAt2048Ref: React.RefObject<boolean>
     onReset: () => void
   }) => {
-    const [{selectedVisualMode}, globalStore] = useGlobalStore()
+    const [globalState, globalStore] = useGlobalStore()
     const onResetRef = useRef(onReset)
     onResetRef.current = onReset
 
@@ -100,7 +100,7 @@ const SceneQualityResetter = observer(
       cappedAt2048Ref.current = false
       globalStore.setShadowMapSize(4096)
       onResetRef.current()
-    }, [selectedVisualMode, cappedAt2048Ref, globalStore])
+    }, [globalState.selectedVisualMode, cappedAt2048Ref, globalStore])
 
     return null
   }

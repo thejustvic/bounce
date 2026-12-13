@@ -17,7 +17,7 @@ import {ChooseColorData} from './visual-content'
 import {useSetVisual} from './visual-content-autumn'
 
 export const VisualContentSpring = observer(() => {
-  const [{selectedVisualMode}] = useGlobalStore()
+  const [globalState] = useGlobalStore()
   const [state] = useCardInfoStore()
   const {updateCardVisual} = useCardHandlers()
   const id = String(getSearchCard())
@@ -27,7 +27,7 @@ export const VisualContentSpring = observer(() => {
     return null
   }
 
-  const checked = selectedVisualMode === 'spring'
+  const checked = globalState.selectedVisualMode === 'spring'
 
   return (
     <>

@@ -14,7 +14,7 @@ import {Tulip} from './visual/ui/tulip'
 type Vector2 = {x: number; y: number}
 
 export const CardVisual = observer(() => {
-  const [{selectedVisualMode, playerSize}] = useGlobalStore()
+  const [globalState] = useGlobalStore()
 
   const moveData = useRef<Vector2>({x: 0, y: 0})
   const lookData = useRef<Vector2>({x: 0, y: 0})
@@ -28,7 +28,7 @@ export const CardVisual = observer(() => {
     >
       <PhysicsContent rigidBodyRef={rigidBodyRef} />
       <BaseCharacter
-        key={`${selectedVisualMode}-${playerSize}`}
+        key={`${globalState.selectedVisualMode}-${globalState.playerSize}`}
         moveData={moveData}
         lookData={lookData}
         rigidBodyRef={rigidBodyRef}
@@ -41,24 +41,24 @@ interface PhysicsContentProps {
   rigidBodyRef: RefObject<RapierRigidBody | null>
 }
 const PhysicsContent = observer(({rigidBodyRef}: PhysicsContentProps) => {
-  const [{selectedVisualMode}] = useGlobalStore()
+  const [globalState] = useGlobalStore()
 
   return (
     <>
-      {selectedVisualMode === 'spring' && (
+      {globalState.selectedVisualMode === 'spring' && (
         <>
           <Tulip />
         </>
       )}
-      {selectedVisualMode === 'winter' && (
+      {globalState.selectedVisualMode === 'winter' && (
         <>
           <ConeWithSpheres />
           <Snowfall playerRef={rigidBodyRef} />
           <Snowland />
         </>
       )}
-      {selectedVisualMode === 'summer' && <Ocean />}
-      {selectedVisualMode === 'autumn' && <Forest />}
+      {globalState.selectedVisualMode === 'summer' && <Ocean />}
+      {globalState.selectedVisualMode === 'autumn' && <Forest />}
     </>
   )
 })

@@ -47,7 +47,7 @@ export const useSetVisual = () => {
 }
 
 export const VisualContentAutumn = observer(() => {
-  const [{selectedVisualMode}] = useGlobalStore()
+  const [globalState] = useGlobalStore()
   const [state] = useCardInfoStore()
   const {updateCardVisual} = useCardHandlers()
   const id = String(getSearchCard())
@@ -57,7 +57,7 @@ export const VisualContentAutumn = observer(() => {
     return null
   }
 
-  const checked = selectedVisualMode === 'autumn'
+  const checked = globalState.selectedVisualMode === 'autumn'
 
   return (
     <>

@@ -86,7 +86,7 @@ interface Props {
   playerRef: RefObject<RapierRigidBody | null>
 }
 const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
-  const [{selectedVisualMode, shadowMapSize}] = useGlobalStore()
+  const [globalState] = useGlobalStore()
   const lightSpacePos = useMemo(() => new Vector3(), [])
   const sunDir = useMemo(
     () => new Vector3(...sunPosition).normalize(),
@@ -101,8 +101,8 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
   const belowWaterLevelColor = useMemo(() => new Color('#004466'), [])
 
   const ambientIntensity = useMemo(
-    () => getAmbientIntensity(selectedVisualMode),
-    [selectedVisualMode]
+    () => getAmbientIntensity(globalState.selectedVisualMode),
+    [globalState.selectedVisualMode]
   )
 
   useEffect(() => {
@@ -110,14 +110,17 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
     if (!light) {
       return
     }
-    if (shadowMapSize > 0) {
-      light.shadow.mapSize.set(shadowMapSize, shadowMapSize)
+    if (globalState.shadowMapSize > 0) {
+      light.shadow.mapSize.set(
+        globalState.shadowMapSize,
+        globalState.shadowMapSize
+      )
     }
     if (light.shadow.map) {
       light.shadow.map.dispose()
       light.shadow.map = null
     }
-  }, [shadowMapSize])
+  }, [globalState.shadowMapSize])
 
   useFrame(() => {
     if (!lightRef.current || !playerRef.current) {
@@ -127,9 +130,9 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
     const light = lightRef.current
     const pPos = playerRef.current.translation()
 
-    if (shadowMapSize > 0) {
+    if (globalState.shadowMapSize > 0) {
       // size of a single shadow pixel in meters (for left=-55, right=55 -> width 110 m)
-      const texelSize = 110 / shadowMapSize
+      const texelSize = 110 / globalState.shadowMapSize
 
       // round the player's coordinates to increments of `texelSize`, but calculate the offset on a plane perpendicular to the light ray
       light.position.set(
@@ -199,8 +202,11 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
     <>
       <directionalLight
         ref={lightRef}
-        castShadow={shadowMapSize > 0}
-        shadow-mapSize={[shadowMapSize || 1024, shadowMapSize || 1024]}
+        castShadow={globalState.shadowMapSize > 0}
+        shadow-mapSize={[
+          globalState.shadowMapSize || 1024,
+          globalState.shadowMapSize || 1024
+        ]}
         // shadow area (focus around the player)
         shadow-camera-left={-55}
         shadow-camera-right={55}
