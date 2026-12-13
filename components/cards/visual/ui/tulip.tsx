@@ -255,8 +255,8 @@ export const Tulip = observer(() => {
   })
   return (
     <group scale={scale} position={[0, 0, 120]}>
-      <RigidBody type="fixed" colliders={false} position={[0, -0.5, 0]}>
-        <CuboidCollider args={[500, 0.5, 500]} />
+      <RigidBody type="fixed" colliders={false}>
+        <CuboidCollider args={[500, 0.5, 500]} position={[0, -0.5, 0]} />
       </RigidBody>
       <group ref={fieldRef}>
         <LawnInstances positions={lawnPositions} />
