@@ -7,6 +7,7 @@ import {Input} from '@/components/daisyui/input'
 import {IconSend} from '@tabler/icons-react'
 import {generateKeyBetween} from 'fractional-indexing'
 import {observer} from 'mobx-react-lite'
+import {useRef} from 'react'
 import {useForm} from 'react-hook-form'
 import {useCheckboxHandlers} from './checkbox-handlers'
 
@@ -48,33 +49,46 @@ const TwButton = tw(Button)`
   top-1
 `
 
-/*
-  hide keyboard height calculations until i figure out
-  how to prevent mobile view from shifting up when
-  the keyboard appears
-*/
-
 export const InputGoogleStyle = observer(() => {
   const [, store] = useCardChecklistStore()
   const {insertCheckbox} = useCheckboxHandlers()
-  const {register, handleSubmit, setValue} = useForm<FormInputs>()
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: {isSubmitting}
+  } = useForm<FormInputs>()
   const cardId = getSearchCard()
+  const lastGeneratedPosRef = useRef<string | null>(null)
 
   const onSubmit = async (data: FormInputs) => {
     const text = data.q_99.trim()
-    if (!cardId || text.length === 0) {
+    if (!cardId || text.length === 0 || isSubmitting) {
       return
     }
     try {
-      const checklists = store.getCheckboxesNotCompleted(cardId)
-      const lastPosition = checklists?.[checklists.length - 1]?.position ?? null
-      const newPosition = generateKeyBetween(lastPosition, null)
-      await insertCheckbox({title: text, cardId, newPosition})
+      // 1. take ALL the card's checkboxes (including the completed ones)
+      const allCheckboxes = store.getAllCheckboxes(cardId)
+      const storeLastPos =
+        allCheckboxes?.[allCheckboxes.length - 1]?.position ?? null
+
+      // 2. compare with the last locally generated key (protection against rapid Enter key presses)
+      const basePos =
+        lastGeneratedPosRef.current &&
+        (!storeLastPos || lastGeneratedPosRef.current > storeLastPos)
+          ? lastGeneratedPosRef.current
+          : storeLastPos
+
+      const newPosition = generateKeyBetween(basePos, null)
+      lastGeneratedPosRef.current = newPosition
+
       setValue('q_99', '')
+      await insertCheckbox({title: text, cardId, newPosition})
     } catch (e) {
       setValue('q_99', (e as Error).message)
     }
   }
+
   return (
     <Form onSubmit={handleSubmit(onSubmit)} autoComplete="off">
       <TwContainer>
@@ -86,7 +100,7 @@ export const InputGoogleStyle = observer(() => {
             type="search"
             id="q_99"
           />
-          <TwButton soft size="sm" type="submit">
+          <TwButton soft size="sm" type="submit" disabled={isSubmitting}>
             <IconSend />
           </TwButton>
         </TwWrapper>

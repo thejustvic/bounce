@@ -61,7 +61,7 @@ export const useChatHandlers = (): Handlers => {
     if (!user) {
       throw Error('You must provide a user object!')
     }
-    const reactionsAsJson = reactions as unknown as Json
+    const reactionsAsJson = reactions as unknown as NonNullable<Json>
     await supabase
       .from('messages')
       .update({

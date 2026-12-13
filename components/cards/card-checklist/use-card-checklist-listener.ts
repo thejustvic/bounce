@@ -1,4 +1,4 @@
-import {Card} from '@/components/cards/types'
+import {TeamStore} from '@/components/team/team-store'
 import {useSupabaseFetch} from '@/hooks/use-supabase-fetch'
 import {ObjUtil} from '@/utils/obj-util'
 import {SupabaseContext} from '@/utils/supabase-utils/supabase-provider'
@@ -7,33 +7,35 @@ import {CardChecklistStore} from './card-checklist-store'
 import {Checkbox} from './types'
 
 const getChecklists = (
-  cardIds: Card['id'][],
-  supabase: SupabaseContext['supabase']
+  supabase: SupabaseContext['supabase'],
+  currentTeamId: string
 ) => {
   return supabase
     .from('checklist')
     .select()
-    .in('card_id', cardIds)
+    .eq('team_id', currentTeamId)
     .throwOnError()
 }
 
 const useSupabaseChecklistListener = (
   supabase: SupabaseContext['supabase'],
-  cardIds: Card['id'][] | null,
+  currentTeamId: string | null,
   store: CardChecklistStore
 ): void => {
   useEffect(() => {
-    if (!cardIds || cardIds.length === 0) {
+    if (!currentTeamId) {
       return
     }
+
     const channel = supabase
-      .channel('card-checklist')
+      .channel(`card-checklist:${currentTeamId}:${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
-          table: 'checklist'
+          table: 'checklist',
+          filter: `team_id=eq.${currentTeamId}`
         },
         payload =>
           store.handleInsert(
@@ -43,7 +45,12 @@ const useSupabaseChecklistListener = (
       )
       .on(
         'postgres_changes',
-        {event: 'DELETE', schema: 'public', table: 'checklist'},
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'checklist',
+          filter: `team_id=eq.${currentTeamId}`
+        },
         payload => store.handleDelete(payload.old as Checkbox)
       )
       .on(
@@ -51,7 +58,8 @@ const useSupabaseChecklistListener = (
         {
           event: 'UPDATE',
           schema: 'public',
-          table: 'checklist'
+          table: 'checklist',
+          filter: `team_id=eq.${currentTeamId}`
         },
         payload =>
           store.handleUpdate(
@@ -66,31 +74,32 @@ const useSupabaseChecklistListener = (
       supabase.removeChannel(channel)
       store.clear()
     }
-  }, [cardIds])
+  }, [supabase, currentTeamId, store])
 }
 
 export const useCardChecklistListener = ({
-  cardIds,
+  user,
   supabase,
   store,
-  user
+  teamState
 }: {
-  cardIds: Card['id'][] | null
+  user: SupabaseContext['user']
   supabase: SupabaseContext['supabase']
   store: CardChecklistStore
-  user: SupabaseContext['user']
+  teamState: TeamStore['state']
 }): void => {
-  const fetchChecklists = useCallback(() => {
-    if (!user) {
-      return null
-    }
-    if (!cardIds || cardIds.length === 0) {
-      return null
-    }
-    return getChecklists(cardIds, supabase)
-  }, [cardIds])
+  const currentTeamId = teamState.currentTeamId
 
-  const {data, loading, error} = useSupabaseFetch(fetchChecklists, [cardIds])
+  const fetchChecklists = useCallback(() => {
+    if (!user || !currentTeamId) {
+      return null
+    }
+    return getChecklists(supabase, currentTeamId)
+  }, [user, supabase, currentTeamId])
+
+  const {data, loading, error} = useSupabaseFetch(fetchChecklists, [
+    currentTeamId
+  ])
 
   useEffect(() => {
     const checkboxes = ObjUtil.groupBy(data ?? [], 'card_id')
@@ -100,7 +109,7 @@ export const useCardChecklistListener = ({
       Object.entries(checkboxes)
     )
     store.setChecklists({loading, data: checkboxesMap, error})
-  }, [data, loading, error])
+  }, [store, data, loading, error])
 
-  useSupabaseChecklistListener(supabase, cardIds, store)
+  useSupabaseChecklistListener(supabase, currentTeamId, store)
 }

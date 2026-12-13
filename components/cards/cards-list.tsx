@@ -5,7 +5,6 @@ import tw from '@/components/common/tw-styled-components'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {observer} from 'mobx-react-lite'
 import dynamic from 'next/dynamic'
-import {useMemo} from 'react'
 import {useTeamStore} from '../team/team-store'
 import {useCardChecklistListener} from './card-checklist/use-card-checklist-listener'
 import {useCardsStore} from './cards-store'
@@ -27,31 +26,22 @@ const TwContainer = tw.div`
 
 export const CardsList = observer(() => {
   const {supabase, user} = useSupabase()
-  const [state, store] = useCardsStore()
+  const [, cardsStore] = useCardsStore()
   const [, cardChecklistStore] = useCardChecklistStore()
   const [teamState] = useTeamStore()
 
   useCardsListener({
     supabase,
     user,
-    store,
+    store: cardsStore,
     teamState
   })
 
-  const cardIds = useMemo(() => {
-    const cards = state.cards.data
-    if (!cards || cards.length === 0) {
-      return null
-    }
-
-    return cards.map(card => card.id)
-  }, [state.cards.data])
-
   useCardChecklistListener({
-    cardIds,
     supabase,
+    user,
     store: cardChecklistStore,
-    user
+    teamState
   })
 
   return (

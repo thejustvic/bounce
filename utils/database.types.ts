@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: '12.2.3 (519615d)'
+    PostgrestVersion: '12.2.3'
   }
   public: {
     Tables: {
@@ -38,6 +38,7 @@ export type Database = {
           tulip_plate_text_color_completed: string
           tulip_plate_text_color_not_completed: string
         }
+        ComputedFields: never
         Insert: {
           author_email: string
           author_id: string
@@ -109,8 +110,10 @@ export type Database = {
           id: string
           is_completed: boolean
           position: string
+          team_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           card_id: string
@@ -118,6 +121,7 @@ export type Database = {
           id?: string
           is_completed?: boolean
           position: string
+          team_id: string
           title: string
         }
         Update: {
@@ -127,6 +131,7 @@ export type Database = {
           id?: string
           is_completed?: boolean
           position?: string
+          team_id?: string
           title?: string
         }
         Relationships: [
@@ -143,6 +148,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'cards'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'checklist_team_id_fkey'
+            columns: ['team_id']
+            isOneToOne: false
+            referencedRelation: 'teams'
+            referencedColumns: ['id']
           }
         ]
       }
@@ -154,9 +166,10 @@ export type Database = {
           card_id: string
           created_at: string
           id: string
-          reactions: Json
+          reactions: NonNullable<Json>
           text: string
         }
+        ComputedFields: never
         Insert: {
           author_email: string
           author_id: string
@@ -164,7 +177,7 @@ export type Database = {
           card_id: string
           created_at?: string
           id?: string
-          reactions: Json
+          reactions: NonNullable<Json>
           text: string
         }
         Update: {
@@ -174,7 +187,7 @@ export type Database = {
           card_id?: string
           created_at?: string
           id?: string
-          reactions?: Json
+          reactions?: NonNullable<Json>
           text?: string
         }
         Relationships: [
@@ -205,6 +218,7 @@ export type Database = {
           updated_at: string | null
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           current_team_id?: string | null
@@ -245,6 +259,7 @@ export type Database = {
           status: string
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -280,6 +295,7 @@ export type Database = {
           name: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
