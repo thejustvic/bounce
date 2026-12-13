@@ -13,7 +13,9 @@ import {Tulip} from './visual/ui/tulip'
 
 type Vector2 = {x: number; y: number}
 
-export const CardVisual = () => {
+export const CardVisual = observer(() => {
+  const [{selectedVisualMode, playerSize}] = useGlobalStore()
+
   const moveData = useRef<Vector2>({x: 0, y: 0})
   const lookData = useRef<Vector2>({x: 0, y: 0})
   const rigidBodyRef = useRef<RapierRigidBody>(null)
@@ -26,13 +28,14 @@ export const CardVisual = () => {
     >
       <PhysicsContent rigidBodyRef={rigidBodyRef} />
       <BaseCharacter
+        key={`${selectedVisualMode}-${playerSize}`}
         moveData={moveData}
         lookData={lookData}
         rigidBodyRef={rigidBodyRef}
       />
     </BasicScene>
   )
-}
+})
 
 interface PhysicsContentProps {
   rigidBodyRef: RefObject<RapierRigidBody | null>

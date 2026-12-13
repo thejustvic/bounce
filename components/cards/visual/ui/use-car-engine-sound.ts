@@ -127,6 +127,9 @@ export const useCarEngineSound = (
       skidLfoRef.current = skidLfo
     }
 
+    // run immediately upon activation (the click on #enter-btn has already occurred!)
+    initAudio()
+
     window.addEventListener('keydown', initAudio, {once: true})
     window.addEventListener('pointerdown', initAudio, {once: true})
 

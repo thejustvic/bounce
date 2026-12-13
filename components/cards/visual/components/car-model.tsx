@@ -75,6 +75,10 @@ export const CarModel = ({characteristics}: CarModelProps) => {
   }, [])
 
   useFrame((_state, delta) => {
+    if (characteristics.is3DSceneLocked) {
+      return
+    }
+
     const telemetry = characteristics.carTelemetryRef?.current
     const rigidBody = characteristics.rigidBodyRef?.current
     if (!telemetry || !rigidBody) {

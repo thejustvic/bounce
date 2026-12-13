@@ -55,6 +55,21 @@ export const usePlayerControls = ({
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
+    if (is3DSceneLocked) {
+      setMovement({
+        forward: false,
+        backward: false,
+        left: false,
+        right: false,
+        jump: false,
+        shift: false,
+        sitDown: false,
+        leftClick: false
+      })
+    }
+  }, [is3DSceneLocked])
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
       if (is3DSceneLocked) {
         return

@@ -311,7 +311,7 @@ export const useCharacterLogic = (
 
     // movement physics (if the scene is not locked)
     if (is3DSceneLocked) {
-      body.setLinvel({x: 0, y: 0, z: 0}, true)
+      /* don't change anything in the body */
     } else if (isVehicle) {
       const {forward, backward, left, right, jump, sitDown} = controls
 

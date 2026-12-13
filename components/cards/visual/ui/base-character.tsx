@@ -2,7 +2,7 @@ import {useGlobalStore} from '@/components/global-provider/global-store'
 import type {RapierRigidBody} from '@react-three/rapier'
 import {CapsuleCollider, RigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
-import {RefObject, useLayoutEffect, useRef, useState} from 'react'
+import {RefObject, useMemo, useRef} from 'react'
 import type {Group} from 'three'
 import {CardVisualType, PlayerSizeType} from '../../types'
 import {BunnyModel} from '../components/bunny-model'
@@ -39,6 +39,23 @@ export const BaseCharacter = observer(
   ({moveData, lookData, rigidBodyRef}: BaseCharacterProps) => {
     const [globalState, globalStore] = useGlobalStore()
 
+    const is3DSceneLocked = globalState.is3DSceneLocked
+    const playerSize = globalState.playerSize
+    const isThirdPersonView = globalState.playerView === 'third'
+
+    const visualRef = useRef<Group>(null)
+    const initialRotation = useMemo<[number, number, number]>(
+      () => [
+        0,
+        (playerSize === 'car' || playerSize === 'sleigh') && !isThirdPersonView
+          ? Math.PI
+          : 0,
+        0
+      ],
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      []
+    )
+
     useCustomPointerLock({
       selector: '#enter-btn',
       lookData,
@@ -46,29 +63,24 @@ export const BaseCharacter = observer(
       onUnlock: () => globalStore.setIs3DSceneLocked(true)
     })
 
-    const is3DSceneLocked = globalState.is3DSceneLocked
-    const playerSize = globalState.playerSize
-    const isThirdPersonView = globalState.playerView === 'third'
-
-    const visualRef = useRef<Group>(null) // interpolated visual container
-
     const {shift, sitDown} = usePlayerControls({is3DSceneLocked})
-    const [speed, setSpeed] = useState(runSpeed)
+
+    const isVehicle = playerSize === 'car' || playerSize === 'sleigh'
+    const speed = sitDown
+      ? isVehicle
+        ? 12
+        : sittingSpeed
+      : shift
+        ? isVehicle
+          ? 6
+          : walkSpeed
+        : isVehicle
+          ? 12
+          : runSpeed
 
     const smoothnessFactor = isThirdPersonView
       ? thirdPersonViewSmoothnessFactor
       : firstPersonViewSmoothnessFactor
-
-    useLayoutEffect(() => {
-      const isVehicle = playerSize === 'car' || playerSize === 'sleigh'
-      if (sitDown) {
-        setSpeed(isVehicle ? 12 : sittingSpeed)
-      } else if (shift) {
-        setSpeed(isVehicle ? 6 : walkSpeed)
-      } else {
-        setSpeed(isVehicle ? 12 : runSpeed)
-      }
-    }, [isThirdPersonView, sitDown, shift, playerSize])
 
     const characteristics = useCharacterLogic({
       rigidBodyRef,
@@ -98,14 +110,7 @@ export const BaseCharacter = observer(
           globalState.selectedVisualMode,
           playerSize
         )}
-        rotation={[
-          0,
-          (playerSize === 'car' || playerSize === 'sleigh') &&
-          !isThirdPersonView
-            ? Math.PI
-            : 0,
-          0
-        ]}
+        rotation={initialRotation}
         gravityScale={playerSize === 'sleigh' ? 0 : 1}
         colliders={false}
         lockRotations
@@ -113,12 +118,10 @@ export const BaseCharacter = observer(
       >
         <group ref={visualRef}>
           {/* visual */}
-          <mesh position={[0, 0, 0]} castShadow receiveShadow>
-            {getModel({
-              playerSize,
-              characteristics
-            })}
-          </mesh>
+          {getModel({
+            playerSize,
+            characteristics
+          })}
           {/* physics collider */}
           <CapsuleCollider
             args={argsCapsuleCollider}

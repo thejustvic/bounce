@@ -61,34 +61,37 @@ interface BasicSceneProps extends PropsWithChildren {
   lookData: RefObject<Vector2>
   rigidBodyRef: RefObject<RapierRigidBody | null>
 }
-export const BasicScene = ({
-  children,
-  moveData,
-  lookData,
-  rigidBodyRef
-}: BasicSceneProps) => {
-  const visualTab = getSearchParam('visual-tab')
-  const isReady = useBoolean(false)
+export const BasicScene = observer(
+  ({children, moveData, lookData, rigidBodyRef}: BasicSceneProps) => {
+    const [{is3DSceneLocked}] = useGlobalStore()
+    const visualTab = getSearchParam('visual-tab')
+    const isReady = useBoolean(false)
 
-  return (
-    <TwWrapper $isVisualTab={Boolean(visualTab)}>
-      <div className={isReady.value ? '' : 'opacity-0 pointer-events-none'}>
-        <ButtonsAboveCanvas />
-        <JoysticksAboveCanvas moveData={moveData} lookData={lookData} />
-      </div>
-      <div className="absolute inset-0">
-        <Canvas>
-          <Suspense fallback={<CanvasLoader />}>
-            <Lighting playerRef={rigidBodyRef} />
-            <Physics gravity={[0, -9.81, 0]}>{children}</Physics>
-            <RenderNotifier onFirstFrame={isReady} />
-          </Suspense>
-        </Canvas>
-      </div>
-      {!isMobile && isReady.value && <TwDot />}
-    </TwWrapper>
-  )
-}
+    return (
+      <TwWrapper $isVisualTab={Boolean(visualTab)}>
+        <div className={isReady.value ? '' : 'opacity-0 pointer-events-none'}>
+          <ButtonsAboveCanvas />
+          <JoysticksAboveCanvas moveData={moveData} lookData={lookData} />
+        </div>
+        <div className="absolute inset-0">
+          <Canvas>
+            <Suspense fallback={<CanvasLoader />}>
+              <Lighting playerRef={rigidBodyRef} />
+              <Physics
+                gravity={[0, -9.81, 0]}
+                paused={!isMobile && is3DSceneLocked}
+              >
+                {children}
+              </Physics>
+              <RenderNotifier onFirstFrame={isReady} />
+            </Suspense>
+          </Canvas>
+        </div>
+        {!isMobile && isReady.value && <TwDot />}
+      </TwWrapper>
+    )
+  }
+)
 
 const RenderNotifier = ({onFirstFrame}: {onFirstFrame: BooleanHookState}) => {
   useFrame(state => {
