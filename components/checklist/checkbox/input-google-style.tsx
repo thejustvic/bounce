@@ -7,8 +7,7 @@ import {Input} from '@/components/daisyui/input'
 import {IconSend} from '@tabler/icons-react'
 import {generateKeyBetween} from 'fractional-indexing'
 import {observer} from 'mobx-react-lite'
-import {useEffect, useRef, useState} from 'react'
-import {createPortal} from 'react-dom'
+import {useRef} from 'react'
 import {useForm} from 'react-hook-form'
 import {useCheckboxHandlers} from './checkbox-handlers'
 
@@ -61,33 +60,6 @@ export const InputGoogleStyle = observer(() => {
   } = useForm<FormInputs>()
   const cardId = getSearchCard()
   const lastGeneratedPosRef = useRef<string | null>(null)
-  const [bottomOffset, setBottomOffset] = useState(0)
-
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return
-    }
-
-    const vv = window.visualViewport
-    if (!vv) {
-      return
-    }
-
-    const updateOffset = () => {
-      // calculating the overlay height from the bottom (keyboard + viewport shift on iOS)
-      const offset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
-      setBottomOffset(offset)
-    }
-
-    updateOffset()
-    vv.addEventListener('resize', updateOffset)
-    vv.addEventListener('scroll', updateOffset)
-
-    return () => {
-      vv.removeEventListener('resize', updateOffset)
-      vv.removeEventListener('scroll', updateOffset)
-    }
-  }, [])
 
   const onSubmit = async (data: FormInputs) => {
     const text = data.q_99.trim()
@@ -117,20 +89,9 @@ export const InputGoogleStyle = observer(() => {
     }
   }
 
-  // protection for SSR to ensure `document` is available
-  if (typeof document === 'undefined') {
-    return null
-  }
-
-  return createPortal(
+  return (
     <Form onSubmit={handleSubmit(onSubmit)} autoComplete="off">
-      <TwContainer
-        style={
-          bottomOffset > 0
-            ? {transform: `translateY(-${bottomOffset}px)`}
-            : undefined
-        }
-      >
+      <TwContainer>
         <TwWrapper>
           <TwInput
             {...register('q_99', {required: true})}
@@ -144,7 +105,6 @@ export const InputGoogleStyle = observer(() => {
           </TwButton>
         </TwWrapper>
       </TwContainer>
-    </Form>,
-    document.body
+    </Form>
   )
 })
