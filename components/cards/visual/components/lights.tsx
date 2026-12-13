@@ -3,7 +3,7 @@ import {Sphere} from '@react-three/drei'
 import {useFrame, useThree} from '@react-three/fiber'
 import {RapierRigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
-import {RefObject, useMemo, useRef} from 'react'
+import {RefObject, useEffect, useMemo, useRef} from 'react'
 import {BackSide, Color, DirectionalLight, MathUtils, Vector3} from 'three'
 import {CardVisualType} from '../../types'
 
@@ -86,7 +86,7 @@ interface Props {
   playerRef: RefObject<RapierRigidBody | null>
 }
 const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
-  const [{selectedVisualMode}] = useGlobalStore()
+  const [{selectedVisualMode, shadowMapSize}] = useGlobalStore()
   const lightSpacePos = useMemo(() => new Vector3(), [])
   const sunDir = useMemo(
     () => new Vector3(...sunPosition).normalize(),
@@ -105,6 +105,20 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
     [selectedVisualMode]
   )
 
+  useEffect(() => {
+    const light = lightRef.current
+    if (!light) {
+      return
+    }
+    if (shadowMapSize > 0) {
+      light.shadow.mapSize.set(shadowMapSize, shadowMapSize)
+    }
+    if (light.shadow.map) {
+      light.shadow.map.dispose()
+      light.shadow.map = null
+    }
+  }, [shadowMapSize])
+
   useFrame(() => {
     if (!lightRef.current || !playerRef.current) {
       return
@@ -113,58 +127,69 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
     const light = lightRef.current
     const pPos = playerRef.current.translation()
 
-    // size of a single shadow pixel in meters (for left=-55, right=55 -> width 110 m)
-    const texelSize = 110 / 4096
+    if (shadowMapSize > 0) {
+      // size of a single shadow pixel in meters (for left=-55, right=55 -> width 110 m)
+      const texelSize = 110 / shadowMapSize
 
-    // round the player's coordinates to increments of `texelSize`, but calculate the offset on a plane perpendicular to the light ray
-    light.position.set(
-      pPos.x + sunDir.x * sunDistance,
-      pPos.y + sunDir.y * sunDistance,
-      pPos.z + sunDir.z * sunDistance
-    )
-    light.target.position.set(pPos.x, pPos.y, pPos.z)
-    light.target.updateMatrixWorld()
-    light.updateMatrixWorld()
+      // round the player's coordinates to increments of `texelSize`, but calculate the offset on a plane perpendicular to the light ray
+      light.position.set(
+        pPos.x + sunDir.x * sunDistance,
+        pPos.y + sunDir.y * sunDistance,
+        pPos.z + sunDir.z * sunDistance
+      )
+      light.target.position.set(pPos.x, pPos.y, pPos.z)
+      light.target.updateMatrixWorld()
+      light.updateMatrixWorld()
 
-    // take the shadow camera matrix after the target update
-    const shadowCam = light.shadow.camera
-    shadowCam.position.copy(light.position)
-    shadowCam.up.set(0, 1, 0)
-    shadowCam.lookAt(light.target.position)
-    shadowCam.updateMatrixWorld()
+      // take the shadow camera matrix after the target update
+      const shadowCam = light.shadow.camera
+      shadowCam.position.copy(light.position)
+      shadowCam.up.set(0, 1, 0)
+      shadowCam.lookAt(light.target.position)
+      shadowCam.updateMatrixWorld()
 
-    // transform the player point into the shadow camera space
-    lightSpacePos
-      .set(pPos.x, pPos.y, pPos.z)
-      .applyMatrix4(shadowCam.matrixWorldInverse)
+      // transform the player point into the shadow camera space
+      lightSpacePos
+        .set(pPos.x, pPos.y, pPos.z)
+        .applyMatrix4(shadowCam.matrixWorldInverse)
 
-    // round ONLY X and Y (the screen-space axes of the shadow texture), leaving Z untouched!
-    lightSpacePos.x = Math.floor(lightSpacePos.x / texelSize) * texelSize
-    lightSpacePos.y = Math.floor(lightSpacePos.y / texelSize) * texelSize
+      // round ONLY X and Y (the screen-space axes of the shadow texture), leaving Z untouched!
+      lightSpacePos.x = Math.floor(lightSpacePos.x / texelSize) * texelSize
+      lightSpacePos.y = Math.floor(lightSpacePos.y / texelSize) * texelSize
 
-    // transforming back to world coordinates
-    lightSpacePos.applyMatrix4(shadowCam.matrixWorld)
+      // transforming back to world coordinates
+      lightSpacePos.applyMatrix4(shadowCam.matrixWorld)
 
-    // apply an aligned position
-    light.position.set(
-      lightSpacePos.x + sunDir.x * sunDistance,
-      lightSpacePos.y + sunDir.y * sunDistance,
-      lightSpacePos.z + sunDir.z * sunDistance
-    )
-    light.target.position.copy(lightSpacePos)
-    light.target.updateMatrixWorld()
+      // apply an aligned position
+      light.position.set(
+        lightSpacePos.x + sunDir.x * sunDistance,
+        lightSpacePos.y + sunDir.y * sunDistance,
+        lightSpacePos.z + sunDir.z * sunDistance
+      )
+      light.target.position.copy(lightSpacePos)
+      light.target.updateMatrixWorld()
+    } else {
+      light.position.set(
+        pPos.x + sunDir.x * sunDistance,
+        pPos.y + sunDir.y * sunDistance,
+        pPos.z + sunDir.z * sunDistance
+      )
+      light.target.position.set(pPos.x, pPos.y, pPos.z)
+      light.target.updateMatrixWorld()
+    }
 
     const isUnderwater = camera.position.y < 0
     const targetColor = isUnderwater
       ? belowWaterLevelColor
       : aboveWaterLevelColor
-    lightRef.current.color.lerp(targetColor, 0.05)
+
+    light.color.lerp(targetColor, 0.05)
 
     const targetIntensity = isUnderwater ? 0 : 3.5
 
     // smooth change: (current value, target value, speed)
-    lightRef.current.intensity = MathUtils.lerp(
-      lightRef.current.intensity,
+    light.intensity = MathUtils.lerp(
+      light.intensity,
       targetIntensity,
       0.05 // the lower the number, the slower the light fades
     )
@@ -174,8 +199,8 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
     <>
       <directionalLight
         ref={lightRef}
-        castShadow
-        shadow-mapSize={[4096, 4096]}
+        castShadow={shadowMapSize > 0}
+        shadow-mapSize={[shadowMapSize || 1024, shadowMapSize || 1024]}
         // shadow area (focus around the player)
         shadow-camera-left={-55}
         shadow-camera-right={55}

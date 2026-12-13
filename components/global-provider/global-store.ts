@@ -48,6 +48,7 @@ interface State {
   eggsLeftToCollect: number
   is3DSceneLocked: boolean
   isAllCompletedInScene: boolean
+  shadowMapSize: number
 }
 
 export class GlobalStore {
@@ -82,7 +83,8 @@ export class GlobalStore {
     eggsTotalCount: 0,
     eggsLeftToCollect: 0,
     is3DSceneLocked: isMobile ? false : true,
-    isAllCompletedInScene: false
+    isAllCompletedInScene: false,
+    shadowMapSize: 4096
   }
 
   constructor(serverTheme: Theme | undefined) {
@@ -112,7 +114,8 @@ export class GlobalStore {
       'playerView',
       'eggsTotalCount',
       'eggsLeftToCollect',
-      'isAllCompletedInScene'
+      'isAllCompletedInScene',
+      'shadowMapSize'
     ])
     runInAction(() => {
       this.state.isHydrated = true
@@ -253,6 +256,10 @@ export class GlobalStore {
   toggleAlwaysShowVisualTabFullscreen = (): void => {
     this.state.alwaysShowVisualTabFullscreen =
       !this.state.alwaysShowVisualTabFullscreen
+  }
+
+  setShadowMapSize = (size: number): void => {
+    this.state.shadowMapSize = size
   }
 }
 
