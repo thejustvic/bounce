@@ -73,7 +73,7 @@ export const OceanSand = () => {
   return (
     <RigidBody type="fixed" colliders={false}>
       {/* Visual Mesh */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <primitive object={geometry} attach="geometry" />
         <CustomShaderMaterial
           ref={materialRef}
