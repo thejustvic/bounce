@@ -2,28 +2,19 @@
 
 const nextConfig = {
   reactStrictMode: false,
-  async redirects() {
-    return [
-      {
-        source: '/',
-        destination: '/cards',
-        permanent: true
-      }
-    ]
-  },
   images: {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'avatars.githubusercontent.com'
+        hostname: 'https://githubusercontent.com'
       },
       {
         protocol: 'https',
-        hostname: 'lh3.googleusercontent.com'
+        hostname: 'https://googleusercontent.com'
       },
       {
         protocol: 'https',
-        hostname: 'creazilla-store.fra1.digitaloceanspaces.com'
+        hostname: 'https://digitaloceanspaces.com'
       }
     ]
   },

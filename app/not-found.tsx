@@ -52,7 +52,7 @@ export default function NotFoundPage() {
         transition={{delay: 0.6}}
       >
         <Button soft color="info">
-          <Link href="/cards">Go Home</Link>
+          <Link href="/">Go Home</Link>
         </Button>
       </TwMotionDiv>
     </TwNotFound>

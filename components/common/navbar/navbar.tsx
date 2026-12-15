@@ -131,7 +131,7 @@ const AvatarDropdown = observer(() => {
   const handleLogout = async () => {
     store.setLogging('logout')
     await supabase.auth.signOut()
-    window.location.href = '/login'
+    window.location.href = '/'
   }
 
   if (!user) {
@@ -170,7 +170,7 @@ const AvatarDropdownMobile = observer(() => {
   const handleLogout = async () => {
     store.setLogging('logout')
     await supabase.auth.signOut()
-    window.location.href = '/login'
+    window.location.href = '/'
   }
 
   if (!user) {
