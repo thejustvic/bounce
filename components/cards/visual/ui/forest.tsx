@@ -29,7 +29,7 @@ export const Forest = () => {
     groundDiff.colorSpace = 'srgb'
     textures.forEach(t => {
       t.wrapS = t.wrapT = RepeatWrapping
-      t.repeat.set(256, 256)
+      t.repeat.set(128, 128)
     })
   }, [textures])
 
@@ -41,9 +41,10 @@ export const Forest = () => {
         {/* [radius, circle segments, ring segments for relief] */}
         <circleGeometry args={[500, 128, 128]} />
         <CustomShaderMaterial
-          metalness={0} // removes any metallic sheen
           ref={materialRef}
           baseMaterial={MeshStandardMaterial}
+          fragmentShader={fragmentShader}
+          metalness={0}
           // MeshStandardMaterial props
           map={groundDiff}
           roughnessMap={groundRough}
@@ -64,3 +65,50 @@ export const Forest = () => {
     </RigidBody>
   )
 }
+
+// shader for eliminating tiling (random rotation + blending)
+const fragmentShader = /* glsl */ `
+  vec4 hash4( vec2 p ) {
+    return fract(sin(vec4(  1.0 + dot(p, vec2(37.0, 17.0)),
+                            2.0 + dot(p, vec2(11.0, 47.0)),
+                            3.0 + dot(p, vec2(41.0, 29.0)),
+                            4.0 + dot(p, vec2(23.0, 31.0))
+                          )
+                    ) * 103.0
+                );
+  }
+
+  vec4 textureNoTile( sampler2D samp, in vec2 uv ) {
+    vec2 p = floor( uv );
+    vec2 f = fract( uv );
+
+    vec2 ddx = dFdx( uv );
+    vec2 ddy = dFdy( uv );
+
+    vec4 va = vec4(0.0);
+    float w1 = 0.0;
+
+    for( int y = -1; y <= 1; y++ ) {
+      for( int x = -1; x <= 1; x++ ) {
+        vec2 g = vec2( float(x), float(y) );
+        vec4 o = hash4( p + g );
+        vec2 r = g - f + o.xy;
+        float d = dot(r, r);
+        float w = exp(-5.0 * d );
+        vec4 c = textureGrad( samp, uv + o.zw, ddx, ddy );
+        va += w * c;
+        w1 += w;
+      }
+    }
+
+    return va / w1;
+  }
+
+  void main() {
+    // use vMapUv (or vUv, if the Three.js version is older)
+    vec4 texelColor = textureNoTile( map, vMapUv );
+
+    // overwrite the base color by multiplying it by the diffuse (material color #e8f8fc)
+    csm_DiffuseColor = vec4( diffuse, opacity ) * texelColor;
+  }
+`

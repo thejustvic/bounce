@@ -249,6 +249,35 @@ interface TreeProps {
   text: string
 }
 
+{
+  /**
+    • If you want a spread within a 1–2 meter radius, set MAX_DISTANCE_FORCE = 3 and AIR_RESISTANCE = 0.92.
+    • If you want a spread with a radius of 5–8 meters, set MAX_DISTANCE_FORCE = 10 and AIR_RESISTANCE = 0.98.
+    */
+}
+// --- TREE LEAVES PHYSICS SETTINGS ---
+const MIN_DISTANCE_FORCE = 5 // Minimum range (initial velocity)
+const MAX_DISTANCE_FORCE = 20 // Maximum range (initial velocity)
+const AIR_RESISTANCE = 0.98 // Air resistance (0.90 — will fall under the tree, 0.99 — will fly very far)
+const TARGET_ROTATION = 0.3
+const ABSOLUTE_GROUND_Y = 0.1
+const RETURN_SPEED = 1.5 // the speed of leaves returning from the ground to the tree
+// Amplitude (range) in radians: determines how far the leaf sways from side to side (approximately ±11.5°). Increase this value to 0.5–0.8 for more pronounced swaying, or decrease it to 0.05 for very subtle movement
+const WOBBLE_AMPLITUDE = 0.2 // Amplitude of oscillation in the air (in radians, 0.2 ≈ 11.5°)
+// oscillation frequency (speed): determines how quickly the leaf vibrates in the air. A lower number (e.g., 4–5) will make the movement smoother and more "paper-like."
+const WOBBLE_FREQUENCY = 10 // Frequency (speed) of swaying
+const ROTATION_LERP_SPEED = 2 // how quickly a leaf turns to its final angle during flight
+
+// Auxiliary objects for calculations without memory allocation in loops
+const tempMatrix = new Matrix4()
+const tempPosition = new Vector3()
+const tempRotation = new Quaternion()
+const tempScale = new Vector3()
+
+const tempTargetQuat = new Quaternion()
+const tempWobbleQuat = new Quaternion()
+const tempEuler = new Euler()
+
 export const TreeLindenModel = observer(
   ({
     position,
@@ -275,52 +304,31 @@ export const TreeLindenModel = observer(
       return Object.keys(gltfNodes).filter(key => key.startsWith('Plane'))
     }, [gltfNodes])
 
-    {
-      /**
-    • If you want a spread within a 1–2 meter radius, set MAX_DISTANCE_FORCE = 3 and AIR_RESISTANCE = 0.92.
-    • If you want a spread with a radius of 5–8 meters, set MAX_DISTANCE_FORCE = 10 and AIR_RESISTANCE = 0.98.
-    */
-    }
-    // --- SPREAD RANGE ADJUSTMENT ---
-    const MIN_DISTANCE_FORCE = 5 // Minimum range (initial velocity)
-    const MAX_DISTANCE_FORCE = 20 // Maximum range (initial velocity)
-    const AIR_RESISTANCE = 0.98 // Air resistance (0.90 — will fall under the tree, 0.99 — will fly very far)
-    const TARGET_ROTATION = 0.3
-    const ABSOLUTE_GROUND_Y = 0.1
-    const RETURN_SPEED = 3 // the speed of leaves returning from the ground to the tree
-
     // create an array of physical data for each branch.
     const physicsData = useMemo(() => {
       return branchKeys.map(() => {
-        // create a random dispersion angle (360 degrees).
         const angle = Math.random() * Math.PI * 2
-        // force of the initial push sideways
         const force =
           MIN_DISTANCE_FORCE +
           Math.random() * (MAX_DISTANCE_FORCE - MIN_DISTANCE_FORCE)
 
+        // a random angle from 0 to 360 degrees along the Y-axis
+        const randomY = Math.random() * Math.PI * 2
+        const finalRotation = new Quaternion().setFromEuler(
+          new Euler(0, randomY, Math.PI / 2 - TARGET_ROTATION, 'YXZ')
+        )
+
         return {
-          yVelocity: 0, // Initial vertical velocity
-          xVelocity: Math.cos(angle) * force, // X-axis propagation speed
-          zVelocity: Math.sin(angle) * force, // Z-expansion velocity
-          rotVelocity: (Math.random() - 0.5) * 5, // Airborne rotation speed (faster)
-          delay: 0, // Delay before dropping (0 sec)
-          isFalling: false // Fall status
+          yVelocity: 0,
+          xVelocity: Math.cos(angle) * force,
+          zVelocity: Math.sin(angle) * force,
+          rotVelocity: (Math.random() - 0.5) * 5,
+          delay: 0,
+          isFalling: false,
+          finalRotation // targeted turn of this branch
         }
       })
     }, [branchKeys])
-
-    // Auxiliary objects (to avoid creating new ones in useFrame)
-    const tempMatrix = useMemo(() => new Matrix4(), [])
-    const tempPosition = useMemo(() => new Vector3(), [])
-    const tempRotation = useMemo(() => new Quaternion(), [])
-    const tempScale = useMemo(() => new Vector3(), [])
-
-    const targetRotation = useMemo(() => {
-      return new Quaternion().setFromEuler(
-        new Euler(0, 0, Math.PI / 2 - TARGET_ROTATION)
-      )
-    }, [])
 
     // Initialization of positions
     useEffect(() => {
@@ -367,17 +375,19 @@ export const TreeLindenModel = observer(
               simZVel *= Math.pow(AIR_RESISTANCE, simDelta * 60)
 
               // Rocking and smooth angle leveling
-              const wobbleAngle = Math.sin(simTime * 10 + index) * 0.2
-              const currentTarget = targetRotation.clone()
-              currentTarget.multiply(
-                new Quaternion().setFromEuler(new Euler(0, wobbleAngle, 0))
-              )
-              simRot.slerp(currentTarget, simDelta * 2)
+              const wobbleAngle =
+                Math.sin(simTime * WOBBLE_FREQUENCY + index) * WOBBLE_AMPLITUDE
+
+              tempEuler.set(0, wobbleAngle, 0)
+              tempWobbleQuat.setFromEuler(tempEuler)
+
+              tempTargetQuat.copy(data.finalRotation).multiply(tempWobbleQuat)
+              simRot.slerp(tempTargetQuat, simDelta * ROTATION_LERP_SPEED)
             }
 
             // 3. Once the sheet reaches the ground, secure it firmly to the floor and apply the final angle.
             tempPosition.set(simPos.x, localGroundY, simPos.z)
-            tempRotation.copy(targetRotation) // Or simRot, if you want to keep a slight element of randomness regarding the landing angle.
+            tempRotation.copy(data.finalRotation) // Or simRot, if you want to keep a slight element of randomness regarding the landing angle.
           } else {
             // If it hasn't been done, we distribute them onto the branches within the crown, as usual.
             tempPosition.copy(originalMesh.position)
@@ -451,16 +461,21 @@ export const TreeLindenModel = observer(
             // instantly "charging" new random velocities
             // for all 800 branches of this tree simultaneously.
             if (index === 0) {
-              branchKeys.forEach((_, index) => {
-                const data = physicsData[index]
+              branchKeys.forEach((_, idx) => {
+                const item = physicsData[idx]
                 const angle = Math.random() * Math.PI * 2
                 const force =
                   MIN_DISTANCE_FORCE +
                   Math.random() * (MAX_DISTANCE_FORCE - MIN_DISTANCE_FORCE)
 
-                data.xVelocity = Math.cos(angle) * force // Reset the X-axis speed to a new random value.
-                data.zVelocity = Math.sin(angle) * force // Reset the Z-axis speed to a new random value.
-                data.yVelocity = 0 // Reducing vertical speed
+                item.xVelocity = Math.cos(angle) * force
+                item.zVelocity = Math.sin(angle) * force
+                item.yVelocity = 0
+
+                // a new random Y-rotation for this fall
+                const randomY = Math.random() * Math.PI * 2
+                tempEuler.set(0, randomY, Math.PI / 2 - TARGET_ROTATION, 'YXZ')
+                item.finalRotation.setFromEuler(tempEuler)
               })
             }
           }
@@ -487,12 +502,15 @@ export const TreeLindenModel = observer(
               data.zVelocity *= Math.pow(AIR_RESISTANCE, delta * 60)
 
               // Swaying and smooth leveling toward the ground
-              const wobbleAngle = Math.sin(elapsedTime * 10 + index) * 0.2
-              const currentTarget = targetRotation.clone()
-              currentTarget.multiply(
-                new Quaternion().setFromEuler(new Euler(0, wobbleAngle, 0))
-              )
-              tempRotation.slerp(currentTarget, delta * 2)
+              const wobbleAngle =
+                Math.sin(elapsedTime * WOBBLE_FREQUENCY + index) *
+                WOBBLE_AMPLITUDE
+
+              tempEuler.set(0, wobbleAngle, 0)
+              tempWobbleQuat.setFromEuler(tempEuler)
+
+              tempTargetQuat.copy(data.finalRotation).multiply(tempWobbleQuat)
+              tempRotation.slerp(tempTargetQuat, delta * ROTATION_LERP_SPEED)
 
               // write the updated coordinates back into the instance matrix.
               tempMatrix.compose(tempPosition, tempRotation, tempScale)
@@ -505,7 +523,7 @@ export const TreeLindenModel = observer(
               tempPosition.y = absoluteGroundY
               data.xVelocity = 0
               data.zVelocity = 0
-              tempRotation.copy(targetRotation)
+              tempRotation.copy(data.finalRotation)
 
               // write the updated coordinates back into the instance matrix.
               tempMatrix.compose(tempPosition, tempRotation, tempScale)
