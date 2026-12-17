@@ -1,9 +1,7 @@
 'use client'
-import {Center, Text3D} from '@react-three/drei'
-import {useFrame} from '@react-three/fiber'
-import {useEffect, useRef, useState} from 'react'
-import {Mesh} from 'three'
+import {useEffect, useState} from 'react'
 import {JellyfishGrid} from '../cards/visual/ui/jellyfish-grid'
+import {Loader3D} from '../common/loader/loader-3d'
 import {CANOPY_CONFIG, CanopyParams} from './canopy-config'
 import {CanopyScene} from './canopy-scene'
 
@@ -41,47 +39,6 @@ export const CanopyCanvas = ({config}: CanopyConfiguratorProps) => {
 
   // pass group instance to a primitive. Now React knows exactly when to render it
   return <>{!isReady ? <Loader3D /> : <primitive object={canopyInstance} />}</>
-}
-
-const Loader3D = () => {
-  const meshRef = useRef<Mesh>(null)
-
-  // make the loader roll (wobble) smoothly from side to side
-  useFrame(state => {
-    if (meshRef.current) {
-      // 1. get the total time elapsed since the start (in seconds)
-      const time = state.clock.getElapsedTime()
-
-      // 2. сonfiguring motion parameters
-      const speed = 2 // oscillation speed (the higher, the faster)
-      const amplitude = 0.4 // amplitude (tilt angle, 0.4 radians is approximately 23 degrees)
-
-      // Math.sin(time * speed) returns a value from -1 to 1, which multiply by the amplitude
-      meshRef.current.rotation.z = Math.sin(time * speed) * amplitude
-    }
-  })
-
-  return (
-    <group position={[0, 1, 0]}>
-      <mesh ref={meshRef}>
-        <Center>
-          <Text3D
-            font={'/OpenSans_Regular.json'}
-            size={0.3}
-            height={0.02}
-            bevelEnabled
-            bevelSize={0.01}
-            bevelThickness={0.01}
-            curveSegments={1}
-            bevelSegments={1}
-          >
-            LOADING...
-            <meshStandardMaterial color="red" />
-          </Text3D>
-        </Center>
-      </mesh>
-    </group>
-  )
 }
 
 interface CanopyProps {

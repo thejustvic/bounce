@@ -14,11 +14,11 @@ export const Snowland = () => {
   const [snowAO, snowDiff, snowDisp, sandNormal, snowRough] = useLoader(
     TextureLoader,
     [
-      '/textures/snow_ao.jpg',
-      '/textures/snow_diff.jpg',
-      '/textures/snow_disp.jpg',
-      '/textures/snow_nor.jpg',
-      '/textures/snow_rough.jpg'
+      '/textures/snow/snow_ao.jpg',
+      '/textures/snow/snow_diff.jpg',
+      '/textures/snow/snow_disp.jpg',
+      '/textures/snow/snow_nor.jpg',
+      '/textures/snow/snow_rough.jpg'
     ]
   )
 

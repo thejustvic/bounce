@@ -36,12 +36,12 @@ interface OceanSandUniforms {
 export const OceanSand = () => {
   const materialRef = useRef(null)
   const [sandDiff, sandRough, sandDisp] = useLoader(TextureLoader, [
-    '/textures/sand_diff.jpg',
-    '/textures/sand_rough.jpg',
-    '/textures/sand_disp.png'
+    '/textures/sand/sand_diff.jpg',
+    '/textures/sand/sand_rough.jpg',
+    '/textures/sand/sand_disp.png'
   ])
-  const sandNormal = useLoader(EXRLoader, '/textures/sand_nor.exr')
-  const causticsTexture = useLoader(TextureLoader, '/textures/caustic.jpg')
+  const sandNormal = useLoader(EXRLoader, '/textures/sand/sand_nor.exr')
+  const causticsTexture = useLoader(TextureLoader, '/textures/sand/caustic.jpg')
 
   const textures = [sandDiff, sandRough, sandDisp, sandNormal, causticsTexture]
 
@@ -60,7 +60,7 @@ export const OceanSand = () => {
       uCausticsTex: {value: causticsTexture},
       uWaterColor: {value: new Color('#004466')},
       uDeepColor: {value: new Color('#001122')},
-      uTrackMask: {value: trackMaskTex} // <-- додаємо маску в uniforms
+      uTrackMask: {value: trackMaskTex}
     }),
     [causticsTexture, trackMaskTex]
   )

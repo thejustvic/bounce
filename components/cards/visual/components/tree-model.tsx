@@ -18,7 +18,7 @@ type GLTFResult = GLTF & {
 
 export const TreeModel = () => {
   const {nodes, materials} = useGLTF(
-    '/christmas_tree.glb'
+    '/models/christmas_tree.glb'
   ) as unknown as GLTFResult
 
   return (

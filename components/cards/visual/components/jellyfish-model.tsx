@@ -44,7 +44,7 @@ export const JellyfishModel = ({
 }: JellyfishModelProps) => {
   const group = useRef<Group>(null)
   const pivotRef = useRef<Group>(null)
-  const {scene} = useGLTF('/jellyfish.glb')
+  const {scene} = useGLTF('/models/jellyfish.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
 

@@ -45,7 +45,7 @@ interface BunnyModelProps {
 }
 export const BunnyModel = ({characteristics}: BunnyModelProps) => {
   const group = useRef<Group>(null)
-  const {scene, animations} = useGLTF('/bunny.glb')
+  const {scene, animations} = useGLTF('/models/bunny.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
   const {actions} = useAnimations(animations, group)

@@ -19,7 +19,9 @@ interface Props {
 }
 
 export const LawnInstances = ({positions}: Props) => {
-  const {nodes, materials} = useGLTF('/lawn-model.glb') as unknown as GLTFResult
+  const {nodes, materials} = useGLTF(
+    '/models/lawn-model.glb'
+  ) as unknown as GLTFResult
 
   const instances = useMemo(
     () => ({

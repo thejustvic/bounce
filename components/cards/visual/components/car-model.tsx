@@ -51,7 +51,7 @@ export const CarModel = ({characteristics}: CarModelProps) => {
   const localNormal = useMemo(() => new Vector3(), [])
   const targetSlopeQuat = useMemo(() => new Quaternion(), [])
 
-  const {scene} = useGLTF('/car.glb')
+  const {scene} = useGLTF('/models/car.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
 

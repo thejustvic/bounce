@@ -205,7 +205,7 @@ interface TreeLindenInstancesProps {
 export const TreeLindenInstances = observer(
   ({positions, checklist}: TreeLindenInstancesProps) => {
     const {nodes, materials} = useGLTF(
-      '/tree_linden.glb'
+      '/models/tree_linden.glb'
     ) as unknown as GLTFResult
 
     const leafData = useMemo(() => {

@@ -32,7 +32,7 @@ const topColor = `#0057B7`
 const bottomColor = `#FFDD00`
 
 export const WorldTurtleCartoonModel = () => {
-  const {scene} = useGLTF('/turtle.glb')
+  const {scene} = useGLTF('/models/turtle.glb')
   const clone = React.useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
   return (

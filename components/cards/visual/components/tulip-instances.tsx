@@ -45,7 +45,7 @@ export const TulipInstances = observer(
   ({positions, checklist, card, shouldShrink, eggsCount}: Props) => {
     const [state, store] = useGlobalStore()
     const {nodes, materials} = useGLTF(
-      '/tulip_flower.glb'
+      '/models/tulip_flower.glb'
     ) as unknown as GLTFResult
     const [eggs, setEggs] = useState<boolean[]>(() =>
       new Array(eggsCount).fill(false)

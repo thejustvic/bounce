@@ -32,7 +32,7 @@ export const SteampunkSleighXmasModel = ({
   characteristics
 }: SleighModelProps) => {
   const {nodes, materials} = useGLTF(
-    '/steampunk-sleigh-xmas.glb'
+    '/models/steampunk-sleigh-xmas.glb'
   ) as unknown as GLTFResult
 
   const bodyGroup = useRef<Group>(null)

@@ -205,11 +205,6 @@ const stack: CardProps[] = [
     href: 'https://supabase.com/docs'
   },
   {
-    name: 'Tailwind',
-    logo: 'https://static.cdnlogo.com/logos/t/58/tailwind-css.svg',
-    href: 'https://tailwindcss.com/blog/tailwindcss-v4'
-  },
-  {
     name: 'Three',
     logo: '/threejs.svg',
     href: 'https://threejs.org'
@@ -218,11 +213,6 @@ const stack: CardProps[] = [
     name: 'TypeScript',
     logo: 'https://static.cdnlogo.com/logos/t/96/typescript.svg',
     href: 'https://www.typescriptlang.org/'
-  },
-  {
-    name: 'React',
-    logo: 'https://static.cdnlogo.com/logos/r/63/react.svg',
-    href: 'https://react.dev'
   },
   {
     name: 'Next',

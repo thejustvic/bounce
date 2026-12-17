@@ -1,6 +1,6 @@
+import {SwitchTheme} from '@/components/common/switch-theme'
 import tw from '@/components/common/tw-styled-components'
 import {Button} from '@/components/daisyui/button'
-import {SwitchTheme} from '@/components/switch-theme'
 import {useTeamHandlers} from '@/components/team/team-handlers'
 import {TeamStore, useTeamStore} from '@/components/team/team-store'
 import {updateCurrentTeamId} from '@/components/team/update-current-team-id'

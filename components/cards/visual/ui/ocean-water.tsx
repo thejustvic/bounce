@@ -15,7 +15,10 @@ export const OceanWater = () => {
   const materialRef = useRef(null)
 
   // textures of normals for the shine of water
-  const waterNormals = useLoader(TextureLoader, '/textures/waternormals.jpg')
+  const waterNormals = useLoader(
+    TextureLoader,
+    '/textures/water/waternormals.jpg'
+  )
   waterNormals.wrapS = waterNormals.wrapT = RepeatWrapping
   waterNormals.repeat.set(50, 10)
 

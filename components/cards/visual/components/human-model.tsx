@@ -43,7 +43,7 @@ interface HumanModelProps {
 }
 export const HumanModel = ({characteristics}: HumanModelProps) => {
   const group = useRef<Group>(null)
-  const {scene, animations} = useGLTF('/one.glb')
+  const {scene, animations} = useGLTF('/models/one.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
   const {actions} = useAnimations(animations, group)

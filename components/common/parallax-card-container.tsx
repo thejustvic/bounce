@@ -55,7 +55,9 @@ const CardComp = observer((props: Props) => {
   const {disableTransform, my, active, cardNodeBody, bgImage = 'none'} = props
 
   const getBgImageUrl = () => {
-    return bgImage === 'none' ? 'none' : `url('/${bgImage}.svg')`
+    return bgImage === 'none'
+      ? 'none'
+      : `url('/background-images/${bgImage}.svg')`
   }
 
   const cardStyle: CSSProperties = {

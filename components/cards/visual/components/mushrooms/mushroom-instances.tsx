@@ -41,8 +41,12 @@ interface MushroomInstancesProps {
 }
 
 export const MushroomInstances = ({children}: MushroomInstancesProps) => {
-  const gltf1 = useGLTF('/white_mushroom_1.glb') as unknown as GLTFResult1
-  const gltf2 = useGLTF('/white_mushroom_2.glb') as unknown as GLTFResult2
+  const gltf1 = useGLTF(
+    '/models/white_mushroom_1.glb'
+  ) as unknown as GLTFResult1
+  const gltf2 = useGLTF(
+    '/models/white_mushroom_2.glb'
+  ) as unknown as GLTFResult2
 
   const meshes = useMemo(
     () => ({
@@ -63,5 +67,5 @@ export const MushroomInstances = ({children}: MushroomInstancesProps) => {
   )
 }
 
-useGLTF.preload('/white_mushroom_1.glb')
-useGLTF.preload('/white_mushroom_2.glb')
+useGLTF.preload('/models/white_mushroom_1.glb')
+useGLTF.preload('/models/white_mushroom_2.glb')

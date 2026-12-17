@@ -32,7 +32,7 @@ export type EggsGLTFResult = {
 
 export const useEggModels = (): EggsGLTFResult => {
   const {nodes, materials} = useGLTF(
-    '/easter-eggs.glb'
+    '/models/easter-eggs.glb'
   ) as unknown as EggsGLTFResult
 
   return {nodes, materials}

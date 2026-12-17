@@ -26,7 +26,7 @@ interface PalmData {
 
 export const PalmTrees = ({count = 10}: {count?: number}) => {
   const {nodes, materials} = useGLTF(
-    '/tropical-palm-tree.glb'
+    '/models/tropical-palm-tree.glb'
   ) as unknown as GLTFResult
   const leavesRefs = useRef<(Mesh | null)[]>([])
   const windTime = useRef({value: 0})

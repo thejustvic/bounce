@@ -42,7 +42,7 @@ interface MixerLoopEvent extends Event {
 
 export const PondTurtleModel = () => {
   const group = useRef<Group>(null)
-  const {scene, animations} = useGLTF('/pond_turtle.glb')
+  const {scene, animations} = useGLTF('/models/pond_turtle.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
   const {actions, mixer} = useAnimations(animations, group)
