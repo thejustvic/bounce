@@ -6,19 +6,24 @@ import {createClient} from '@/utils/supabase-utils/supabase-browser'
 import {RealtimeChannel} from '@supabase/supabase-js'
 import {makeAutoObservable, runInAction} from 'mobx'
 
+// rare data that triggers a React re-render (model change or input/output)
 export interface CoopPlayer {
   userId: string
   name: string
+  playerSize: PlayerSizeType[number]
+  isSynced?: boolean
+}
+
+// high-frequency data (20 Hz) and actions are stored in a standard Map, without MobX reactivity
+export interface LivePlayerTransform {
   position: [number, number, number]
   rotationY: number
-  playerSize: PlayerSizeType[number]
-  isFlying?: boolean
-  isShooting?: boolean
-  isSitting?: boolean
-  isPreparingJump?: boolean
-  steer?: number // front wheel steering angle (-0.65 ... 0.65)
-  is3DSceneLocked?: boolean
-  isSynced?: boolean
+  steer: number
+  isFlying: boolean
+  isShooting: boolean
+  isSitting: boolean
+  isPreparingJump: boolean
+  is3DSceneLocked: boolean
 }
 
 interface CoopState {
@@ -32,10 +37,14 @@ export class CoopStore {
     players: {}
   }
 
+  // a standard Map outside of 'makeAutoObservable' — 0 re-renders when coordinates and actions are updated
+  liveTransforms = new Map<string, LivePlayerTransform>()
+
   private supabase = createClient()
   private channel: RealtimeChannel | null = null
   private myUserId: string
   private myName: string
+  private syncTimers: Record<string, ReturnType<typeof setTimeout>> = {}
 
   private lastSentState: {
     position: [number, number, number]
@@ -47,7 +56,9 @@ export class CoopStore {
   constructor(userId: string, userName: string) {
     this.myUserId = userId
     this.myName = userName
-    makeAutoObservable(this)
+    makeAutoObservable(this, {
+      liveTransforms: false
+    })
   }
 
   connect = (
@@ -70,24 +81,73 @@ export class CoopStore {
 
     this.channel
       .on('presence', {event: 'sync'}, () => {
-        const presenceState = this.channel?.presenceState<CoopPlayer>() || {}
+        const presenceState =
+          this.channel?.presenceState<
+            CoopPlayer & Partial<LivePlayerTransform>
+          >() || {}
+
         runInAction(() => {
           const active: Record<string, CoopPlayer> = {}
+
           for (const id in presenceState) {
-            if (id !== this.myUserId && presenceState[id][0]) {
+            const p = presenceState[id]?.[0]
+            if (id !== this.myUserId && p) {
               const existing = this.state.players[id]
-              // if the player is already in the state, we save their current data (along with `isSynced: true`)
-              // if this is a new player (existing === undefined), set isSynced to false
-              active[id] = existing
-                ? {...presenceState[id][0], ...existing}
-                : {...presenceState[id][0], isSynced: false}
+
+              if (existing) {
+                active[id] = {...p, ...existing}
+              } else {
+                active[id] = {
+                  userId: p.userId,
+                  name: p.name,
+                  playerSize: p.playerSize,
+                  isSynced: false
+                }
+
+                // initialize the initial coordinates in liveTransforms
+                this.liveTransforms.set(id, {
+                  position: p.position ?? [0, 0, 0],
+                  rotationY: p.rotationY ?? 0,
+                  steer: p.steer ?? 0,
+                  isFlying: Boolean(p.isFlying),
+                  isShooting: false,
+                  isSitting: false,
+                  isPreparingJump: false,
+                  is3DSceneLocked: Boolean(p.is3DSceneLocked ?? true)
+                })
+
+                // fallback timer in case the join packet is delayed
+                if (!this.syncTimers[id]) {
+                  this.syncTimers[id] = setTimeout(() => {
+                    runInAction(() => {
+                      if (this.state.players[id]) {
+                        this.state.players[id].isSynced = true
+                      }
+                    })
+                    delete this.syncTimers[id]
+                  }, 400)
+                }
+              }
             }
           }
+
+          // clean up liveTransforms and timers for players who have left
+          for (const id of Array.from(this.liveTransforms.keys())) {
+            if (!active[id]) {
+              this.liveTransforms.delete(id)
+            }
+          }
+          for (const timerId in this.syncTimers) {
+            if (!active[timerId]) {
+              clearTimeout(this.syncTimers[timerId])
+              delete this.syncTimers[timerId]
+            }
+          }
+
           this.state.players = active
         })
       })
       .on('presence', {event: 'join'}, ({newPresences}) => {
-        // if someone else joins, we send them our current position and the state of the switch
         const someoneElseJoined = newPresences.some(
           p => p.userId !== this.myUserId
         )
@@ -97,38 +157,52 @@ export class CoopStore {
         }
       })
       .on('broadcast', {event: 'player_move'}, ({payload}) => {
-        runInAction(() => {
-          const player = this.state.players[payload.userId]
-          if (player) {
-            player.position = payload.position
-            player.rotationY = payload.rotationY
-            player.playerSize = payload.playerSize
-            player.isFlying = payload.isFlying
-            player.isSynced = true
-            if (payload.steer !== undefined) {
-              player.steer = payload.steer
-            }
-          }
+        // write high-frequency data directly to a Map without triggering React re-renders
+        const prev = this.liveTransforms.get(payload.userId)
+        this.liveTransforms.set(payload.userId, {
+          position: payload.position,
+          rotationY: payload.rotationY,
+          steer: payload.steer ?? prev?.steer ?? 0,
+          isFlying: Boolean(payload.isFlying),
+          isShooting: prev?.isShooting ?? false,
+          isSitting: prev?.isSitting ?? false,
+          isPreparingJump: prev?.isPreparingJump ?? false,
+          is3DSceneLocked: prev?.is3DSceneLocked ?? false
         })
+
+        // update the MobX state ONLY if the model or the synchronization status has changed
+        const player = this.state.players[payload.userId]
+        if (
+          player &&
+          (player.playerSize !== payload.playerSize || !player.isSynced)
+        ) {
+          if (this.syncTimers[payload.userId]) {
+            clearTimeout(this.syncTimers[payload.userId])
+            delete this.syncTimers[payload.userId]
+          }
+          runInAction(() => {
+            player.playerSize = payload.playerSize
+            player.isSynced = true
+          })
+        }
       })
       .on('broadcast', {event: 'player_action'}, ({payload}) => {
-        runInAction(() => {
-          const player = this.state.players[payload.userId]
-          if (player) {
-            if (payload.isShooting !== undefined) {
-              player.isShooting = payload.isShooting
-            }
-            if (payload.isSitting !== undefined) {
-              player.isSitting = payload.isSitting
-            }
-            if (payload.isPreparingJump !== undefined) {
-              player.isPreparingJump = payload.isPreparingJump
-            }
-            if (payload.is3DSceneLocked !== undefined) {
-              player.is3DSceneLocked = payload.is3DSceneLocked
-            }
+        // updating actions directly in the Map (0 React re-renders)
+        const current = this.liveTransforms.get(payload.userId)
+        if (current) {
+          if (payload.isShooting !== undefined) {
+            current.isShooting = payload.isShooting
           }
-        })
+          if (payload.isSitting !== undefined) {
+            current.isSitting = payload.isSitting
+          }
+          if (payload.isPreparingJump !== undefined) {
+            current.isPreparingJump = payload.isPreparingJump
+          }
+          if (payload.is3DSceneLocked !== undefined) {
+            current.is3DSceneLocked = payload.is3DSceneLocked
+          }
+        }
       })
       .subscribe(async status => {
         if (status === 'SUBSCRIBED') {
@@ -191,6 +265,9 @@ export class CoopStore {
   }
 
   disconnect = (): void => {
+    Object.values(this.syncTimers).forEach(clearTimeout)
+    this.syncTimers = {}
+    this.liveTransforms.clear()
     this.channel?.unsubscribe()
     this.channel = null
     runInAction(() => {

@@ -1,13 +1,14 @@
 import {PlayerSizeType} from '@/components/cards/types'
-import {CoopPlayer} from '@/components/coop/coop-store'
+import {CoopPlayer, useCoopStore} from '@/components/coop/coop-store'
 import {Html} from '@react-three/drei'
 import {useFrame, useThree} from '@react-three/fiber'
-import {observer} from 'mobx-react-lite'
-import {useRef} from 'react'
+import {useMemo, useRef} from 'react'
 import type {Group} from 'three'
 import {MathUtils, Vector3} from 'three'
 import {ModelRenderer} from '../cards/visual/ui/base-character'
 import {useCarEngineSound} from '../cards/visual/ui/use-car-engine-sound'
+import {getPlayerStartPosition} from '../cards/visual/utils/helpers'
+import {useGlobalStore} from '../global-provider/global-store'
 import {useRemoteCharacterCharacteristics} from './use-remote-character-characteristics'
 
 const targetPos = new Vector3()
@@ -16,7 +17,7 @@ const _toCar = new Vector3()
 
 const MAX_HEARING_DISTANCE = 45 // meters, then the sound disappears completely
 const MIN_HEARING_DISTANCE = 4 // meters, zone of maximum volume
-const MAX_CAR_SPEED = 12 // like in BaseCharacter for auto
+const MAX_CAR_SPEED = 12 // like in BaseCharacter for cars
 
 const getNameTagHeight = (playerSize: PlayerSizeType[number]): number => {
   switch (playerSize) {
@@ -33,10 +34,25 @@ const getNameTagHeight = (playerSize: PlayerSizeType[number]): number => {
   }
 }
 
-export const CoopPlayerMesh = observer(({player}: {player: CoopPlayer}) => {
+export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
+  const [globalState] = useGlobalStore()
+  const [, coopStore] = useCoopStore()
   const groupRef = useRef<Group>(null)
   const {camera} = useThree()
-  const characteristics = useRemoteCharacterCharacteristics(groupRef, player)
+
+  // set the initial position once during mounting to avoid jumps during re-renders
+  const initialPosition = useMemo<[number, number, number]>(
+    () =>
+      coopStore.liveTransforms.get(player.userId)?.position ??
+      getPlayerStartPosition(globalState.selectedVisualMode, player.playerSize),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  )
+
+  const characteristics = useRemoteCharacterCharacteristics(
+    groupRef,
+    player.userId
+  )
 
   // the engine audio activates only when a remote player is in the vehicle
   const isRemoteCar = player.playerSize === 'car'
@@ -46,24 +62,30 @@ export const CoopPlayerMesh = observer(({player}: {player: CoopPlayer}) => {
     if (!groupRef.current) {
       return
     }
-    targetPos.set(...player.position)
 
-    // 1. Position and Turn
+    const live = coopStore.liveTransforms.get(player.userId)
+    if (!live) {
+      return
+    }
+
+    targetPos.set(...live.position)
+
+    // Position and Turn
     if (groupRef.current.position.distanceToSquared(targetPos) > 100) {
       groupRef.current.position.copy(targetPos)
-      groupRef.current.rotation.y = player.rotationY
+      groupRef.current.rotation.y = live.rotationY
     } else {
       groupRef.current.position.lerp(targetPos, Math.min(1, delta * 15))
 
       const currentY = groupRef.current.rotation.y
       const diff = Math.atan2(
-        Math.sin(player.rotationY - currentY),
-        Math.cos(player.rotationY - currentY)
+        Math.sin(live.rotationY - currentY),
+        Math.cos(live.rotationY - currentY)
       )
       groupRef.current.rotation.y += diff * Math.min(1, delta * 15)
     }
 
-    // 2. engine sound of another vehicle (distance + left/right)
+    // engine sound of another vehicle (distance + left/right)
     if (isRemoteCar) {
       _toCar.subVectors(groupRef.current.position, camera.position)
       const distance = _toCar.length()
@@ -113,7 +135,7 @@ export const CoopPlayerMesh = observer(({player}: {player: CoopPlayer}) => {
   })
 
   return (
-    <group ref={groupRef} position={player.position}>
+    <group ref={groupRef} position={initialPosition}>
       <Html
         position={[0, getNameTagHeight(player.playerSize), 0]}
         center
@@ -131,4 +153,4 @@ export const CoopPlayerMesh = observer(({player}: {player: CoopPlayer}) => {
       />
     </group>
   )
-})
+}

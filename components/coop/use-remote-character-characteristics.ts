@@ -1,4 +1,4 @@
-import {CoopPlayer} from '@/components/coop/coop-store'
+import {useCoopStore} from '@/components/coop/coop-store'
 import {useFrame} from '@react-three/fiber'
 import type {RapierRigidBody} from '@react-three/rapier'
 import {RefObject, useRef} from 'react'
@@ -13,9 +13,9 @@ const _currPos = new Vector3()
 
 export const useRemoteCharacterCharacteristics = (
   groupRef: RefObject<Group | null>,
-  player: CoopPlayer
+  userId: string
 ): ModelCharacteristics => {
-  // a separate previous-position vector for each network player
+  const [, coopStore] = useCoopStore()
   const prevPosRef = useRef(new Vector3())
   const isInitialized = useRef(false)
 
@@ -28,7 +28,6 @@ export const useRemoteCharacterCharacteristics = (
     verticalSpeed: 0
   })
 
-  // a stable, mutated object that models read within their 'useFrame'
   const characteristicsRef = useRef<ModelCharacteristics>({
     isThirdPersonView: true,
     is3DSceneLocked: false,
@@ -51,6 +50,11 @@ export const useRemoteCharacterCharacteristics = (
     if (!groupRef.current) {
       return
     }
+    const live = coopStore.liveTransforms.get(userId)
+    if (!live) {
+      return
+    }
+
     const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
 
     if (!isInitialized.current) {
@@ -61,62 +65,53 @@ export const useRemoteCharacterCharacteristics = (
 
     _currPos.copy(groupRef.current.position)
 
-    // 1. horizontal and vertical velocity
+    // horizontal and vertical velocity
     const dx = _currPos.x - prevPosRef.current.x
     const dz = _currPos.z - prevPosRef.current.z
     const dy = _currPos.y - prevPosRef.current.y
 
     const verticalSpeed = dy / delta
 
-    // car's forward direction vector (as in your useCharacterLogic: forwardX = sin, forwardZ = cos)
+    // car nose direction vector
     const forwardX = Math.sin(groupRef.current.rotation.y)
     const forwardZ = Math.cos(groupRef.current.rotation.y)
 
-    // scalar product of displacement and the viewing vector (> 0 forward, < 0 reverse)
+    // scalar product (> 0 forward, < 0 reverse)
     const forwardMovement = dx * forwardX + dz * forwardZ
     const signedSpeed = forwardMovement / delta
 
-    // smooth speed update directly within characteristicsRef
     const smoothedSpeed = MathUtils.lerp(
       characteristicsRef.current.speed,
       signedSpeed,
       Math.min(1, delta * 10)
     )
     characteristicsRef.current.speed = smoothedSpeed
-
-    // simulate the movement vector for models (speed > 0.2)
     dummyMoveData.current.y = Math.abs(smoothedSpeed) > 0.2 ? 1 : 0
 
-    // use the actual steering angle from the network (it works even when parked!)
-    const targetSteer = player.steer ?? 0
-
-    // car/sled telemetry
+    // car/Sled telemetry
     const prevSpeed = carTelemetryRef.current.currentSpeed
     carTelemetryRef.current.currentSpeed = smoothedSpeed
     carTelemetryRef.current.currentSteer = MathUtils.lerp(
       carTelemetryRef.current.currentSteer,
-      targetSteer,
+      live.steer,
       Math.min(1, delta * 12)
     )
     const rawAccel = (smoothedSpeed - prevSpeed) / delta
     carTelemetryRef.current.acceleration = MathUtils.lerp(
       carTelemetryRef.current.acceleration,
       rawAccel,
-      Math.min(1, delta * 8) // smooth averaging of acceleration
+      Math.min(1, delta * 8)
     )
     carTelemetryRef.current.verticalSpeed = verticalSpeed
 
-    // 4. the state of flight, jumping, and falling
-    const isFlying = Boolean(player.isFlying)
-    characteristicsRef.current.isFlying = isFlying
+    // the state of flight, jumping, and falling
+    characteristicsRef.current.isFlying = live.isFlying
 
-    if (!isFlying) {
+    if (!live.isFlying) {
       characteristicsRef.current.isJumping = verticalSpeed > 0.5
       characteristicsRef.current.isFalling =
         verticalSpeed < -0.5 && _currPos.y > 0.5
-      characteristicsRef.current.isPreparingJump = Boolean(
-        player.isPreparingJump
-      )
+      characteristicsRef.current.isPreparingJump = live.isPreparingJump
     } else {
       characteristicsRef.current.isJumping = false
       characteristicsRef.current.isFalling = false
@@ -125,16 +120,13 @@ export const useRemoteCharacterCharacteristics = (
 
     prevPosRef.current.copy(_currPos)
 
+    // instant actions with liveTransforms without re-rendering
     if (characteristicsRef.current.remoteActions) {
-      characteristicsRef.current.remoteActions.isShooting = Boolean(
-        player.isShooting
-      )
-      characteristicsRef.current.remoteActions.isSitting = Boolean(
-        player.isSitting
-      )
+      characteristicsRef.current.remoteActions.isShooting = live.isShooting
+      characteristicsRef.current.remoteActions.isSitting = live.isSitting
     }
 
-    characteristicsRef.current.is3DSceneLocked = Boolean(player.is3DSceneLocked)
+    characteristicsRef.current.is3DSceneLocked = live.is3DSceneLocked
   })
 
   return characteristicsRef.current
