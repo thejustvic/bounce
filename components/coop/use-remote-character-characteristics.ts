@@ -132,6 +132,9 @@ export const useRemoteCharacterCharacteristics = (
       characteristicsRef.current.remoteActions.isSitting = Boolean(
         player.isSitting
       )
+      characteristicsRef.current.remoteActions.isBraking = Boolean(
+        player.isBraking
+      )
     }
 
     characteristicsRef.current.is3DSceneLocked = Boolean(player.is3DSceneLocked)

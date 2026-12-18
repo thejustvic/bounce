@@ -73,7 +73,11 @@ export interface ModelCharacteristics {
   carTelemetryRef: RefObject<CarTelemetry>
   rigidBodyRef: RefObject<RapierRigidBody | null>
   moveData: RefObject<{x: number; y: number}>
-  remoteActions?: {isShooting?: boolean; isSitting?: boolean}
+  remoteActions?: {
+    isShooting?: boolean
+    isSitting?: boolean
+    isBraking?: boolean
+  }
 }
 
 export const useCharacterLogic = (

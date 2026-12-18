@@ -19,6 +19,7 @@ export interface CoopPlayer {
   steer?: number // front wheel steering angle (-0.65 ... 0.65)
   is3DSceneLocked?: boolean
   isSynced?: boolean
+  isBraking?: boolean
 }
 
 interface CoopState {
@@ -127,6 +128,9 @@ export class CoopStore {
             if (payload.is3DSceneLocked !== undefined) {
               player.is3DSceneLocked = payload.is3DSceneLocked
             }
+            if (payload.isBraking !== undefined) {
+              player.isBraking = payload.isBraking
+            }
           }
         })
       })
@@ -179,6 +183,7 @@ export class CoopStore {
     isSitting?: boolean
     isPreparingJump?: boolean
     is3DSceneLocked?: boolean
+    isBraking?: boolean
   }): void => {
     if (!this.state.isConnected) {
       return

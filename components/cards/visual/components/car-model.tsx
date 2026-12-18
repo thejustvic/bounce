@@ -45,7 +45,7 @@ type GLTFResult = GLTF & {
 
 interface CarModelProps {
   characteristics: ModelCharacteristics
-  isRemote: boolean
+  isRemote?: boolean
 }
 export const CarModel = ({
   characteristics,
@@ -53,7 +53,7 @@ export const CarModel = ({
 }: CarModelProps) => {
   const group = useRef<Group>(null)
   const bodyGroup = useRef<Group>(null)
-  const brakingRef = useRef(false)
+
   const {rapier, world} = useRapier()
 
   // auxiliary vectors and quaternions
@@ -110,18 +110,19 @@ export const CarModel = ({
 
     const {currentSpeed, currentSteer, acceleration} = telemetry
 
-    if (currentSpeed > 0.4) {
-      if (acceleration < -3.2) {
-        brakingRef.current = true
-      } else if (acceleration > -1.2) {
-        brakingRef.current = false
-      }
-    } else {
-      brakingRef.current = false
-    }
+    const remoteBrakingPressed = Boolean(
+      characteristics.remoteActions?.isBraking
+    )
 
-    const isBraking = brakingRef.current
-    const isReversing = currentSpeed < -0.25
+    // for a remote player, turn on reverse gear only if the S key (remoteBrakingPressed) is actually pressed
+    // and the car has already started moving backward (currentSpeed ​​< -0.15)
+    const isReversing = isRemote
+      ? remoteBrakingPressed && currentSpeed < -0.15
+      : currentSpeed < -0.25
+
+    const isBraking = isRemote
+      ? remoteBrakingPressed && !isReversing
+      : currentSpeed > 0.3 && acceleration < -4.8
 
     if (isReversing) {
       // white reversing light
