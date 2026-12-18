@@ -206,7 +206,7 @@ const stack: CardProps[] = [
   },
   {
     name: 'Three',
-    logo: '/threejs.svg',
+    logo: '/tech-stack-carousel/threejs.svg',
     href: 'https://threejs.org'
   },
   {
@@ -216,7 +216,7 @@ const stack: CardProps[] = [
   },
   {
     name: 'Next',
-    logo: '/nextjs.svg',
+    logo: '/tech-stack-carousel/nextjs.svg',
     href: 'https://nextjs.org/docs/app/getting-started'
   },
   {
