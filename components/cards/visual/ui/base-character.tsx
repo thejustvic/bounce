@@ -175,6 +175,13 @@ export const BaseCharacter = observer(
         ? (characteristics.carTelemetryRef.current?.currentSteer ?? 0)
         : 0
 
+      const currentSpeed = isVehicle
+        ? (characteristics.carTelemetryRef.current?.currentSpeed ?? 0)
+        : Math.hypot(
+            rigidBodyRef.current.linvel().x,
+            rigidBodyRef.current.linvel().z
+          )
+
       const moved =
         Math.abs(t.x - lastPos.current[0]) > 0.01 ||
         Math.abs(t.y - lastPos.current[1]) > 0.01 ||
@@ -189,7 +196,8 @@ export const BaseCharacter = observer(
           rotY,
           playerSize,
           characteristics.isFlying,
-          currentSteer
+          currentSteer,
+          currentSpeed
         )
         lastPos.current = currentPos
         lastRotY.current = rotY

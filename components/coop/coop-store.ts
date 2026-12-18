@@ -19,6 +19,7 @@ export interface LivePlayerTransform {
   position: [number, number, number]
   rotationY: number
   steer: number
+  speed: number
   isFlying: boolean
   isShooting: boolean
   isSitting: boolean
@@ -109,6 +110,7 @@ export class CoopStore {
                   position: p.position ?? [0, 0, 0],
                   rotationY: p.rotationY ?? 0,
                   steer: p.steer ?? 0,
+                  speed: p.speed ?? 0,
                   isFlying: Boolean(p.isFlying),
                   isShooting: false,
                   isSitting: false,
@@ -163,6 +165,7 @@ export class CoopStore {
           position: payload.position,
           rotationY: payload.rotationY,
           steer: payload.steer ?? prev?.steer ?? 0,
+          speed: payload.speed ?? prev?.speed ?? 0,
           isFlying: Boolean(payload.isFlying),
           isShooting: prev?.isShooting ?? false,
           isSitting: prev?.isSitting ?? false,
@@ -228,7 +231,8 @@ export class CoopStore {
     rotationY: number,
     playerSize: PlayerSizeType[number],
     isFlying: boolean,
-    steer = 0
+    steer = 0,
+    speed = 0
   ): void => {
     this.lastSentState = {position, rotationY, playerSize, isFlying}
     if (!this.state.isConnected) {
@@ -243,7 +247,8 @@ export class CoopStore {
         rotationY,
         playerSize,
         isFlying,
-        steer
+        steer,
+        speed
       }
     })
   }

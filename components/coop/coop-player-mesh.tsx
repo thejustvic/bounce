@@ -77,12 +77,15 @@ export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
     } else {
       groupRef.current.position.lerp(targetPos, Math.min(1, delta * 15))
 
+      const smoothFactor = 1 - Math.exp(-15 * delta)
+      groupRef.current.position.lerp(targetPos, smoothFactor)
+
       const currentY = groupRef.current.rotation.y
       const diff = Math.atan2(
         Math.sin(live.rotationY - currentY),
         Math.cos(live.rotationY - currentY)
       )
-      groupRef.current.rotation.y += diff * Math.min(1, delta * 15)
+      groupRef.current.rotation.y += diff * smoothFactor
     }
 
     // engine sound of another vehicle (distance + left/right)

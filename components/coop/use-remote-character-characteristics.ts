@@ -3,20 +3,18 @@ import {useFrame} from '@react-three/fiber'
 import type {RapierRigidBody} from '@react-three/rapier'
 import {RefObject, useRef} from 'react'
 import type {Group} from 'three'
-import {MathUtils, Vector3} from 'three'
+import {MathUtils} from 'three'
 import {
   CarTelemetry,
   ModelCharacteristics
 } from '../cards/visual/ui/use-character-logic'
-
-const _currPos = new Vector3()
 
 export const useRemoteCharacterCharacteristics = (
   groupRef: RefObject<Group | null>,
   userId: string
 ): ModelCharacteristics => {
   const [, coopStore] = useCoopStore()
-  const prevPosRef = useRef(new Vector3())
+  const prevYRef = useRef(0)
   const isInitialized = useRef(false)
 
   const dummyRigidBodyRef = useRef<RapierRigidBody | null>(null)
@@ -56,51 +54,41 @@ export const useRemoteCharacterCharacteristics = (
     }
 
     const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
+    const currentY = groupRef.current.position.y
 
     if (!isInitialized.current) {
-      prevPosRef.current.copy(groupRef.current.position)
+      prevYRef.current = currentY
       isInitialized.current = true
       return
     }
 
-    _currPos.copy(groupRef.current.position)
+    // vertical speed (for jumps, falling, and sled tilting)
+    const verticalSpeed = (currentY - prevYRef.current) / delta
+    prevYRef.current = currentY
 
-    // horizontal and vertical velocity
-    const dx = _currPos.x - prevPosRef.current.x
-    const dz = _currPos.z - prevPosRef.current.z
-    const dy = _currPos.y - prevPosRef.current.y
-
-    const verticalSpeed = dy / delta
-
-    // car nose direction vector
-    const forwardX = Math.sin(groupRef.current.rotation.y)
-    const forwardZ = Math.cos(groupRef.current.rotation.y)
-
-    // scalar product (> 0 forward, < 0 reverse)
-    const forwardMovement = dx * forwardX + dz * forwardZ
-    const signedSpeed = forwardMovement / delta
-
+    // smooth velocity in network player physics (without jumps resulting from dx/dz)
     const smoothedSpeed = MathUtils.lerp(
       characteristicsRef.current.speed,
-      signedSpeed,
-      Math.min(1, delta * 10)
+      live.speed,
+      1 - Math.exp(-12 * delta)
     )
     characteristicsRef.current.speed = smoothedSpeed
     dummyMoveData.current.y = Math.abs(smoothedSpeed) > 0.2 ? 1 : 0
 
-    // car/Sled telemetry
+    // car/sled telemetry
     const prevSpeed = carTelemetryRef.current.currentSpeed
     carTelemetryRef.current.currentSpeed = smoothedSpeed
     carTelemetryRef.current.currentSteer = MathUtils.lerp(
       carTelemetryRef.current.currentSteer,
       live.steer,
-      Math.min(1, delta * 12)
+      1 - Math.exp(-12 * delta)
     )
+
     const rawAccel = (smoothedSpeed - prevSpeed) / delta
     carTelemetryRef.current.acceleration = MathUtils.lerp(
       carTelemetryRef.current.acceleration,
       rawAccel,
-      Math.min(1, delta * 8)
+      1 - Math.exp(-8 * delta)
     )
     carTelemetryRef.current.verticalSpeed = verticalSpeed
 
@@ -110,7 +98,7 @@ export const useRemoteCharacterCharacteristics = (
     if (!live.isFlying) {
       characteristicsRef.current.isJumping = verticalSpeed > 0.5
       characteristicsRef.current.isFalling =
-        verticalSpeed < -0.5 && _currPos.y > 0.5
+        verticalSpeed < -0.5 && currentY > 0.5
       characteristicsRef.current.isPreparingJump = live.isPreparingJump
     } else {
       characteristicsRef.current.isJumping = false
@@ -118,9 +106,7 @@ export const useRemoteCharacterCharacteristics = (
       characteristicsRef.current.isPreparingJump = false
     }
 
-    prevPosRef.current.copy(_currPos)
-
-    // instant actions with liveTransforms without re-rendering
+    // instant actions with liveTransforms
     if (characteristicsRef.current.remoteActions) {
       characteristicsRef.current.remoteActions.isShooting = live.isShooting
       characteristicsRef.current.remoteActions.isSitting = live.isSitting
