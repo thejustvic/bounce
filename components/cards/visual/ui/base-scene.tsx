@@ -1,5 +1,6 @@
 import {Loader} from '@/components/common/loader'
 import tw from '@/components/common/tw-styled-components'
+import {CoopEntities} from '@/components/coop/coop-entities'
 import {Button} from '@/components/daisyui/button'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {BooleanHookState, useBoolean} from '@/hooks/use-boolean'
@@ -82,6 +83,7 @@ export const BasicScene = observer(
                 paused={!isMobile && globalState.is3DSceneLocked}
               >
                 {children}
+                <CoopEntities />
               </Physics>
               <RenderNotifier onFirstFrame={isReady} />
             </Suspense>

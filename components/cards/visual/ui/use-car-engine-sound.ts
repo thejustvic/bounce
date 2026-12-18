@@ -7,7 +7,9 @@ export const useCarEngineSound = (
   updateEngineSound: (
     speedRatio: number,
     isThrottling: boolean,
-    skidAmount?: number
+    skidAmount?: number,
+    volumeMultiplier?: number,
+    pan?: number // -1 (left) .. 0 (center) .. 1 (right)
   ) => void
 } => {
   const audioCtxRef = useRef<AudioContext | null>(null)
@@ -15,6 +17,7 @@ export const useCarEngineSound = (
   const gearOscRef = useRef<OscillatorNode | null>(null)
   const filterRef = useRef<BiquadFilterNode | null>(null)
   const masterGainRef = useRef<GainNode | null>(null)
+  const pannerRef = useRef<StereoPannerNode | null>(null)
 
   // ref for the sound of tires skidding
   const skidGainRef = useRef<GainNode | null>(null)
@@ -41,6 +44,12 @@ export const useCarEngineSound = (
       const ctx = new AudioCtx()
       audioCtxRef.current = ctx
 
+      // creating a common stereo pan for the motor and tires
+      const panner = ctx.createStereoPanner()
+      panner.pan.value = 0
+      panner.connect(ctx.destination)
+      pannerRef.current = panner
+
       // --- 1. THE SOUND OF THE ELECTRIC MOTOR ---
       const mainOsc = ctx.createOscillator()
       mainOsc.type = 'sawtooth'
@@ -65,7 +74,7 @@ export const useCarEngineSound = (
       gearOsc.connect(gearGain)
       gearGain.connect(filter)
       filter.connect(masterGain)
-      masterGain.connect(ctx.destination)
+      masterGain.connect(panner)
 
       mainOsc.start()
       gearOsc.start()
@@ -117,7 +126,7 @@ export const useCarEngineSound = (
       whiteNoise.connect(skidFilter)
       skidFilter.connect(lfoGain)
       lfoGain.connect(skidGain)
-      skidGain.connect(ctx.destination)
+      skidGain.connect(panner)
 
       whiteNoise.start()
       skidLfo.start()
@@ -147,13 +156,16 @@ export const useCarEngineSound = (
   const updateEngineSound = (
     speedRatio: number,
     isThrottling: boolean,
-    skidAmount = 0
+    skidAmount = 0,
+    volumeMultiplier = 1,
+    pan = 0
   ): void => {
     const ctx = audioCtxRef.current
     const mainOsc = mainOscRef.current
     const gearOsc = gearOscRef.current
     const filter = filterRef.current
     const masterGain = masterGainRef.current
+    const panner = pannerRef.current
     const skidGain = skidGainRef.current
     const skidFilter = skidFilterRef.current
     const skidLfo = skidLfoRef.current
@@ -165,6 +177,13 @@ export const useCarEngineSound = (
     const now = ctx.currentTime
     const clampedRatio = Math.max(0, Math.min(1, speedRatio))
     const clampedSkid = Math.max(0, Math.min(1, skidAmount))
+    const clampedMultiplier = Math.max(0, Math.min(1, volumeMultiplier))
+    const clampedPan = Math.max(-1, Math.min(1, pan))
+
+    // updating the panorama (left/right)
+    if (panner) {
+      panner.pan.setTargetAtTime(clampedPan, now, 0.05)
+    }
 
     // a slow, deep, wave-like hum at maximum speed
     const highSpeedFactor = Math.max(0, (clampedRatio - 0.65) / 0.35)
@@ -198,7 +217,9 @@ export const useCarEngineSound = (
 
     const baseVolume = clampedRatio > 0.01 ? 0.02 + clampedRatio * 0.01 : 0
     const targetVolume =
-      (isThrottling ? baseVolume * 1.2 : baseVolume) * cruisingReduction
+      (isThrottling ? baseVolume * 1.2 : baseVolume) *
+      cruisingReduction *
+      clampedMultiplier // multiply the engine volume
 
     mainOsc.frequency.setTargetAtTime(targetMainFreq, now, 0.05)
     gearOsc.frequency.setTargetAtTime(targetGearFreq, now, 0.05)
@@ -209,7 +230,8 @@ export const useCarEngineSound = (
     if (skidGain && skidFilter && skidLfo) {
       // Noise volume (quiet and pleasant, up to 0.06)
       // 1. targetSkidVol: controls volume (0.032 — quiet; 0.015 — barely audible).
-      const targetSkidVol = clampedSkid > 0.05 ? clampedSkid * 0.032 : 0
+      const targetSkidVol =
+        (clampedSkid > 0.05 ? clampedSkid * 0.032 : 0) * clampedMultiplier // multiply the volume of the tires
       // 2. ticking rate (number of beats per second: currently 5.5 to 10.5 Hz)
       const targetLfoFreq = 5.5 + clampedSkid * 5
       // 3. pitch (lower = a duller ticking sound, higher = a sharper, whistling sound)

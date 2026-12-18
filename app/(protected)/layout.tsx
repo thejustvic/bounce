@@ -16,6 +16,7 @@ import {ModalCreateTeamMember} from '@/components/team/modal-create-team-member'
 import {ModalTeam} from '@/components/team/modal-team'
 
 import {Navbar} from '@/components/common/navbar/navbar'
+import {CoopProvider} from '@/components/coop/coop-provider'
 
 export default async function CardsLayout({
   children
@@ -26,6 +27,7 @@ export default async function CardsLayout({
   const serverProfile = await getServerProfile(serverUser)
 
   const currentTeamId = serverProfile?.current_team_id ?? null
+  const userName = serverProfile?.full_name || serverUser?.email || 'Player'
 
   return (
     <TeamProvider currentTeamId={currentTeamId}>
@@ -33,13 +35,19 @@ export default async function CardsLayout({
         <CardsProvider>
           <CardInfoProvider>
             <CardChecklistProvider>
-              <Modals />
-              <Suspense fallback={<Load center />}>
-                <section>
-                  <Navbar />
-                  {children}
-                </section>
-              </Suspense>
+              <CoopProvider
+                userId={serverUser?.id ?? null}
+                userName={userName}
+                teamId={currentTeamId}
+              >
+                <Modals />
+                <Suspense fallback={<Load center />}>
+                  <section>
+                    <Navbar />
+                    {children}
+                  </section>
+                </Suspense>
+              </CoopProvider>
             </CardChecklistProvider>
           </CardInfoProvider>
         </CardsProvider>

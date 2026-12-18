@@ -3,7 +3,14 @@ import {useGLTF} from '@react-three/drei'
 import {useFrame, useGraph} from '@react-three/fiber'
 import {useRapier} from '@react-three/rapier'
 import {useEffect, useMemo, useRef} from 'react'
-import {Group, Mesh, MeshStandardMaterial, Quaternion, Vector3} from 'three'
+import {
+  Color,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  Quaternion,
+  Vector3
+} from 'three'
 import {GLTF, SkeletonUtils} from 'three-stdlib'
 import {ModelCharacteristics} from '../ui/use-character-logic'
 
@@ -38,8 +45,12 @@ type GLTFResult = GLTF & {
 
 interface CarModelProps {
   characteristics: ModelCharacteristics
+  isRemote: boolean
 }
-export const CarModel = ({characteristics}: CarModelProps) => {
+export const CarModel = ({
+  characteristics,
+  isRemote = false
+}: CarModelProps) => {
   const group = useRef<Group>(null)
   const bodyGroup = useRef<Group>(null)
   const {rapier, world} = useRapier()
@@ -64,6 +75,15 @@ export const CarModel = ({characteristics}: CarModelProps) => {
   const smoothPitch = useRef(0)
   const smoothRoll = useRef(0)
 
+  // cloning the material for the taillights specifically for this car
+  const rearLightsMat = useMemo(() => {
+    const mat = materials['rear lights'].clone()
+    mat.emissive = new Color('#ff0000')
+    mat.emissiveIntensity = 0.2
+    mat.toneMapped = false
+    return mat
+  }, [materials])
+
   useEffect(() => {
     // changing the rotation order for the front wheels
     if (wheelFL_Group.current) {
@@ -75,17 +95,41 @@ export const CarModel = ({characteristics}: CarModelProps) => {
   }, [])
 
   useFrame((_state, delta) => {
-    if (characteristics.is3DSceneLocked) {
+    if (!isRemote && characteristics.is3DSceneLocked) {
       return
     }
 
     const telemetry = characteristics.carTelemetryRef?.current
-    const rigidBody = characteristics.rigidBodyRef?.current
-    if (!telemetry || !rigidBody) {
+    if (!telemetry) {
       return
     }
+    // if null is passed to castRayAndGetNormal, Rapier may throw an error,
+    // whereas undefined is correctly interpreted as a missing optional argument
+    const rigidBody = characteristics.rigidBodyRef?.current ?? undefined
 
     const {currentSpeed, currentSteer, acceleration} = telemetry
+
+    // braking: moving forward (currentSpeed > 0.3), but slowing down sharply (acceleration < -2.5)
+    const isBraking = currentSpeed > 0.3 && acceleration < -2.5
+    // reverse: the vehicle is rolling or moving backward (currentSpeed < -0.2)
+    const isReversing = currentSpeed < -0.2
+
+    if (isReversing) {
+      // white reversing light
+      rearLightsMat.color.set('#ffffff')
+      rearLightsMat.emissive.set('#e0f2fe')
+      rearLightsMat.emissiveIntensity = 1.8
+    } else if (isBraking) {
+      // bright red stop light
+      rearLightsMat.color.set('#ef4444')
+      rearLightsMat.emissive.set('#ff1111')
+      rearLightsMat.emissiveIntensity = 2.2
+    } else {
+      // standard dimensions
+      rearLightsMat.color.set('#991b1b')
+      rearLightsMat.emissive.set('#ff0000')
+      rearLightsMat.emissiveIntensity = 0.25
+    }
 
     // front wheel turning precisely matches the physical angle of the steering wheel
     if (wheelFL_Group.current) {
@@ -155,7 +199,7 @@ export const CarModel = ({characteristics}: CarModelProps) => {
         rapier.QueryFilterFlags.EXCLUDE_DYNAMIC,
         undefined,
         undefined,
-        rigidBody // <-- виключає власний колайдер гравця
+        rigidBody // <-- excludes the player's own collider
       )
       const rearHit = world.castRayAndGetNormal(
         new rapier.Ray(rearOrigin, {x: 0, y: -1, z: 0}),
@@ -164,7 +208,7 @@ export const CarModel = ({characteristics}: CarModelProps) => {
         rapier.QueryFilterFlags.EXCLUDE_DYNAMIC,
         undefined,
         undefined,
-        rigidBody // <-- виключає власний колайдер гравця
+        rigidBody // <-- excludes the player's own collider
       )
 
       const bothGrounded = Boolean(frontHit && rearHit)
@@ -262,7 +306,7 @@ export const CarModel = ({characteristics}: CarModelProps) => {
           castShadow
           receiveShadow
           geometry={nodes.Cube006_5.geometry}
-          material={materials['rear lights']}
+          material={rearLightsMat}
         />
       </group>
       <group ref={wheelFL_Group} position={[-1.725, 0.858, 1.745]}>

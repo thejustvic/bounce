@@ -1,15 +1,17 @@
+import {useCoopStore} from '@/components/coop/coop-store'
 import {useGlobalStore} from '@/components/global-provider/global-store'
+import {useFrame, useThree} from '@react-three/fiber'
 import type {RapierRigidBody} from '@react-three/rapier'
 import {CapsuleCollider, RigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
-import {RefObject, useMemo, useRef} from 'react'
-import type {Group} from 'three'
-import {CardVisualType, PlayerSizeType} from '../../types'
+import {RefObject, useEffect, useMemo, useRef} from 'react'
+import {Euler, Quaternion, type Group} from 'three'
+import {PlayerSizeType} from '../../types'
 import {BunnyModel} from '../components/bunny-model'
 import {CarModel} from '../components/car-model'
 import {HumanModel} from '../components/human-model'
 import {SteampunkSleighXmasModel} from '../components/steampunk-sleigh-xmas-model'
-import {usePlayerControls} from '../utils/helpers'
+import {getPlayerStartPosition, usePlayerControls} from '../utils/helpers'
 import {Vector2} from './joystick'
 import {
   HeadPointType,
@@ -35,9 +37,18 @@ const sittingSpeed = 1
 const walkSpeed = 2
 const runSpeed = 6
 
+const _euler = new Euler()
+const _quat = new Quaternion()
+
 export const BaseCharacter = observer(
   ({moveData, lookData, rigidBodyRef}: BaseCharacterProps) => {
     const [globalState, globalStore] = useGlobalStore()
+    const {camera} = useThree()
+    const [coopState, coopStore] = useCoopStore()
+    const lastSentTime = useRef(0)
+    const lastPos = useRef<[number, number, number]>([0, 0, 0])
+    const lastRotY = useRef(0)
+    const lastSteer = useRef(0) // ref for the last steering angle:
 
     const is3DSceneLocked = globalState.is3DSceneLocked
     const playerSize = globalState.playerSize
@@ -63,7 +74,10 @@ export const BaseCharacter = observer(
       onUnlock: () => globalStore.setIs3DSceneLocked(true)
     })
 
-    const {shift, sitDown} = usePlayerControls({is3DSceneLocked})
+    const {shift, sitDown, leftClick} = usePlayerControls({
+      is3DSceneLocked,
+      withClickTimer: true
+    })
 
     const isVehicle = playerSize === 'car' || playerSize === 'sleigh'
     const speed = sitDown
@@ -103,6 +117,87 @@ export const BaseCharacter = observer(
     const {argsCapsuleCollider, positionCapsuleCollider} =
       getCapsuleColliderProps(playerSize)
 
+    // track changes in action states and instantly send them to other players
+    useEffect(() => {
+      if (!coopState.isConnected) {
+        return
+      }
+      coopStore.sendAction({
+        isShooting: leftClick,
+        isSitting: sitDown,
+        isPreparingJump: characteristics.isPreparingJump,
+        is3DSceneLocked
+      })
+    }, [
+      coopState.isConnected,
+      coopStore,
+      leftClick,
+      sitDown,
+      characteristics.isPreparingJump,
+      is3DSceneLocked
+    ])
+
+    useFrame(({clock}) => {
+      if (!rigidBodyRef.current || !coopState.isConnected) {
+        return
+      }
+
+      const now = clock.getElapsedTime()
+      if (now - lastSentTime.current < 0.05) {
+        return
+      }
+
+      const t = rigidBodyRef.current.translation()
+
+      // for cars, we take the rotation of the physical body, for a pedestrian, the rotation of the camera along Y
+      let rotY = 0
+      if (isVehicle) {
+        const r = rigidBodyRef.current.rotation()
+        _quat.set(r.x, r.y, r.z, r.w)
+        _euler.setFromQuaternion(_quat, 'YXZ')
+        rotY = _euler.y
+      } else if (!isThirdPersonView) {
+        // first-person: rotation following the camera
+        _euler.setFromQuaternion(camera.quaternion, 'YXZ')
+        rotY = _euler.y + Math.PI
+      } else {
+        // third-person view: update the angle ONLY if the player is moving horizontally
+        const vel = rigidBodyRef.current.linvel()
+        const horizontalSpeed = Math.hypot(vel.x, vel.z)
+        if (horizontalSpeed > 0.2) {
+          rotY = Math.atan2(vel.x, vel.z) // direction of model movement
+        } else {
+          rotY = lastRotY.current // keep the previous turn when standing
+        }
+      }
+
+      const currentSteer = isVehicle
+        ? (characteristics.carTelemetryRef.current?.currentSteer ?? 0)
+        : 0
+
+      const moved =
+        Math.abs(t.x - lastPos.current[0]) > 0.01 ||
+        Math.abs(t.y - lastPos.current[1]) > 0.01 ||
+        Math.abs(t.z - lastPos.current[2]) > 0.01 ||
+        Math.abs(rotY - lastRotY.current) > 0.02 ||
+        Math.abs(currentSteer - lastSteer.current) > 0.03
+
+      if (moved) {
+        const currentPos: [number, number, number] = [t.x, t.y, t.z]
+        coopStore.sendTransform(
+          currentPos,
+          rotY,
+          playerSize,
+          characteristics.isFlying,
+          currentSteer
+        )
+        lastPos.current = currentPos
+        lastRotY.current = rotY
+        lastSteer.current = currentSteer
+        lastSentTime.current = now
+      }
+    })
+
     return (
       <RigidBody
         ref={rigidBodyRef}
@@ -118,10 +213,10 @@ export const BaseCharacter = observer(
       >
         <group ref={visualRef}>
           {/* visual */}
-          {getModel({
-            playerSize,
-            characteristics
-          })}
+          <ModelRenderer
+            playerSize={playerSize}
+            characteristics={characteristics}
+          />
           {/* physics collider */}
           <CapsuleCollider
             args={argsCapsuleCollider}
@@ -134,33 +229,6 @@ export const BaseCharacter = observer(
     )
   }
 )
-
-const getPlayerStartPosition = (
-  selectedVisualMode: CardVisualType[number] | undefined,
-  playerSize: PlayerSizeType[number]
-): [number, number, number] => {
-  const spawnHeight = playerSize === 'sleigh' ? 0.8 : 0
-  const ocean: [number, number, number] = [0, spawnHeight, 100]
-  const land: [number, number, number] = [0, spawnHeight, 121]
-
-  switch (selectedVisualMode) {
-    case 'spring': {
-      return land
-    }
-    case 'summer': {
-      return ocean
-    }
-    case 'autumn': {
-      return land
-    }
-    case 'winter': {
-      return land
-    }
-    default: {
-      return land
-    }
-  }
-}
 
 const getJumpForce = (playerSize: PlayerSizeType[number]) => {
   const human = 4
@@ -195,10 +263,10 @@ const getHeadPoint = ({
   sitDown,
   isThirdPersonView
 }: HeadPintProps): HeadPointType => {
-  const human = sitDown ? {x: 0, y: 1.1, z: -0.6} : {x: 0.05, y: 2.1, z: -0.6} // z: -0.5 відсуне камеру трохи вперед
+  const human = sitDown ? {x: 0, y: 1.1, z: -0.6} : {x: 0.05, y: 2.1, z: -0.6} // z: -0.5 will move the camera a bit forward
   const bunny = {x: 0, y: 1.1, z: -0.5}
   const car = {x: 0, y: 0.9, z: 0.3}
-  const sleigh = {x: 0, y: 1.2, z: -0.5} // z: -0.5 — трохи назад, оскільки корпус дивиться у +Z
+  const sleigh = {x: 0, y: 1.2, z: -0.5} // z: -0.5 — a little back, since the body is looking in +Z
 
   if (isThirdPersonView) {
     const human = sitDown ? {x: 0, y: 1.1, z: 0} : {x: 0.05, y: 2.1, z: 0}
@@ -266,28 +334,42 @@ const getCapsuleColliderProps = (
   }
 }
 
-interface ModelProps {
+interface ModelRendererProps {
   playerSize: PlayerSizeType[number]
   characteristics: ModelCharacteristics
+  isRemote?: boolean
 }
-const getModel = (props: ModelProps) => {
-  const {playerSize, characteristics} = props
-
+export const ModelRenderer = ({
+  playerSize,
+  characteristics,
+  isRemote = false
+}: ModelRendererProps) => {
   switch (playerSize) {
     case 'human': {
-      return <HumanModel characteristics={characteristics} />
+      return (
+        <HumanModel characteristics={characteristics} isRemote={isRemote} />
+      )
     }
     case 'bunny': {
-      return <BunnyModel characteristics={characteristics} />
+      return (
+        <BunnyModel characteristics={characteristics} isRemote={isRemote} />
+      )
     }
     case 'car': {
-      return <CarModel characteristics={characteristics} />
+      return <CarModel characteristics={characteristics} isRemote={isRemote} />
     }
     case 'sleigh': {
-      return <SteampunkSleighXmasModel characteristics={characteristics} />
+      return (
+        <SteampunkSleighXmasModel
+          characteristics={characteristics}
+          isRemote={isRemote}
+        />
+      )
     }
     default: {
-      return <HumanModel characteristics={characteristics} />
+      return (
+        <HumanModel characteristics={characteristics} isRemote={isRemote} />
+      )
     }
   }
 }

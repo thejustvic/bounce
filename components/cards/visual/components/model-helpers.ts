@@ -169,13 +169,14 @@ const rotationAxis = new Vector3(0, 1, 0)
 
 export const useMoveForwardCamera = (
   group: RefObject<Group | null>,
-  characteristics: ModelCharacteristics
+  characteristics: ModelCharacteristics,
+  isRemote = false
 ): void => {
   const {is3DSceneLocked, isThirdPersonView, moveData} = characteristics
   const controls = usePlayerControls({is3DSceneLocked})
 
   useFrame((state, delta) => {
-    if (is3DSceneLocked || !group.current) {
+    if (is3DSceneLocked || !group.current || isRemote) {
       return
     }
 

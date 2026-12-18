@@ -26,6 +26,7 @@ type GLTFResult = GLTF & {
 
 interface SleighModelProps {
   characteristics: ModelCharacteristics
+  isRemote: boolean
 }
 
 export const SteampunkSleighXmasModel = ({

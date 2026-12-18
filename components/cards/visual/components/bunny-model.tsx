@@ -42,16 +42,22 @@ type GLTFResult = GLTF & {
 
 interface BunnyModelProps {
   characteristics: ModelCharacteristics
+  isRemote?: boolean
 }
-export const BunnyModel = ({characteristics}: BunnyModelProps) => {
+export const BunnyModel = ({
+  characteristics,
+  isRemote = false
+}: BunnyModelProps) => {
   const group = useRef<Group>(null)
   const {scene, animations} = useGLTF('/models/bunny.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
   const {actions} = useAnimations(animations, group)
-  const controls = usePlayerControls({
-    is3DSceneLocked: characteristics.is3DSceneLocked,
-    withClickTimer: true // for Weapon animation
+
+  // listen to the keyboard ONLY if it is the local player
+  const localControls = usePlayerControls({
+    is3DSceneLocked: isRemote ? true : characteristics.is3DSceneLocked,
+    withClickTimer: !isRemote
   })
 
   const [currentAction, setCurrentAction] = useState<ActionNameBunny>('Idle')
@@ -77,14 +83,26 @@ export const BunnyModel = ({characteristics}: BunnyModelProps) => {
   }, [currentAction, actions])
 
   useFrame(() => {
-    const nextAction = getNextActionBunny(controls, characteristics)
+    // for a remote player, simulate a W key press if they are moving
+    const activeControls = isRemote
+      ? {
+          ...localControls,
+          forward: characteristics.speed > 0.2,
+          shift: characteristics.speed > 0.2 && characteristics.speed <= 3,
+          sitDown: Boolean(characteristics.remoteActions?.isSitting),
+          leftClick: Boolean(characteristics.remoteActions?.isShooting)
+        }
+      : localControls
+
+    const nextAction = getNextActionBunny(activeControls, characteristics)
 
     if (nextAction !== currentAction) {
       setCurrentAction(nextAction)
     }
   })
 
-  useMoveForwardCamera(group, characteristics)
+  // rotate the model behind the camera ONLY for the local player
+  useMoveForwardCamera(group, characteristics, isRemote)
 
   return (
     <group ref={group} dispose={null} scale={0.5}>

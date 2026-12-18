@@ -1,5 +1,6 @@
 /* eslint-disable max-lines-per-function */
 import {useEffect, useRef, useState} from 'react'
+import {CardVisualType, PlayerSizeType} from '../../types'
 
 const clickTimer = 850
 
@@ -175,4 +176,31 @@ export const pluralize = (
   suffix = 's'
 ): string => {
   return `${count} ${noun}${count !== 1 ? suffix : ''}`
+}
+
+export const getPlayerStartPosition = (
+  selectedVisualMode: CardVisualType[number] | undefined,
+  playerSize: PlayerSizeType[number]
+): [number, number, number] => {
+  const spawnHeight = playerSize === 'sleigh' ? 0.8 : 0
+  const ocean: [number, number, number] = [0, spawnHeight, 100]
+  const land: [number, number, number] = [0, spawnHeight, 121]
+
+  switch (selectedVisualMode) {
+    case 'spring': {
+      return land
+    }
+    case 'summer': {
+      return ocean
+    }
+    case 'autumn': {
+      return land
+    }
+    case 'winter': {
+      return land
+    }
+    default: {
+      return land
+    }
+  }
 }
