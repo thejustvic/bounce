@@ -1,5 +1,6 @@
 import {useCoopStore} from '@/components/coop/coop-store'
 import {useGlobalStore} from '@/components/global-provider/global-store'
+import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {useFrame, useThree} from '@react-three/fiber'
 import type {RapierRigidBody} from '@react-three/rapier'
 import {CapsuleCollider, RigidBody} from '@react-three/rapier'
@@ -42,6 +43,7 @@ const _quat = new Quaternion()
 
 export const BaseCharacter = observer(
   ({moveData, lookData, rigidBodyRef}: BaseCharacterProps) => {
+    const {user} = useSupabase()
     const [globalState, globalStore] = useGlobalStore()
     const {camera} = useThree()
     const [coopState, coopStore] = useCoopStore()
@@ -49,6 +51,7 @@ export const BaseCharacter = observer(
     const lastPos = useRef<[number, number, number]>([0, 0, 0])
     const lastRotY = useRef(0)
     const lastSteer = useRef(0) // ref for the last steering angle
+    const wasMovingRef = useRef(false)
 
     const is3DSceneLocked = globalState.is3DSceneLocked
     const playerSize = globalState.playerSize
@@ -63,6 +66,16 @@ export const BaseCharacter = observer(
           : 0,
         0
       ],
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      []
+    )
+    const startPosition = useMemo(
+      () =>
+        getPlayerStartPosition(
+          globalState.selectedVisualMode,
+          playerSize,
+          user?.id // passing the current user's ID
+        ),
       // eslint-disable-next-line react-hooks/exhaustive-deps
       []
     )
@@ -184,17 +197,22 @@ export const BaseCharacter = observer(
         Math.abs(currentSpeed) > 0.1 ||
         Math.abs(vel.y) > 0.1
 
-      if (moved) {
+      if (moved || wasMovingRef.current) {
+        wasMovingRef.current = moved
         const currentPos: [number, number, number] = [t.x, t.y, t.z]
-        coopStore.sendTransform(
-          currentPos,
-          rotY,
-          playerSize,
-          characteristics.isFlying,
-          currentSteer,
-          currentSpeed,
-          vel.y
-        )
+        coopStore.sendTransform({
+          position: currentPos,
+          rotationY: rotY,
+          playerSize: playerSize,
+          isFlying: characteristics.isFlying,
+          steer: currentSteer,
+          speed: moved ? currentSpeed : 0, // when any player releases the movement keys, a final packet with speed: 0 is guaranteed to stop their animation for everyone in the room
+          verticalSpeed: vel.y,
+          isShooting: leftClick,
+          isSitting: sitDown,
+          isPreparingJump: characteristics.isPreparingJump,
+          is3DSceneLocked
+        })
         lastPos.current = currentPos
         lastRotY.current = rotY
         lastSteer.current = currentSteer
@@ -205,10 +223,7 @@ export const BaseCharacter = observer(
     return (
       <RigidBody
         ref={rigidBodyRef}
-        position={getPlayerStartPosition(
-          globalState.selectedVisualMode,
-          playerSize
-        )}
+        position={startPosition}
         rotation={initialRotation}
         gravityScale={playerSize === 'sleigh' ? 0 : 1}
         colliders={false}

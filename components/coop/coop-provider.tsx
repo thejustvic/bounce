@@ -36,7 +36,8 @@ export const CoopProvider = observer(
 
       const cleanup = store.connect(roomId, {
         position: initialPosition,
-        playerSize: globalState.playerSize
+        playerSize: globalState.playerSize,
+        selectedVisualMode: globalState.selectedVisualMode
       })
 
       return cleanup

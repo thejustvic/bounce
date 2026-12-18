@@ -1,6 +1,6 @@
 import {PlayerSizeType} from '@/components/cards/types'
 import {CoopPlayer, useCoopStore} from '@/components/coop/coop-store'
-import {Html} from '@react-three/drei'
+import {Center, Text3D} from '@react-three/drei'
 import {useFrame, useThree} from '@react-three/fiber'
 import {useMemo, useRef} from 'react'
 import type {Group} from 'three'
@@ -8,6 +8,7 @@ import {MathUtils, Vector3} from 'three'
 import {ModelRenderer} from '../cards/visual/ui/base-character'
 import {useCarEngineSound} from '../cards/visual/ui/use-car-engine-sound'
 import {getPlayerStartPosition} from '../cards/visual/utils/helpers'
+import {Loader3D} from '../common/loader/loader-3d'
 import {useGlobalStore} from '../global-provider/global-store'
 import {useRemoteCharacterCharacteristics} from './use-remote-character-characteristics'
 
@@ -22,15 +23,15 @@ const MAX_CAR_SPEED = 12 // like in BaseCharacter for cars
 const getNameTagHeight = (playerSize: PlayerSizeType[number]): number => {
   switch (playerSize) {
     case 'human':
-      return 2.4
+      return 3
     case 'bunny':
-      return 1.4
+      return 2
     case 'car':
-      return 1.3
+      return 2
     case 'sleigh':
-      return 1.5
+      return 2
     default:
-      return 2.4
+      return 3
   }
 }
 
@@ -38,13 +39,19 @@ export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
   const [globalState] = useGlobalStore()
   const [, coopStore] = useCoopStore()
   const groupRef = useRef<Group>(null)
+  const nameTagGroupRef = useRef<Group>(null)
+  const lockGroupRef = useRef<Group>(null)
   const {camera} = useThree()
 
   // set the initial position once during mounting to avoid jumps during re-renders
   const initialPosition = useMemo<[number, number, number]>(
     () =>
       coopStore.liveTransforms.get(player.userId)?.position ??
-      getPlayerStartPosition(globalState.selectedVisualMode, player.playerSize),
+      getPlayerStartPosition(
+        globalState.selectedVisualMode,
+        player.playerSize,
+        player.userId
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   )
@@ -66,6 +73,16 @@ export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
     const live = coopStore.liveTransforms.get(player.userId)
     if (!live) {
       return
+    }
+
+    // turn the entire unit (nickname + menu badge) to face the camera
+    if (nameTagGroupRef.current) {
+      nameTagGroupRef.current.lookAt(camera.position)
+    }
+
+    // toggling the visibility of a 3D menu badge without a React re-render
+    if (lockGroupRef.current) {
+      lockGroupRef.current.visible = live.is3DSceneLocked
     }
 
     targetPos.set(...live.position)
@@ -137,16 +154,36 @@ export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
 
   return (
     <group ref={groupRef} position={initialPosition}>
-      <Html
+      <group
+        ref={nameTagGroupRef}
         position={[0, getNameTagHeight(player.playerSize), 0]}
-        center
-        distanceFactor={10}
       >
-        <div className="px-2 py-0.5 rounded bg-black/60 text-white text-xs whitespace-nowrap pointer-events-none select-none">
-          {player.name}
-        </div>
-      </Html>
-
+        <Center>
+          {/* 3D indicator when the player is afk */}
+          <group ref={lockGroupRef} position={[0, 0.45, 0]} visible={false}>
+            <Loader3D text="afk" position={[0, 0, 0]} />
+          </group>
+          {/* simple 3D nickname */}
+          <Text3D
+            font={'/OpenSans_Regular.json'}
+            size={0.24}
+            height={0.024}
+            bevelEnabled
+            bevelSize={0.024}
+            bevelThickness={0.1}
+            curveSegments={6}
+            bevelSegments={3}
+          >
+            {player.name}
+            <meshBasicMaterial
+              color="white"
+              transparent
+              opacity={0.7}
+              depthWrite={false}
+            />
+          </Text3D>
+        </Center>
+      </group>
       <ModelRenderer
         playerSize={player.playerSize}
         characteristics={characteristics}
