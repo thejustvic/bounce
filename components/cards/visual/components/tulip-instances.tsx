@@ -17,7 +17,8 @@ import {
 } from 'three'
 import type {GLTF} from 'three-stdlib'
 import {Card, GameModeType} from '../../types'
-import type {PositionType} from '../ui/tulip'
+
+import {PositionType} from '../utils/helpers'
 import {EggsGLTFResult, EggsModel, useEggModels} from './eggs-model'
 
 type GLTFResult = GLTF & {

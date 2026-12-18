@@ -13,13 +13,14 @@ import {CardInfoStore, useCardInfoStore} from '../../card-info/card-info-store'
 import {getSearchCard} from '../../get-search-card'
 import {Card} from '../../types'
 import {TreeModel} from '../components/tree-model'
+import {
+  createSeededRandom,
+  hashStringToSeed,
+  seededRandomRange
+} from '../utils/helpers'
 import {BaseSphere} from './base-sphere'
 
 type Position = [number, number, number]
-
-const randomRange = (min: number, max: number): number => {
-  return Math.random() * (max - min) + min
-}
 
 /**
  * helper function to calculate distance between two 3d points
@@ -37,37 +38,38 @@ interface SphereData {
 }
 
 /**
- * generates random points on the cone's surface using rejection sampling to prevent overlap.
+ *  generates deterministic non-overlapping points on the cone's surface
  */
 const generateNonOverlappingPoints = ({
   numberOfSpheres: count,
   coneRadius,
   coneHeight,
-  minRequiredDistance: minDistance
+  minRequiredDistance: minDistance,
+  seedKey = 'default-cone-seed'
 }: {
   numberOfSpheres: number
   coneRadius: number
   coneHeight: number
-  minRequiredDistance: number // minimum center-to-center distance required
+  minRequiredDistance: number
+  seedKey?: string
 }): SphereData[] => {
+  const random = createSeededRandom(hashStringToSeed(seedKey))
   const points: SphereData[] = []
-  const maxAttemptsPerPoint = 1000 // prevent infinite loops if cone is full
+  const maxAttemptsPerPoint = 1000
   let attempts = 0
 
   while (points.length < count && attempts < count * maxAttemptsPerPoint) {
     attempts++
 
-    // 1. generate a candidate random point
-    const topThreshold = 0.2 // e.g. 0.2 to remove the top 20% of cone
-    const h_frac = (1 - Math.sqrt(Math.random())) * (1 - topThreshold)
-    const theta = randomRange(0, Math.PI * 2)
+    const topThreshold = 0.2
+    const h_frac = (1 - Math.sqrt(random())) * (1 - topThreshold)
+    const theta = seededRandomRange(random, 0, Math.PI * 2)
     const sphereY = -coneHeight / 2 + h_frac * coneHeight
     const currentRadius = coneRadius * (1 - h_frac)
     const sphereX = currentRadius * Math.cos(theta)
     const sphereZ = currentRadius * Math.sin(theta)
     const candidatePoint: Position = [sphereX, sphereY, sphereZ]
 
-    // 2. check for overlap with existing points
     let isOverlapping = false
     for (const existingPoint of points) {
       if (
@@ -75,21 +77,14 @@ const generateNonOverlappingPoints = ({
         minDistance
       ) {
         isOverlapping = true
-        break // overlap found, reject this point
+        break
       }
     }
 
-    // 3. if no overlap, accept the point
     if (!isOverlapping) {
-      points.push({position: candidatePoint, theta: theta})
-      attempts = 0 // reset attempts counter for the *next* point
+      points.push({position: candidatePoint, theta})
+      attempts = 0
     }
-  }
-
-  if (points.length < count) {
-    console.warn(
-      `could only place ${points.length} spheres without overlap after maximum attempts.`
-    )
   }
 
   return points
@@ -187,7 +182,9 @@ const useMainSequence = ({
           numberOfSpheres: checklist?.length ?? 0,
           coneRadius,
           coneHeight,
-          minRequiredDistance
+          minRequiredDistance,
+          // same seed for all players in this game
+          seedKey: `${card?.id ?? 'tree'}-${checklist?.length ?? 0}`
         })
         updateSpherePositions(newData)
         //grow spheres
@@ -222,6 +219,7 @@ export const ConeWithSpheres = observer(() => {
     card: card,
     checklist: checklist
   })
+
   const {
     treeGroundY,
     baseTreeScale,
@@ -233,6 +231,7 @@ export const ConeWithSpheres = observer(() => {
     sphereRadius,
     minRequiredDistance
   } = getBaseConstant(checklist)
+
   useMainSequence({
     updateShouldShrink,
     updateSpherePositions,
@@ -244,6 +243,7 @@ export const ConeWithSpheres = observer(() => {
     coneHeight,
     minRequiredDistance
   })
+
   useFrame((_state, delta) => {
     if (treeRef.current) {
       easing.damp3(

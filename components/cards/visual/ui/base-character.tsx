@@ -126,6 +126,7 @@ export const BaseCharacter = observer(
         isShooting: leftClick,
         isSitting: sitDown,
         isPreparingJump: characteristics.isPreparingJump,
+        isFlying: characteristics.isFlying,
         is3DSceneLocked
       })
     }, [
@@ -134,6 +135,7 @@ export const BaseCharacter = observer(
       leftClick,
       sitDown,
       characteristics.isPreparingJump,
+      characteristics.isFlying,
       is3DSceneLocked
     ])
 
@@ -148,8 +150,8 @@ export const BaseCharacter = observer(
       }
 
       const t = rigidBodyRef.current.translation()
+      const vel = rigidBodyRef.current.linvel()
 
-      // for cars, we take the rotation of the physical body, for a pedestrian, the rotation of the camera along Y
       let rotY = 0
       if (isVehicle) {
         const r = rigidBodyRef.current.rotation()
@@ -157,18 +159,12 @@ export const BaseCharacter = observer(
         _euler.setFromQuaternion(_quat, 'YXZ')
         rotY = _euler.y
       } else if (!isThirdPersonView) {
-        // first-person: rotation following the camera
         _euler.setFromQuaternion(camera.quaternion, 'YXZ')
         rotY = _euler.y + Math.PI
       } else {
-        // third-person view: update the angle ONLY if the player is moving horizontally
-        const vel = rigidBodyRef.current.linvel()
         const horizontalSpeed = Math.hypot(vel.x, vel.z)
-        if (horizontalSpeed > 0.2) {
-          rotY = Math.atan2(vel.x, vel.z) // direction of model movement
-        } else {
-          rotY = lastRotY.current // keep the previous turn when standing
-        }
+        rotY =
+          horizontalSpeed > 0.2 ? Math.atan2(vel.x, vel.z) : lastRotY.current
       }
 
       const currentSteer = isVehicle
@@ -177,17 +173,16 @@ export const BaseCharacter = observer(
 
       const currentSpeed = isVehicle
         ? (characteristics.carTelemetryRef.current?.currentSpeed ?? 0)
-        : Math.hypot(
-            rigidBodyRef.current.linvel().x,
-            rigidBodyRef.current.linvel().z
-          )
+        : Math.hypot(vel.x, vel.z)
 
       const moved =
         Math.abs(t.x - lastPos.current[0]) > 0.01 ||
         Math.abs(t.y - lastPos.current[1]) > 0.01 ||
         Math.abs(t.z - lastPos.current[2]) > 0.01 ||
         Math.abs(rotY - lastRotY.current) > 0.02 ||
-        Math.abs(currentSteer - lastSteer.current) > 0.03
+        Math.abs(currentSteer - lastSteer.current) > 0.03 ||
+        Math.abs(currentSpeed) > 0.1 ||
+        Math.abs(vel.y) > 0.1
 
       if (moved) {
         const currentPos: [number, number, number] = [t.x, t.y, t.z]
@@ -197,7 +192,8 @@ export const BaseCharacter = observer(
           playerSize,
           characteristics.isFlying,
           currentSteer,
-          currentSpeed
+          currentSpeed,
+          vel.y
         )
         lastPos.current = currentPos
         lastRotY.current = rotY

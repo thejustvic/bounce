@@ -62,48 +62,38 @@ export const useRemoteCharacterCharacteristics = (
       return
     }
 
-    // vertical speed (for jumps, falling, and sled tilting)
-    const verticalSpeed = (currentY - prevYRef.current) / delta
     prevYRef.current = currentY
 
     // smooth velocity in network player physics (without jumps resulting from dx/dz)
     const smoothedSpeed = MathUtils.lerp(
       characteristicsRef.current.speed,
       live.speed,
-      1 - Math.exp(-12 * delta)
+      1 - Math.exp(-15 * delta)
     )
     characteristicsRef.current.speed = smoothedSpeed
     dummyMoveData.current.y = Math.abs(smoothedSpeed) > 0.2 ? 1 : 0
 
-    // car/sled telemetry
     const prevSpeed = carTelemetryRef.current.currentSpeed
     carTelemetryRef.current.currentSpeed = smoothedSpeed
     carTelemetryRef.current.currentSteer = MathUtils.lerp(
       carTelemetryRef.current.currentSteer,
       live.steer,
-      1 - Math.exp(-12 * delta)
+      1 - Math.exp(-15 * delta)
     )
-
-    const rawAccel = (smoothedSpeed - prevSpeed) / delta
-    carTelemetryRef.current.acceleration = MathUtils.lerp(
-      carTelemetryRef.current.acceleration,
-      rawAccel,
-      1 - Math.exp(-8 * delta)
-    )
-    carTelemetryRef.current.verticalSpeed = verticalSpeed
-
-    // the state of flight, jumping, and falling
-    characteristicsRef.current.isFlying = live.isFlying
+    carTelemetryRef.current.acceleration = (smoothedSpeed - prevSpeed) / delta
+    carTelemetryRef.current.verticalSpeed = live.verticalSpeed
 
     if (!live.isFlying) {
-      characteristicsRef.current.isJumping = verticalSpeed > 0.5
+      characteristicsRef.current.isJumping = live.verticalSpeed > 0.5
       characteristicsRef.current.isFalling =
-        verticalSpeed < -0.5 && currentY > 0.5
+        live.verticalSpeed < -0.5 && currentY > 0.5
       characteristicsRef.current.isPreparingJump = live.isPreparingJump
+      characteristicsRef.current.isFlying = false
     } else {
       characteristicsRef.current.isJumping = false
       characteristicsRef.current.isFalling = false
       characteristicsRef.current.isPreparingJump = false
+      characteristicsRef.current.isFlying = live.isFlying
     }
 
     // instant actions with liveTransforms

@@ -20,6 +20,7 @@ export interface LivePlayerTransform {
   rotationY: number
   steer: number
   speed: number
+  verticalSpeed: number
   isFlying: boolean
   isShooting: boolean
   isSitting: boolean
@@ -111,6 +112,7 @@ export class CoopStore {
                   rotationY: p.rotationY ?? 0,
                   steer: p.steer ?? 0,
                   speed: p.speed ?? 0,
+                  verticalSpeed: p.verticalSpeed ?? 0,
                   isFlying: Boolean(p.isFlying),
                   isShooting: false,
                   isSitting: false,
@@ -166,7 +168,8 @@ export class CoopStore {
           rotationY: payload.rotationY,
           steer: payload.steer ?? prev?.steer ?? 0,
           speed: payload.speed ?? prev?.speed ?? 0,
-          isFlying: Boolean(payload.isFlying),
+          verticalSpeed: payload.verticalSpeed ?? prev?.verticalSpeed ?? 0,
+          isFlying: payload.isFlying ?? prev?.isFlying ?? false,
           isShooting: prev?.isShooting ?? false,
           isSitting: prev?.isSitting ?? false,
           isPreparingJump: prev?.isPreparingJump ?? false,
@@ -202,6 +205,9 @@ export class CoopStore {
           if (payload.isPreparingJump !== undefined) {
             current.isPreparingJump = payload.isPreparingJump
           }
+          if (payload.isFlying !== undefined) {
+            current.isFlying = payload.isFlying
+          }
           if (payload.is3DSceneLocked !== undefined) {
             current.is3DSceneLocked = payload.is3DSceneLocked
           }
@@ -232,7 +238,8 @@ export class CoopStore {
     playerSize: PlayerSizeType[number],
     isFlying: boolean,
     steer = 0,
-    speed = 0
+    speed = 0,
+    verticalSpeed = 0
   ): void => {
     this.lastSentState = {position, rotationY, playerSize, isFlying}
     if (!this.state.isConnected) {
@@ -248,7 +255,8 @@ export class CoopStore {
         playerSize,
         isFlying,
         steer,
-        speed
+        speed,
+        verticalSpeed
       }
     })
   }
@@ -257,6 +265,7 @@ export class CoopStore {
     isShooting?: boolean
     isSitting?: boolean
     isPreparingJump?: boolean
+    isFlying?: boolean
     is3DSceneLocked?: boolean
   }): void => {
     if (!this.state.isConnected) {

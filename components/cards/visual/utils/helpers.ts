@@ -2,6 +2,12 @@
 import {useEffect, useRef, useState} from 'react'
 import {CardVisualType, PlayerSizeType} from '../../types'
 
+export interface Point {
+  x: number
+  z: number
+}
+export type PositionType = [x: number, y: number, z: number]
+
 const clickTimer = 850
 
 export type MovementState = {
@@ -203,4 +209,79 @@ export const getPlayerStartPosition = (
       return land
     }
   }
+}
+
+// Utilities for deterministic randomness
+
+// helper function for converting a string (e.g., card.id) into a numeric seed
+export const hashStringToSeed = (str: string): number => {
+  let hash = 2166136261
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
+
+// fast deterministic generator (returns a number from 0 to 1, like Math.random)
+export const createSeededRandom = (seed: number) => {
+  return () => {
+    let t = (seed += 0x6d2b79f5)
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export const seededRandomRange = (
+  random: () => number,
+  min: number,
+  max: number
+): number => {
+  return random() * (max - min) + min
+}
+
+export const generateNonOverlappingPoints = ({
+  numberOfItems,
+  fieldRadius,
+  minRequiredDistance,
+  seedKey = 'default-seed'
+}: {
+  numberOfItems: number
+  fieldRadius: number
+  minRequiredDistance: number
+  seedKey?: string
+}): Point[] => {
+  const random = createSeededRandom(hashStringToSeed(seedKey))
+  const points: Point[] = []
+  const maxAttempts = 1000
+
+  for (let i = 0; i < numberOfItems; i++) {
+    let found = false
+    let attempts = 0
+
+    while (!found && attempts < maxAttempts) {
+      attempts++
+
+      // use a deterministic random()
+      const newPoint: Point = {
+        x: (random() * 2 - 1) * fieldRadius,
+        z: (random() * 2 - 1) * fieldRadius
+      }
+
+      const isOverlapping = points.some(p => {
+        const dx = p.x - newPoint.x
+        const dz = p.z - newPoint.z
+        const distance = Math.sqrt(dx * dx + dz * dz)
+        return distance < minRequiredDistance
+      })
+
+      if (!isOverlapping) {
+        points.push(newPoint)
+        found = true
+      }
+    }
+  }
+
+  return points
 }

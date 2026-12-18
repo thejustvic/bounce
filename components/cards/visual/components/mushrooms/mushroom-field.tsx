@@ -5,7 +5,12 @@ import tw from '@/components/common/tw-styled-components'
 import {Html} from '@react-three/drei'
 import {observer} from 'mobx-react-lite'
 import {Suspense, useMemo} from 'react'
-import {generateNonOverlappingPoints, Point, PositionType} from '../../ui/tulip'
+
+import {
+  generateNonOverlappingPoints,
+  Point,
+  PositionType
+} from '../../utils/helpers'
 import {MushroomInstance, MushroomVariant} from './mushroom-instance'
 import {MushroomInstances} from './mushroom-instances'
 
@@ -52,9 +57,10 @@ export const MushroomField = observer(() => {
 
     const {fieldRadius, minRequiredDistance} = getBaseConstants(checklist)
     const newData = generateNonOverlappingPoints({
-      numberOfItems: itemsCount,
+      numberOfItems: checklist?.length ?? 0,
       fieldRadius,
-      minRequiredDistance
+      minRequiredDistance,
+      seedKey: `${checklist?.[0]?.card_id ?? 'card'}-${checklist?.length ?? 0}`
     })
 
     return calcPositions(newData)

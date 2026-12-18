@@ -75,8 +75,6 @@ export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
       groupRef.current.position.copy(targetPos)
       groupRef.current.rotation.y = live.rotationY
     } else {
-      groupRef.current.position.lerp(targetPos, Math.min(1, delta * 15))
-
       const smoothFactor = 1 - Math.exp(-15 * delta)
       groupRef.current.position.lerp(targetPos, smoothFactor)
 

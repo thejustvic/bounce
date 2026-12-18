@@ -2,21 +2,12 @@
 /* eslint-disable max-lines */
 import tw from '@/components/common/tw-styled-components'
 import {useGlobalStore} from '@/components/global-provider/global-store'
-import {ArrUtil} from '@/utils/arr-util'
 import {Html} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
 import {easing} from 'maath'
 import {observer} from 'mobx-react-lite'
-import {
-  Dispatch,
-  SetStateAction,
-  Suspense,
-  useEffect,
-  useMemo,
-  useRef,
-  useState
-} from 'react'
+import {Suspense, useMemo, useRef, useState} from 'react'
 import {Group} from 'three'
 import {useCardChecklistStore} from '../../card-checklist/card-checklist-store'
 import {Checkbox} from '../../card-checklist/types'
@@ -25,55 +16,8 @@ import {getSearchCard} from '../../get-search-card'
 import {Card, PlayerSizeType} from '../../types'
 import {LawnInstances} from '../components/lawn-instances'
 import {TulipInstances} from '../components/tulip-instances'
-
-export interface Point {
-  x: number
-  z: number
-}
-
-export type PositionType = [x: number, y: number, z: number]
-
-export const generateNonOverlappingPoints = ({
-  numberOfItems,
-  fieldRadius,
-  minRequiredDistance
-}: {
-  numberOfItems: number
-  fieldRadius: number
-  minRequiredDistance: number
-}): Point[] => {
-  const points: Point[] = []
-  const maxAttempts = 1000 // protection against infinite loop if there is not enough space
-
-  for (let i = 0; i < numberOfItems; i++) {
-    let found = false
-    let attempts = 0
-
-    while (!found && attempts < maxAttempts) {
-      attempts++
-
-      const newPoint: Point = {
-        x: (Math.random() * 2 - 1) * fieldRadius,
-        z: (Math.random() * 2 - 1) * fieldRadius
-      }
-
-      // check the distance to all existing points
-      const isOverlapping = points.some(p => {
-        const dx = p.x - newPoint.x
-        const dz = p.z - newPoint.z
-        const distance = Math.sqrt(dx * dx + dz * dz)
-        return distance < minRequiredDistance
-      })
-
-      if (!isOverlapping) {
-        points.push(newPoint)
-        found = true
-      }
-    }
-  }
-
-  return points
-}
+import {Point, PositionType} from '../utils/helpers'
+import {useMainSequence} from './use-main-sequence'
 
 const getLawnPosition = (fieldRadius: number) => {
   const positions: PositionType[] = []
@@ -118,79 +62,6 @@ const getBaseConstants = (checklist: Checkbox[] | undefined) => {
     fieldRadius,
     minRequiredDistance
   }
-}
-
-export const useMainSequence = ({
-  updatePositions,
-  updateShouldShrink,
-  updateCardData,
-  calcPositions,
-  checklist,
-  cardData,
-  card,
-  minRequiredDistance,
-  fieldRadius
-}: {
-  card: Card | undefined
-  checklist: Checkbox[] | undefined
-  minRequiredDistance: number
-  fieldRadius: number
-  updatePositions: Dispatch<SetStateAction<PositionType[]>>
-  updateShouldShrink: Dispatch<SetStateAction<boolean>>
-  cardData: {
-    card: Card | undefined
-    checklist: Checkbox[] | undefined
-  }
-  updateCardData: Dispatch<
-    SetStateAction<{
-      card: Card | undefined
-      checklist: Checkbox[] | undefined
-    }>
-  >
-  calcPositions: (newData: Point[]) => PositionType[]
-}) => {
-  useEffect(() => {
-    if (!cardData) {
-      return
-    }
-    let isCancelled = false
-
-    const runSequence = async () => {
-      const notEqualButSameLength =
-        ArrUtil.areListsNotEqual(checklist ?? [], cardData.checklist ?? []) &&
-        checklist?.length === cardData.checklist?.length
-      if (!notEqualButSameLength) {
-        //shrink
-        updateShouldShrink(true)
-        //wait
-        await new Promise(res => setTimeout(res, 500))
-        if (isCancelled) {
-          return
-        }
-      }
-      //updates
-      updateCardData({
-        card: card,
-        checklist: checklist
-      })
-      if (!notEqualButSameLength) {
-        const newData = generateNonOverlappingPoints({
-          numberOfItems: checklist?.length ?? 0,
-          fieldRadius,
-          minRequiredDistance
-        })
-        const positions = calcPositions(newData)
-        updatePositions(positions)
-        //grow
-        updateShouldShrink(false)
-      }
-    }
-    void runSequence()
-
-    return () => {
-      isCancelled = true
-    }
-  }, [card, checklist, fieldRadius, minRequiredDistance])
 }
 
 interface CardDataProps {

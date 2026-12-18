@@ -76,7 +76,7 @@ export const CarModel = ({
   const smoothPitch = useRef(0)
   const smoothRoll = useRef(0)
 
-  const brakingRef = useRef(false)
+  const brakeHoldUntilRef = useRef(0)
 
   // cloning the material for the taillights specifically for this car
   const rearLightsMat = useMemo(() => {
@@ -112,25 +112,15 @@ export const CarModel = ({
 
     const {currentSpeed, currentSteer, acceleration} = telemetry
 
+    const nowMs = performance.now()
     const isReversing = currentSpeed < -0.25
 
-    if (currentSpeed > 0.3 && !isReversing) {
-      if (isRemote) {
-        // for a remote car: switch on at -4.8, switch off at -2.5 (flicker protection)
-        if (acceleration < -4.8) {
-          brakingRef.current = true
-        } else if (acceleration > -2.5) {
-          brakingRef.current = false
-        }
-      } else {
-        // for a local car: instantaneous response, similar to body lean (-4.5)
-        brakingRef.current = acceleration < -4.5
-      }
-    } else {
-      brakingRef.current = false
+    if (currentSpeed > 0.3 && !isReversing && acceleration < -1.8) {
+      // keep the brake light on for at least 250 ms so that it does not flicker between frames
+      brakeHoldUntilRef.current = nowMs + 250
     }
 
-    const isBraking = brakingRef.current
+    const isBraking = !isReversing && nowMs < brakeHoldUntilRef.current
 
     if (isReversing) {
       // white reversing light
