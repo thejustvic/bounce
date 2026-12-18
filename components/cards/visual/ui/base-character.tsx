@@ -48,7 +48,7 @@ export const BaseCharacter = observer(
     const lastSentTime = useRef(0)
     const lastPos = useRef<[number, number, number]>([0, 0, 0])
     const lastRotY = useRef(0)
-    const lastSteer = useRef(0) // ref for the last steering angle:
+    const lastSteer = useRef(0) // ref for the last steering angle
 
     const is3DSceneLocked = globalState.is3DSceneLocked
     const playerSize = globalState.playerSize
@@ -74,14 +74,12 @@ export const BaseCharacter = observer(
       onUnlock: () => globalStore.setIs3DSceneLocked(true)
     })
 
-    const {shift, sitDown, leftClick, backward} = usePlayerControls({
+    const {shift, sitDown, leftClick} = usePlayerControls({
       is3DSceneLocked,
       withClickTimer: true
     })
 
     const isVehicle = playerSize === 'car' || playerSize === 'sleigh'
-    // the brake is active if it is a vehicle and the player presses "back" (S or joystick down)
-    const isBraking = isVehicle && (backward || moveData.current.y < -0.1)
     const speed = sitDown
       ? isVehicle
         ? 12
@@ -128,8 +126,7 @@ export const BaseCharacter = observer(
         isShooting: leftClick,
         isSitting: sitDown,
         isPreparingJump: characteristics.isPreparingJump,
-        is3DSceneLocked,
-        isBraking
+        is3DSceneLocked
       })
     }, [
       coopState.isConnected,
@@ -137,8 +134,7 @@ export const BaseCharacter = observer(
       leftClick,
       sitDown,
       characteristics.isPreparingJump,
-      is3DSceneLocked,
-      isBraking
+      is3DSceneLocked
     ])
 
     useFrame(({clock}) => {

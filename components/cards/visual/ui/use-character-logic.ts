@@ -76,7 +76,6 @@ export interface ModelCharacteristics {
   remoteActions?: {
     isShooting?: boolean
     isSitting?: boolean
-    isBraking?: boolean
   }
 }
 

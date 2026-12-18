@@ -2,6 +2,7 @@ import {PlayerSizeType} from '@/components/cards/types'
 import {CoopPlayer} from '@/components/coop/coop-store'
 import {Html} from '@react-three/drei'
 import {useFrame, useThree} from '@react-three/fiber'
+import {observer} from 'mobx-react-lite'
 import {useRef} from 'react'
 import type {Group} from 'three'
 import {MathUtils, Vector3} from 'three'
@@ -32,7 +33,7 @@ const getNameTagHeight = (playerSize: PlayerSizeType[number]): number => {
   }
 }
 
-export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
+export const CoopPlayerMesh = observer(({player}: {player: CoopPlayer}) => {
   const groupRef = useRef<Group>(null)
   const {camera} = useThree()
   const characteristics = useRemoteCharacterCharacteristics(groupRef, player)
@@ -130,4 +131,4 @@ export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
       />
     </group>
   )
-}
+})
