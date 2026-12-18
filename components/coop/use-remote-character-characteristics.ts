@@ -98,7 +98,12 @@ export const useRemoteCharacterCharacteristics = (
       targetSteer,
       Math.min(1, delta * 12)
     )
-    carTelemetryRef.current.acceleration = (smoothedSpeed - prevSpeed) / delta
+    const rawAccel = (smoothedSpeed - prevSpeed) / delta
+    carTelemetryRef.current.acceleration = MathUtils.lerp(
+      carTelemetryRef.current.acceleration,
+      rawAccel,
+      Math.min(1, delta * 8) // smooth averaging of acceleration
+    )
     carTelemetryRef.current.verticalSpeed = verticalSpeed
 
     // 4. the state of flight, jumping, and falling

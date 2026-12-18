@@ -53,6 +53,7 @@ export const CarModel = ({
 }: CarModelProps) => {
   const group = useRef<Group>(null)
   const bodyGroup = useRef<Group>(null)
+  const brakingRef = useRef(false)
   const {rapier, world} = useRapier()
 
   // auxiliary vectors and quaternions
@@ -109,10 +110,18 @@ export const CarModel = ({
 
     const {currentSpeed, currentSteer, acceleration} = telemetry
 
-    // braking: moving forward (currentSpeed > 0.3), but slowing down sharply (acceleration < -2.5)
-    const isBraking = currentSpeed > 0.3 && acceleration < -2.5
-    // reverse: the vehicle is rolling or moving backward (currentSpeed < -0.2)
-    const isReversing = currentSpeed < -0.2
+    if (currentSpeed > 0.4) {
+      if (acceleration < -3.2) {
+        brakingRef.current = true
+      } else if (acceleration > -1.2) {
+        brakingRef.current = false
+      }
+    } else {
+      brakingRef.current = false
+    }
+
+    const isBraking = brakingRef.current
+    const isReversing = currentSpeed < -0.25
 
     if (isReversing) {
       // white reversing light

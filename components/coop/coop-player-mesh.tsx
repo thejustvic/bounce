@@ -7,7 +7,7 @@ import type {Group} from 'three'
 import {MathUtils, Vector3} from 'three'
 import {ModelRenderer} from '../cards/visual/ui/base-character'
 import {useCarEngineSound} from '../cards/visual/ui/use-car-engine-sound'
-import {useRemoteCharacterCharacteristics} from './useRemoteCharacterCharacteristics'
+import {useRemoteCharacterCharacteristics} from './use-remote-character-characteristics'
 
 const targetPos = new Vector3()
 const _camRight = new Vector3()
