@@ -1,3 +1,4 @@
+// oxlint-disable typescript/no-non-null-assertion typescript/no-unnecessary-type-assertion
 import {useGLTF} from '@react-three/drei'
 import {useFrame, useGraph} from '@react-three/fiber'
 import {JSX, useMemo, useRef} from 'react'
@@ -36,14 +37,13 @@ type CatTetrominoProps = JSX.IntrinsicElements['group'] & {
   partCells?: [number, number][]
 }
 
-// Базові локальні координати (0 = голова на +1.5 ... 3 = хвіст на -1.5)
-// 1. Виправлені форми: у T-блоці спинка вигинається вгору без перестрибування хвоста
+// 1. Точні координати клітинок, синхронізовані з RAW_CELLS у tetromino-grid.ts
 const BASE_SHAPES: Record<TetrominoType, [number, number][]> = {
   I: [
-    [1.5, 0],
-    [0.5, 0],
-    [-0.5, 0],
-    [-1.5, 0]
+    [1.5, +0],
+    [0.5, +0],
+    [-0.5, +0],
+    [-1.5, +0]
   ],
   O: [
     [0.5, 0.5],
@@ -51,37 +51,35 @@ const BASE_SHAPES: Record<TetrominoType, [number, number][]> = {
     [-0.5, -0.5],
     [0.5, -0.5]
   ],
-  // Стягуємо середні сегменти ближче до центру (±0.22 замість ±0.35),
-  // щоб разом вони займали ширину рівно 1 клітинки, а не розповзалися пірамідою
   T: [
-    [1.05, 0],
-    [0.22, 0],
-    [-0.22, 0],
-    [-1.05, 0]
+    [1.02, +0],
+    [0.14, +0],
+    [-0.14, +0],
+    [-1.02, +0]
   ],
   S: [
-    [1, 1],
-    [0, 1],
-    [0, 0],
-    [-1, 0]
+    [+1, +1],
+    [+0, +1],
+    [+0, +0],
+    [-1, +0]
   ],
   Z: [
-    [1, 0],
-    [0, 0],
-    [0, 1],
-    [-1, 1]
+    [+1, +0],
+    [+0, +0],
+    [+0, +1],
+    [-1, +1]
   ],
   J: [
-    [1, 1],
-    [1, 0],
-    [0, 0],
-    [-1, 0]
+    [+1, +1],
+    [+1, +0],
+    [+0, +0],
+    [-1, +0]
   ],
   L: [
-    [1, 0],
-    [0, 0],
-    [-1, 0],
-    [-1, 1]
+    [+1, +0],
+    [+0, +0],
+    [-1, +0],
+    [-1, +1]
   ]
 }
 
@@ -155,17 +153,17 @@ export function TetrominoCat({
 
     return {material: mat, backMaterial: backMat}
   }, [materials.Material_0, tintColor, type])
-  // 1. Для T-блока в BASE_SHAPES залишаємо горизонтальну лінію
-  // (вертикальний поворот 90° і 270° виконає зовнішня група!)
+
   const targetOffsets = useMemo(() => {
     if (type === 'T') {
-      return BASE_SHAPES.T // Завжди рахуємо базову горизонтальну T
+      return BASE_SHAPES.T
     }
-
     if (type === 'I' && rotationIndex === 2) {
       return [...BASE_SHAPES[type]].reverse()
     }
-
+    if (type === 'O') {
+      return BASE_SHAPES.O
+    }
     return BASE_SHAPES[type].map(pt => rotatePoint(pt, rotationIndex))
   }, [type, rotationIndex])
 
@@ -276,7 +274,7 @@ export function TetrominoCat({
           return
         }
 
-        // 2. Вкорочений кіт на 2 або 3 клітинки -> Bone_0 = голова, Bone_3 = хвіст!
+        // 2. Вкорочений кіт на 2 або 3 клітинки -> Bone_0 = голова, Bone_3 = хвіст
         const mappedIdx =
           i === 0 ? 0 : i === 3 ? count - 1 : Math.min(1, count - 1)
         const [col, row] = partCells[mappedIdx]
@@ -344,35 +342,67 @@ export function TetrominoCat({
         return
       }
 
+      // РЕЖИМ ЦІЛОГО КОТА (4 клітинки):
       const [tx, ty] = targetOffsets[i]
       const baseRestX = 1.5 - i
 
-      // Якщо частина кота згоріла (i >= aliveCount), кістка підтягується до останнього живого сегмента і стискається в 0
       const isAlive = i < (aliveCount ?? 4)
       const effectiveIdx = isAlive ? i : Math.max(0, (aliveCount ?? 4) - 1)
       const [etx, ety] = targetOffsets[effectiveIdx]
 
-      let targetX = rest.x + ((isAlive ? tx : etx) - baseRestX) * CELL_STEP
+      // Для прямого I-кота прибираємо накопичений зсув rest.x, щоб не завалювався вліво
+      const isStraightI = type === 'I'
+      const targetX = isStraightI
+        ? (isAlive ? tx : etx) * CELL_STEP
+        : rest.x + ((isAlive ? tx : etx) - baseRestX) * CELL_STEP
+
       let targetY = rest.y + (isAlive ? ty : ety) * CELL_STEP
-      let targetScaleX = isAlive ? 1.0 : 0.001
-      let targetScaleY = isAlive ? 1.0 : 0.001
 
       let angle = 0
-      if (type !== 'T') {
-        const prevPt = targetOffsets[Math.max(0, i - 1)]
-        const nextPt = targetOffsets[Math.min(3, i + 1)]
-        angle = Math.atan2(prevPt[1] - nextPt[1], prevPt[0] - nextPt[0])
-      }
+      let isCorner = false
 
-      if (type === 'T' && isAlive) {
+      if (type === 'T') {
         const isMiddle = i === 1 || i === 2
         const isInverted = rotationIndex === 2
-        targetScaleX = isMiddle ? 0.65 : 0.95
-        targetScaleY = isMiddle ? 1.75 : 0.9
         targetY =
-          rest.y + (isMiddle ? 0.38 * CELL_STEP * (isInverted ? -1 : 1) : 0)
+          rest.y + (isMiddle ? 0.44 * CELL_STEP * (isInverted ? -1 : 1) : 0)
         angle = 0
+      } else if (type === 'O') {
+        const ringAngles = [
+          -Math.PI / 4,
+          Math.PI / 4,
+          (3 * Math.PI) / 4,
+          (-3 * Math.PI) / 4
+        ]
+        angle = ringAngles[i]
+      } else {
+        const prevPt = i > 0 ? targetOffsets[i - 1] : null
+        const currPt = targetOffsets[i]
+        const nextPt = i < 3 ? targetOffsets[i + 1] : null
+
+        const vHead = prevPt
+          ? [prevPt[0] - currPt[0], prevPt[1] - currPt[1]]
+          : [currPt[0] - nextPt![0], currPt[1] - nextPt![1]]
+
+        const vTail = nextPt
+          ? [currPt[0] - nextPt[0], currPt[1] - nextPt![1]]
+          : vHead
+
+        isCorner = vHead[0] !== vTail[0] || vHead[1] !== vTail[1]
+
+        if (isCorner) {
+          angle = Math.atan2(vHead[1] + vTail[1], vHead[0] + vTail[0])
+        } else {
+          angle = Math.atan2(vHead[1], vHead[0])
+        }
       }
+
+      const isCenterT = type === 'T' && (i === 1 || i === 2)
+      const fillBoostX = isCenterT ? 0.92 : isCorner ? 0.96 : 1.02
+      const fillBoostY = isCenterT ? 1.55 : isCorner ? 1.2 : 1.05
+
+      const targetScaleX = isAlive ? fillBoostX : 0.001
+      const targetScaleY = isAlive ? fillBoostY : 0.001
 
       // Короткий шлях для пружини, щоб кістки не прокручувались на повний оберт
       let diff = ((angle - bone.rotation.z + Math.PI) % (Math.PI * 2)) - Math.PI
@@ -382,7 +412,7 @@ export function TetrominoCat({
       const shortestTargetAngle = bone.rotation.z + diff
 
       const stiffness = 360 - i * 35
-      const damping = 23 - i * 1.2
+      const damping = (isStraightI ? 28 : 23) - i * 1.2
 
       ;[bone.position.x, v.x[i]] = springStep(
         bone.position.x,
