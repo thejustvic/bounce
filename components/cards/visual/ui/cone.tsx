@@ -61,7 +61,7 @@ const generateNonOverlappingPoints = ({
   while (points.length < count && attempts < count * maxAttemptsPerPoint) {
     attempts++
 
-    const topThreshold = 0.2
+    const topThreshold = 0.01
     const h_frac = (1 - Math.sqrt(random())) * (1 - topThreshold)
     const theta = seededRandomRange(random, 0, Math.PI * 2)
     const sphereY = -coneHeight / 2 + h_frac * coneHeight
