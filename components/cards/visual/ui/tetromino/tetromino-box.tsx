@@ -554,7 +554,7 @@ export function TetrominoBox({
               <meshBasicMaterial
                 color="blue"
                 transparent
-                opacity={0.05}
+                opacity={0.15}
                 wireframe
               />
             </mesh>
