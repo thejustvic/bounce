@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import {SkeletonUtils} from 'three-stdlib'
 import {
   CELL_STEP,
+  getOccupiedCells,
   gridToWorld,
   RotationIndex,
   TetrominoType
@@ -116,6 +117,34 @@ export function TetrominoCat({
       b.position.clone()
     )
   }, [nodes])
+
+  const debugCells = useMemo(() => {
+    // 1. Якщо це обрізаний кіт (1..3 клітинки) — його координати вже в світових клітинках
+    if (partCells && partCells.length > 0) {
+      return partCells.map(([col, row]) => gridToWorld(col, row))
+    }
+
+    // 2. Для цілого кота (4 клітинки) беремо локальні зміщення відносно (0, 0)
+    const raw = getOccupiedCells(type, rotationIndex, 0, 0)
+
+    // Для I та O локальний центр моделі [0, 0] лежить посередині між 4 клітинками,
+    // тому віднімаємо середнє арифметичне (як у pivotToWorld)
+    if (type === 'I' || type === 'O') {
+      const avgX = raw.reduce((s, [x]) => s + x, 0) / 4
+      const avgY = raw.reduce((s, [, y]) => s + y, 0) / 4
+      return raw.map(([x, y]): [number, number, number] => [
+        (x - avgX) * CELL_STEP,
+        (y - avgY) * CELL_STEP,
+        0
+      ])
+    }
+
+    return raw.map(([x, y]): [number, number, number] => [
+      x * CELL_STEP,
+      y * CELL_STEP,
+      0
+    ])
+  }, [type, rotationIndex, partCells])
 
   const {material, backMaterial} = useMemo(() => {
     const srcMat = materials.Material_0 as THREE.MeshStandardMaterial
@@ -343,31 +372,49 @@ export function TetrominoCat({
       }
 
       // РЕЖИМ ЦІЛОГО КОТА (4 клітинки):
-      const [tx, ty] = targetOffsets[i]
-      const baseRestX = 1.5 - i
+      // РЕЖИМ ЦІЛОГО КОТА (4 клітинки):
+      const rawPt = targetOffsets[i]
+      // const baseRestX = 1.5 - i
 
       const isAlive = i < (aliveCount ?? 4)
       const effectiveIdx = isAlive ? i : Math.max(0, (aliveCount ?? 4) - 1)
-      const [etx, ety] = targetOffsets[effectiveIdx]
 
-      // Для прямого I-кота прибираємо накопичений зсув rest.x, щоб не завалювався вліво
+      // Згладжуємо позиції внутрішніх кісток (i = 1, 2) для S, Z, J, L,
+      // щоб хребет ішов плавною дугою без накладання сегментів і складок!
+      // 1. Мінімальне згладжування (0.88 / 0.06) — тримає кут максимально близьким до 90°,
+      // але не дає мешу перекрутитися в складку
+      let [tx, ty] = targetOffsets[effectiveIdx]
+      const isCurvedPiece =
+        isAlive &&
+        (i === 1 || i === 2) &&
+        (type === 'S' || type === 'Z' || type === 'J' || type === 'L')
+
+      if (isCurvedPiece) {
+        const prev = targetOffsets[i - 1]
+        const next = targetOffsets[i + 1]
+        // Легке втягування до центра згину (0.92 / 0.04) тримає спинку строго всередині дротяних кубів
+        tx = rawPt[0] * 0.92 + (prev[0] + next[0]) * 0.04
+        ty = rawPt[1] * 0.92 + (prev[1] + next[1]) * 0.04
+      }
+
       const isStraightI = type === 'I'
-      const targetX = isStraightI
-        ? (isAlive ? tx : etx) * CELL_STEP
-        : rest.x + ((isAlive ? tx : etx) - baseRestX) * CELL_STEP
+      let targetX = tx * CELL_STEP
 
-      let targetY = rest.y + (isAlive ? ty : ety) * CELL_STEP
+      let targetY = ty * CELL_STEP
 
       let angle = 0
-      let isCorner = false
 
       if (type === 'T') {
         const isMiddle = i === 1 || i === 2
         const isInverted = rotationIndex === 2
         targetY =
-          rest.y + (isMiddle ? 0.44 * CELL_STEP * (isInverted ? -1 : 1) : 0)
+          rest.y + (isMiddle ? 0.58 * CELL_STEP * (isInverted ? -1 : 1) : 0)
         angle = 0
       } else if (type === 'O') {
+        // Підтягуємо кістки на 14% до центру (0.86), щоб зовнішні контури спинки й носа не виступали за дроти
+        targetX = tx * 0.86 * CELL_STEP
+        targetY = ty * 0.86 * CELL_STEP
+
         const ringAngles = [
           -Math.PI / 4,
           Math.PI / 4,
@@ -376,34 +423,66 @@ export function TetrominoCat({
         ]
         angle = ringAngles[i]
       } else {
-        const prevPt = i > 0 ? targetOffsets[i - 1] : null
-        const currPt = targetOffsets[i]
-        const nextPt = i < 3 ? targetOffsets[i + 1] : null
+        if (type === 'S' || type === 'Z') {
+          // Для S та Z: голова й хвіст паралельні, а середина нахилена строго на ±35° без розвороту на 180°!
+          const p0 = targetOffsets[0]
+          const p1 = targetOffsets[1]
+          const endAngle = Math.atan2(p0[1] - p1[1], p0[0] - p1[0])
 
-        const vHead = prevPt
-          ? [prevPt[0] - currPt[0], prevPt[1] - currPt[1]]
-          : [currPt[0] - nextPt![0], currPt[1] - nextPt![1]]
+          // Різниця між напрямком кінців і центральної перемички (завжди +90° або -90°)
+          const p2 = targetOffsets[2]
+          const midAngle = Math.atan2(p1[1] - p2[1], p1[0] - p2[0])
+          let bendDiff =
+            ((midAngle - endAngle + Math.PI) % (Math.PI * 2)) - Math.PI
+          if (bendDiff < -Math.PI) {
+            bendDiff += Math.PI * 2
+          }
 
-        const vTail = nextPt
-          ? [currPt[0] - nextPt[0], currPt[1] - nextPt![1]]
-          : vHead
-
-        isCorner = vHead[0] !== vTail[0] || vHead[1] !== vTail[1]
-
-        if (isCorner) {
-          angle = Math.atan2(vHead[1] + vTail[1], vHead[0] + vTail[0])
+          // Крайні кістки (0, 3) дивляться вздовж кінців, середні (1, 2) повертаються лише на половину кута (45°)
+          angle = i === 0 || i === 3 ? endAngle : endAngle + bendDiff * 0.5
         } else {
-          angle = Math.atan2(vHead[1], vHead[0])
+          // Для J, L, I: послідовний вигин уздовж хребта
+          const prevPt = i > 0 ? targetOffsets[i - 1] : null
+          const currPt = targetOffsets[i]
+          const nextPt = i < 3 ? targetOffsets[i + 1] : null
+
+          const vHead = prevPt
+            ? [prevPt[0] - currPt[0], prevPt[1] - currPt[1]]
+            : [currPt[0] - nextPt![0], currPt[1] - nextPt![1]]
+          const vTail = nextPt
+            ? [currPt[0] - nextPt[0], currPt[1] - nextPt[1]]
+            : vHead
+
+          angle = Math.atan2(vHead[1] + vTail[1], vHead[0] + vTail[0])
         }
       }
 
+      // 2. Щільне заповнення кутів клітинок для S, Z, J, L та O
+      const isHead = i === 0
       const isCenterT = type === 'T' && (i === 1 || i === 2)
-      const fillBoostX = isCenterT ? 0.92 : isCorner ? 0.96 : 1.02
-      const fillBoostY = isCenterT ? 1.55 : isCorner ? 1.2 : 1.05
+      const isO = type === 'O'
 
-      const targetScaleX = isAlive ? fillBoostX : 0.001
-      const targetScaleY = isAlive ? fillBoostY : 0.001
+      const targetScaleX = isAlive
+        ? isCenterT
+          ? 1.02
+          : isO
+            ? 0.92
+            : isHead
+              ? 0.88
+              : isCurvedPiece
+                ? 0.96
+                : 0.94
+        : 0.001
 
+      const targetScaleY = isAlive
+        ? isCenterT
+          ? 1.78
+          : isO
+            ? 0.92
+            : isCurvedPiece
+              ? 1.04
+              : 0.96
+        : 0.001
       // Короткий шлях для пружини, щоб кістки не прокручувались на повний оберт
       let diff = ((angle - bone.rotation.z + Math.PI) % (Math.PI * 2)) - Math.PI
       if (diff < -Math.PI) {
@@ -485,6 +564,19 @@ export function TetrominoCat({
           </mesh>
         )}
       </group>
+      {/* Налагоджувальна каркасна сітка клітинок CELL_STEP × CELL_STEP */}
+      {debugCells.map(([cx, cy, cz], idx) => (
+        <mesh key={idx} position={[cx, cy, cz]} raycast={() => null}>
+          <boxGeometry args={[CELL_STEP, CELL_STEP, BULGE_Z]} />
+          <meshBasicMaterial
+            color={material.color}
+            transparent
+            opacity={0} // change opacity to see the wireframe
+            wireframe
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
     </group>
   )
 }
