@@ -552,11 +552,9 @@ export function TetrominoBox({
             <mesh key={idx} position={gridToWorld(col, row)}>
               <boxGeometry args={[0.96, 0.96, 0.96]} />
               <meshBasicMaterial
-                // color="#7CE8FF"
                 color="blue"
                 transparent
-                // opacity={0.45}
-                opacity={0.5}
+                opacity={0.05}
                 wireframe
               />
             </mesh>
