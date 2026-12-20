@@ -1,7 +1,8 @@
 import {useGlobalStore} from '@/components/global-provider/global-store'
+import {useBoolean} from '@/hooks/use-boolean'
 import {RoundedBox, Text} from '@react-three/drei'
 import {observer} from 'mobx-react-lite'
-import {useState} from 'react'
+
 import {BOARD_HEIGHT, BOARD_WIDTH, CELL_STEP} from './tetromino-grid'
 
 interface SideButtonProps {
@@ -19,7 +20,7 @@ function SideButton3D({
   accentColor = '#CBEFF7',
   onClick
 }: SideButtonProps) {
-  const [hovered, setHovered] = useState(false)
+  const hovered = useBoolean(false)
 
   return (
     <group
@@ -30,11 +31,11 @@ function SideButton3D({
       }}
       onPointerOver={e => {
         e.stopPropagation()
-        setHovered(true)
+        hovered.turnOn()
         document.body.style.cursor = 'pointer'
       }}
       onPointerOut={() => {
-        setHovered(false)
+        hovered.turnOff()
         document.body.style.cursor = 'auto'
       }}
     >
@@ -43,15 +44,16 @@ function SideButton3D({
         <meshPhysicalMaterial
           color={active ? accentColor : '#ffffff'}
           transparent
-          opacity={hovered ? 0.38 : active ? 0.28 : 0.12}
+          opacity={hovered.value ? 0.38 : active ? 0.28 : 0.12}
           roughness={0.2}
-          emissive={active || hovered ? accentColor : '#000000'}
-          emissiveIntensity={hovered ? 0.35 : active ? 0.2 : 0}
+          emissive={active || hovered.value ? accentColor : '#000000'}
+          emissiveIntensity={hovered.value ? 0.35 : active ? 0.2 : 0}
         />
       </RoundedBox>
 
       {/* Текст на кнопці */}
       <Text
+        raycast={() => null}
         position={[0, 0, 0.2]}
         fontSize={0.32}
         color="#ffffff"
@@ -82,7 +84,7 @@ interface TetrisSideControlsProps {
   onHardDrop: () => void
 }
 
-export const TetrisSideControls = observer(
+export const TetrominoSideControls = observer(
   ({
     isPaused,
     onTogglePause,
@@ -197,7 +199,7 @@ interface KeyCap3DProps {
 }
 
 function KeyCap3D({position, keyLabel, arrowLabel, onPress}: KeyCap3DProps) {
-  const [hovered, setHovered] = useState(false)
+  const hovered = useBoolean(false)
 
   return (
     <group
@@ -208,11 +210,11 @@ function KeyCap3D({position, keyLabel, arrowLabel, onPress}: KeyCap3DProps) {
       }}
       onPointerOver={e => {
         e.stopPropagation()
-        setHovered(true)
+        hovered.turnOn()
         document.body.style.cursor = 'pointer'
       }}
       onPointerOut={() => {
-        setHovered(false)
+        hovered.turnOff()
         document.body.style.cursor = 'auto'
       }}
     >
@@ -221,15 +223,16 @@ function KeyCap3D({position, keyLabel, arrowLabel, onPress}: KeyCap3DProps) {
         <meshPhysicalMaterial
           color="#ffffff"
           transparent
-          opacity={hovered ? 0.38 : 0.14}
+          opacity={hovered.value ? 0.38 : 0.14}
           roughness={0.2}
-          emissive={hovered ? '#CBEFF7' : '#000000'}
-          emissiveIntensity={hovered ? 0.35 : 0}
+          emissive={hovered.value ? '#CBEFF7' : '#000000'}
+          emissiveIntensity={hovered.value ? 0.35 : 0}
         />
       </RoundedBox>
 
       {/* Символ клавіші зверху (P, L, ;, ") */}
       <Text
+        raycast={() => null}
         position={[0, 0.14, 0.18]}
         fontSize={0.26}
         color="#ffffff"
@@ -241,6 +244,7 @@ function KeyCap3D({position, keyLabel, arrowLabel, onPress}: KeyCap3DProps) {
 
       {/* Стрілка напрямку знизу */}
       <Text
+        raycast={() => null}
         position={[0, -0.17, 0.18]}
         fontSize={0.22}
         color="#CBEFF7"

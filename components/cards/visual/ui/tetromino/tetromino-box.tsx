@@ -17,7 +17,7 @@ import {
   TetrominoType,
   tryRotateWithKick
 } from './tetromino-grid'
-import {TetrisSideControls} from './tetromino-side-controls'
+import {TetrominoSideControls} from './tetromino-side-controls'
 
 interface CatTetrisBoxProps {
   position?: [number, number, number]
@@ -443,7 +443,7 @@ export function TetrominoBox({
       })}
 
       {/* Бічна панель 3D-кнопок на грані коробки */}
-      <TetrisSideControls
+      <TetrominoSideControls
         isPaused={isPaused}
         showGhost={showGhost}
         onToggleGhost={() => setShowGhost(v => !v)}
