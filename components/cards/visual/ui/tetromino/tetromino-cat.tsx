@@ -16,6 +16,7 @@ export const TETROMINO_COLORS: Record<TetrominoType, string> = {
   J: '#82B1FF', // Волошковий
   L: '#FFB36B' // Персиково-рудий
 }
+const BULGE_Z = 1.38 // Опуклість кота по глибині (Z) без викривлення силуету в сітці!
 
 export interface CatSegmentState {
   boneIndex: number
@@ -115,21 +116,42 @@ export function TetrominoCat({
     )
   }, [nodes])
 
-  const material = useMemo(() => {
-    const mat = materials.Material_0.clone()
-    const targetColor = new THREE.Color(tintColor ?? TETROMINO_COLORS[type])
+  const {material, backMaterial} = useMemo(() => {
+    const srcMat = materials.Material_0 as THREE.MeshStandardMaterial
+    const mat = srcMat.clone()
 
-    // Додатковий регулятор: 1.0 = колір із таблиці, 0.5 = ще вдвічі блідіший
+    const targetColor = new THREE.Color(tintColor ?? TETROMINO_COLORS[type])
     const finalColor = new THREE.Color('#FFFFFF').lerp(targetColor, 0.8)
 
     mat.color.copy(finalColor)
     mat.emissive.copy(finalColor)
-    mat.emissiveIntensity = 0.06 // Ледь помітне м'яке світіння (6%)
+    mat.emissiveIntensity = 0.06
     mat.roughness = 0.82
     mat.metalness = 0.0
-    return mat
-  }, [materials.Material_0, tintColor, type])
+    mat.needsUpdate = true
 
+    // Клонуємо оригінальний матеріал разом із його текстурою шерсті,
+    // але масштабуємо UV у ділянку чистої шерсті спинки (без очей та носика!)
+    const backMat = srcMat.clone()
+    if (srcMat.map) {
+      const furPatchMap = srcMat.map.clone()
+      furPatchMap.wrapS = THREE.MirroredRepeatWrapping
+      furPatchMap.wrapT = THREE.MirroredRepeatWrapping
+      furPatchMap.repeat.set(0.32, 0.22) // Беремо невеликий фрагмент чистої шерсті
+      furPatchMap.offset.set(0.22, 0.47) // Координата чистої рудої шерсті на потилиці
+      furPatchMap.needsUpdate = true
+      backMat.map = furPatchMap
+    }
+
+    backMat.color.copy(finalColor)
+    backMat.emissive.copy(finalColor)
+    backMat.emissiveIntensity = 0.06
+    backMat.roughness = 0.82
+    backMat.metalness = 0.0
+    backMat.needsUpdate = true
+
+    return {material: mat, backMaterial: backMat}
+  }, [materials.Material_0, tintColor, type])
   // 1. Для T-блока в BASE_SHAPES залишаємо горизонтальну лінію
   // (вертикальний поворот 90° і 270° виконає зовнішня група!)
   const targetOffsets = useMemo(() => {
@@ -137,7 +159,7 @@ export function TetrominoCat({
       return BASE_SHAPES.T // Завжди рахуємо базову горизонтальну T
     }
 
-    if ((type === 'I' || type === 'S' || type === 'Z') && rotationIndex === 2) {
+    if (type === 'I' && rotationIndex === 2) {
       return [...BASE_SHAPES[type]].reverse()
     }
 
@@ -315,7 +337,7 @@ export function TetrominoCat({
           25,
           delta
         )
-        bone.scale.z = targetS
+        bone.scale.z = isCollapsedMiddle ? 0.001 : BULGE_Z
         return
       }
 
@@ -395,7 +417,7 @@ export function TetrominoCat({
         damping,
         delta
       )
-      bone.scale.z = isAlive ? 1.0 : 0.001
+      bone.scale.z = isAlive ? BULGE_Z : 0.001
     })
   })
 
@@ -412,6 +434,19 @@ export function TetrominoCat({
           material={material}
           skeleton={nodes.geometry_0.skeleton}
         />
+        {partCells?.length === 1 && (
+          <mesh
+            position={[
+              gridToWorld(partCells[0][0], partCells[0][1])[0] - 0.15,
+              gridToWorld(partCells[0][0], partCells[0][1])[1],
+              0
+            ]}
+            scale={[0.58, 0.72, 0.74]}
+            material={backMaterial}
+          >
+            <sphereGeometry args={[0.48, 24, 24]} />
+          </mesh>
+        )}
       </group>
     </group>
   )

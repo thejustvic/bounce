@@ -236,19 +236,18 @@ export function TetrominoBox({
                 return [col, row - dropBy]
               })
 
-            // Рахуємо, на скільки рядків опустився найнижчий край цього кота
+            // Рахуємо, скільки згорілих рядків було НИЖЧЕ найнижчої клітинки цього кота
+            // (або в межах його висоти) — на стільки рядків вниз зсунулася вся фігура!
             const oldMinRow = Math.min(...cat.cells.map(([, r]) => r))
-            const newMinRow =
-              updatedCells.length > 0
-                ? Math.min(...updatedCells.map(([, r]) => r))
-                : oldMinRow
-            const pivotDrop = Math.max(0, oldMinRow - newMinRow)
+            const clearedBelowOrAt = fullRowIndices.filter(
+              r => r <= oldMinRow
+            ).length
 
             return {
               ...cat,
               cells: updatedCells,
               aliveCount: updatedCells.length,
-              pivotY: cat.pivotY - pivotDrop
+              pivotY: cat.pivotY - clearedBelowOrAt
             }
           })
           // Видаляємо котів, у яких не залишилося жодної клітинки (aliveCount === 0)
