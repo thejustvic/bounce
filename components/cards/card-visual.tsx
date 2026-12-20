@@ -56,7 +56,7 @@ const PhysicsContent = observer(({rigidBodyRef}: PhysicsContentProps) => {
           <ConeWithSpheres />
           <Snowfall playerRef={rigidBodyRef} />
           <Snowland />
-          <TetrominoBox position={[-10, 1, 120]} scale={0.5} />
+          <TetrominoBox position={[-10, 1, 120]} scale={0.3} />
         </>
       )}
       {globalState.selectedVisualMode === 'summer' && <Ocean />}

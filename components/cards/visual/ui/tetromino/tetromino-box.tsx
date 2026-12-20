@@ -474,8 +474,8 @@ export function TetrominoBox({
       </mesh>
 
       {/* 2. М'яка підсвітка-платформа знизу коробки (щоб вона не виглядала відірваною) */}
-      <mesh position={[0, -0.05, 0]}>
-        <boxGeometry args={[boxW + 0.3, 0.1, 1.5]} />
+      <mesh position={[0, 0, 0]}>
+        <boxGeometry args={[boxW, 0.1, 1.5]} />
         <meshStandardMaterial color="#ffffff" transparent opacity={0.22} />
       </mesh>
 

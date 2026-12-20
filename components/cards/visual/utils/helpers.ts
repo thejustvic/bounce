@@ -19,6 +19,7 @@ export type MovementState = {
   shift: boolean
   sitDown: boolean
   leftClick: boolean
+  interact: boolean
 }
 interface PlayerControlsProps {
   is3DSceneLocked: boolean
@@ -42,7 +43,8 @@ export const usePlayerControls = ({
     ShiftLeft: 'shift',
     ShiftRight: 'shift',
     KeyC: 'sitDown',
-    Space: 'jump'
+    Space: 'jump',
+    KeyE: 'interact'
   }
 
   const moveFieldByKey = (key: string): keyof MovementState | undefined =>
@@ -56,7 +58,8 @@ export const usePlayerControls = ({
     jump: false,
     shift: false,
     sitDown: false,
-    leftClick: false
+    leftClick: false,
+    interact: false
   })
 
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -71,7 +74,8 @@ export const usePlayerControls = ({
         jump: false,
         shift: false,
         sitDown: false,
-        leftClick: false
+        leftClick: false,
+        interact: false
       })
     }
   }, [is3DSceneLocked])

@@ -75,7 +75,7 @@ export const getNextActionBunny = (
 ): ActionNameBunny => {
   const {moveData, is3DSceneLocked, isJumping, isPreparingJump, isFlying} =
     characteristics
-  const {forward, backward, left, right, shift, leftClick} = controls
+  const {forward, backward, left, right, shift, leftClick, interact} = controls
 
   const joyMagnitude = Math.hypot(moveData.current.x, moveData.current.y)
   const isMoving = forward || backward || left || right || joyMagnitude > 0.05
@@ -91,6 +91,10 @@ export const getNextActionBunny = (
 
   if (leftClick) {
     return 'Weapon'
+  }
+
+  if (interact) {
+    return 'Punch'
   }
 
   if (isPreparingJump || isJumping || isFlying) {
@@ -114,7 +118,8 @@ export const getNextActionHuman = (
 ): ActionNameHuman => {
   const {moveData, is3DSceneLocked, isFlying, isPreparingJump, isFalling} =
     characteristics
-  const {forward, backward, left, right, shift, sitDown, leftClick} = controls
+  const {forward, backward, left, right, shift, sitDown, leftClick, interact} =
+    controls
 
   const joyMagnitude = Math.hypot(moveData.current.x, moveData.current.y)
   const isMoving = forward || backward || left || right || joyMagnitude > 0.05
@@ -130,6 +135,10 @@ export const getNextActionHuman = (
 
   if (leftClick) {
     return 'Spell_Simple_Shoot'
+  }
+
+  if (interact) {
+    return 'Interact'
   }
 
   if (isFlying) {
