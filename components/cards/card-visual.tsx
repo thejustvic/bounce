@@ -9,6 +9,7 @@ import {ConeWithSpheres} from './visual/ui/cone'
 import {Forest} from './visual/ui/forest'
 import {Ocean} from './visual/ui/ocean'
 import {Snowland} from './visual/ui/snowland'
+import {TetrominoBox} from './visual/ui/tetromino/tetromino-box'
 import {Tulip} from './visual/ui/tulip'
 
 type Vector2 = {x: number; y: number}
@@ -55,6 +56,7 @@ const PhysicsContent = observer(({rigidBodyRef}: PhysicsContentProps) => {
           <ConeWithSpheres />
           <Snowfall playerRef={rigidBodyRef} />
           <Snowland />
+          <TetrominoBox position={[-10, 1, 120]} scale={0.5} />
         </>
       )}
       {globalState.selectedVisualMode === 'summer' && <Ocean />}
