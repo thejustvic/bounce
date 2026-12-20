@@ -354,14 +354,11 @@ export function TetrominoCat({
       let targetScaleX = isAlive ? 1.0 : 0.001
       let targetScaleY = isAlive ? 1.0 : 0.001
 
-      // чистий ортогональний кут
       let angle = 0
       if (type !== 'T') {
-        const refA = i < 3 ? targetOffsets[i] : targetOffsets[i - 1]
-        const refB = i < 3 ? targetOffsets[i + 1] : targetOffsets[i]
-        const rawAngle = Math.atan2(refA[1] - refB[1], refA[0] - refB[0])
-        const step = Math.PI / 2
-        angle = Math.round(rawAngle / step) * step
+        const prevPt = targetOffsets[Math.max(0, i - 1)]
+        const nextPt = targetOffsets[Math.min(3, i + 1)]
+        angle = Math.atan2(prevPt[1] - nextPt[1], prevPt[0] - nextPt[0])
       }
 
       if (type === 'T' && isAlive) {
@@ -373,6 +370,13 @@ export function TetrominoCat({
           rest.y + (isMiddle ? 0.38 * CELL_STEP * (isInverted ? -1 : 1) : 0)
         angle = 0
       }
+
+      // Короткий шлях для пружини, щоб кістки не прокручувались на повний оберт
+      let diff = ((angle - bone.rotation.z + Math.PI) % (Math.PI * 2)) - Math.PI
+      if (diff < -Math.PI) {
+        diff += Math.PI * 2
+      }
+      const shortestTargetAngle = bone.rotation.z + diff
 
       const stiffness = 360 - i * 35
       const damping = 23 - i * 1.2
@@ -395,7 +399,7 @@ export function TetrominoCat({
       )
       ;[bone.rotation.z, v.rotZ[i]] = springStep(
         bone.rotation.z,
-        angle,
+        shortestTargetAngle,
         v.rotZ[i],
         stiffness,
         damping,
