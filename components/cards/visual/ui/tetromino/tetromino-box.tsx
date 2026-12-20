@@ -1,8 +1,10 @@
+// oxlint-disable max-lines-per-function
 import {useGlobalStore} from '@/components/global-provider/global-store'
-import {Edges} from '@react-three/drei'
+import {Edges, RoundedBox, Text} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {createSeededRandom, hashStringToSeed} from '../../utils/helpers'
+import {catSound} from './cat-sound'
 import {TetrominoCat} from './tetromino-cat'
 import {
   BOARD_HEIGHT,
@@ -18,6 +20,8 @@ import {
   tryRotateWithKick
 } from './tetromino-grid'
 import {TetrominoSideControls} from './tetromino-side-controls'
+
+const STORAGE_KEY = 'cat-tetris-best-score'
 
 interface CatTetrisBoxProps {
   position?: [number, number, number]
@@ -67,6 +71,17 @@ export function TetrominoBox({
   const [showGhost, setShowGhost] = useState(true)
   const [speedMultiplier, setSpeedMultiplier] = useState(1)
   const [score, setScore] = useState(0)
+
+  const [nextPieceType, setNextPieceType] = useState<TetrominoType>(() =>
+    nextType()
+  )
+  const [isGameOver, setIsGameOver] = useState(false)
+  const [bestScore, setBestScore] = useState<number>(() => {
+    if (typeof window === 'undefined') {
+      return 0
+    }
+    return Number(localStorage.getItem(STORAGE_KEY) || 0)
+  })
 
   // Ігровий стакан 20x10 (null = порожньо, string = id кота)
   const [board, setBoard] = useState<(string | null)[][]>(() =>
@@ -221,7 +236,14 @@ export function TetrominoBox({
         Array(BOARD_WIDTH).fill(null)
       )
       setBoard([...survivingRows, ...emptyTopRows])
-      setScore(s => s + fullRowIndices.length * 100)
+      setScore(prev => {
+        const updated = prev + fullRowIndices.length * 100
+        if (updated > bestScore) {
+          setBestScore(updated)
+          localStorage.setItem(STORAGE_KEY, String(updated))
+        }
+        return updated
+      })
 
       // 3. Оновлюємо кожного кота на полі без перекручування скелета:
       setPlacedCats(prev =>
@@ -253,15 +275,25 @@ export function TetrominoBox({
           // Видаляємо котів, у яких не залишилося жодної клітинки (aliveCount === 0)
           .filter(cat => cat.aliveCount > 0)
       )
+      catSound.playMeow(fullRowIndices.length)
     } else {
       setBoard(nextBoard)
       setPlacedCats(prev => [...prev, newCat])
+      catSound.playDrop()
     }
 
     // Спавн наступного котика з унікальним ID
-    const spawnType = nextType()
+    const spawnType = nextPieceType
+    setNextPieceType(nextType()) // Одразу готуємо наступного для вікна NEXT
+
     const spawnX = 5
     const spawnY = BOARD_HEIGHT - 1
+
+    if (!isValidMove(nextBoard, spawnType, 0, 5, BOARD_HEIGHT - 2)) {
+      setIsGameOver(true)
+      setIsPaused(true)
+      return
+    }
 
     if (!isValidMove(nextBoard, spawnType, 0, spawnX, spawnY)) {
       setBoard(
@@ -291,6 +323,9 @@ export function TetrominoBox({
   }, [board, active])
 
   const moveLeft = () => {
+    if (isPaused || globalState.is3DSceneLocked) {
+      return
+    }
     const curr = activeRef.current
     if (
       isValidMove(
@@ -306,6 +341,9 @@ export function TetrominoBox({
   }
 
   const moveRight = () => {
+    if (isPaused || globalState.is3DSceneLocked) {
+      return
+    }
     const curr = activeRef.current
     if (
       isValidMove(
@@ -321,6 +359,9 @@ export function TetrominoBox({
   }
 
   const moveDown = () => {
+    if (isPaused || globalState.is3DSceneLocked) {
+      return
+    }
     const curr = activeRef.current
     if (
       isValidMove(
@@ -337,6 +378,9 @@ export function TetrominoBox({
   }
 
   const rotatePiece = () => {
+    if (isPaused || globalState.is3DSceneLocked) {
+      return
+    }
     const curr = activeRef.current
     const kicked = tryRotateWithKick(
       boardRef.current,
@@ -348,10 +392,14 @@ export function TetrominoBox({
     )
     if (kicked) {
       setActive({...curr, ...kicked})
+      catSound.playRotate()
     }
   }
 
   const hardDrop = () => {
+    if (isPaused || globalState.is3DSceneLocked) {
+      return
+    }
     const curr = activeRef.current
     const currentBoard = boardRef.current
     let dropY = curr.pivotY
@@ -370,11 +418,42 @@ export function TetrominoBox({
   }
 
   const togglePause = () => {
+    if (globalState.is3DSceneLocked) {
+      return
+    }
     setIsPaused(prev => {
       const nextPaused = !prev
       // onActiveChange?.(!nextPaused) // Повідомляємо сцену, чи активне керування тетрісом
       return nextPaused
     })
+  }
+
+  const resetGame = () => {
+    if (globalState.is3DSceneLocked) {
+      return
+    }
+    setBoard(
+      Array.from({length: BOARD_HEIGHT}, () => Array(BOARD_WIDTH).fill(null))
+    )
+    setPlacedCats([])
+    setScore(0)
+    setIsPaused(false)
+    setIsGameOver(false)
+    setNextPieceType(nextType()) // Одразу готуємо наступного для вікна NEXT
+  }
+
+  const changeSpeed = () => {
+    if (globalState.is3DSceneLocked) {
+      return
+    }
+    setSpeedMultiplier(s => (s === 1 ? 1.5 : s === 1.5 ? 2 : 1))
+  }
+
+  const toggleGhost = () => {
+    if (globalState.is3DSceneLocked) {
+      return
+    }
+    setShowGhost(v => !v)
   }
 
   return (
@@ -446,21 +525,10 @@ export function TetrominoBox({
       <TetrominoSideControls
         isPaused={isPaused}
         showGhost={showGhost}
-        onToggleGhost={() => setShowGhost(v => !v)}
+        onToggleGhost={toggleGhost}
         speedMultiplier={speedMultiplier}
-        onCycleSpeed={() =>
-          setSpeedMultiplier(s => (s === 1 ? 1.5 : s === 1.5 ? 2 : 1))
-        }
-        onReset={() => {
-          setBoard(
-            Array.from({length: BOARD_HEIGHT}, () =>
-              Array(BOARD_WIDTH).fill(null)
-            )
-          )
-          setPlacedCats([])
-          setScore(0)
-          setIsPaused(false)
-        }}
+        onCycleSpeed={changeSpeed}
+        onReset={resetGame}
         score={score}
         onMoveLeft={moveLeft}
         onMoveRight={moveRight}
@@ -468,6 +536,8 @@ export function TetrominoBox({
         onRotate={rotatePiece}
         onHardDrop={hardDrop}
         onTogglePause={togglePause}
+        nextType={nextPieceType}
+        bestScore={bestScore}
       />
 
       {/* Напівпрозорий котик-тінь (Ghost Piece) на дні стакана */}
@@ -491,6 +561,63 @@ export function TetrominoBox({
               />
             </mesh>
           ))}
+        </group>
+      )}
+
+      {isGameOver && (
+        <group position={[0, (BOARD_HEIGHT * CELL_STEP) / 2, 0.9]}>
+          <RoundedBox args={[7.2, 3.6, 0.4]} radius={0.28} smoothness={4}>
+            <meshPhysicalMaterial
+              color="#1a1a24"
+              transparent
+              opacity={0.82}
+              roughness={0.25}
+            />
+          </RoundedBox>
+
+          <Text
+            raycast={() => null}
+            position={[0, 0.75, 0.25]}
+            fontSize={0.78}
+            color="#F7D2D2"
+            anchorX="center"
+            anchorY="middle"
+          >
+            GAME OVER
+          </Text>
+
+          <Text
+            raycast={() => null}
+            position={[0, -0.05, 0.25]}
+            fontSize={0.38}
+            color="#ffffff"
+            anchorX="center"
+            anchorY="middle"
+          >
+            {`SCORE: ${score}  •  BEST: ${bestScore}`}
+          </Text>
+
+          <group
+            position={[0, -0.95, 0.25]}
+            onClick={e => {
+              e.stopPropagation()
+              resetGame()
+            }}
+          >
+            <RoundedBox args={[3.4, 0.85, 0.25]} radius={0.18}>
+              <meshStandardMaterial color="#CCF2D8" />
+            </RoundedBox>
+            <Text
+              raycast={() => null}
+              position={[0, 0, 0.16]}
+              fontSize={0.34}
+              color="#1a1a24"
+              anchorX="center"
+              anchorY="middle"
+            >
+              ↺ PLAY AGAIN
+            </Text>
+          </group>
         </group>
       )}
     </group>

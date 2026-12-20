@@ -3,7 +3,13 @@ import {useBoolean} from '@/hooks/use-boolean'
 import {RoundedBox, Text} from '@react-three/drei'
 import {observer} from 'mobx-react-lite'
 
-import {BOARD_HEIGHT, BOARD_WIDTH, CELL_STEP} from './tetromino-grid'
+import {TetrominoCat} from './tetromino-cat'
+import {
+  BOARD_HEIGHT,
+  BOARD_WIDTH,
+  CELL_STEP,
+  TetrominoType
+} from './tetromino-grid'
 
 interface SideButtonProps {
   position: [number, number, number]
@@ -82,6 +88,9 @@ interface TetrisSideControlsProps {
   onMoveDown: () => void
   onRotate: () => void
   onHardDrop: () => void
+
+  nextType: TetrominoType
+  bestScore: number
 }
 
 export const TetrominoSideControls = observer(
@@ -98,7 +107,9 @@ export const TetrominoSideControls = observer(
     onMoveRight,
     onMoveDown,
     onRotate,
-    onHardDrop
+    onHardDrop,
+    nextType,
+    bestScore
   }: TetrisSideControlsProps) => {
     const [globalState] = useGlobalStore()
     const onPause = isPaused || globalState.is3DSceneLocked
@@ -108,8 +119,35 @@ export const TetrominoSideControls = observer(
 
     return (
       <group position={[panelX, 0, 0]}>
+        <group position={[0, topY + 8, 0]}>
+          <Text
+            raycast={() => null}
+            position={[0, 0.95, 0]}
+            fontSize={0.32}
+            color="#CBEFF7"
+            anchorX="center"
+            anchorY="middle"
+          >
+            NEXT
+          </Text>
+
+          <RoundedBox args={[2.4, 1.45, 0.35]} radius={0.18} smoothness={4}>
+            <meshPhysicalMaterial
+              color="#ffffff"
+              transparent
+              opacity={0.1}
+              roughness={0.2}
+            />
+          </RoundedBox>
+
+          {/* Зменшений живий котик наступної фігури */}
+          <group position={[nextType === 'I' ? 0 : 0, -0.1, 0.35]} scale={0.44}>
+            <TetrominoCat type={nextType} rotationIndex={0} />
+          </group>
+        </group>
+
         {/* Хрестовина клавіш над меню (P = вгору/поворот, L = вліво, ; = вниз, " = вправо) */}
-        <group position={[0, topY + 2.35, 0]}>
+        <group position={[0, topY + 5, 0]}>
           <KeyCap3D
             position={[0, 0.85, 0]}
             keyLabel="I"
@@ -134,6 +172,9 @@ export const TetrominoSideControls = observer(
             arrowLabel="➡"
             onPress={onMoveRight}
           />
+        </group>
+
+        <group position={[0, topY + 3.5, 0]}>
           <SideButton3D
             position={[0, -0.9, 0]}
             label="[M]  DROP ⤓"
@@ -141,15 +182,27 @@ export const TetrominoSideControls = observer(
             onClick={onHardDrop}
           />
         </group>
-        {/* Лічильник очок зверху біля краю коробки */}
+
+        {/* Лічильник очок + Рекорд */}
         <Text
-          position={[0, topY + 0.8, 0]}
-          fontSize={0.38}
+          raycast={() => null}
+          position={[0, topY + 0.95, 0]}
+          fontSize={0.36}
           color="#ffffff"
           anchorX="center"
           anchorY="middle"
         >
           {`SCORE: ${score}`}
+        </Text>
+        <Text
+          raycast={() => null}
+          position={[0, topY + 0.52, 0]}
+          fontSize={0.25}
+          color="#FAF0C8"
+          anchorX="center"
+          anchorY="middle"
+        >
+          {`BEST: ${bestScore}`}
         </Text>
 
         {/* Кнопка Пауза / Продовжити */}

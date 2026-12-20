@@ -3,10 +3,13 @@ import {useFrame, useGraph} from '@react-three/fiber'
 import {JSX, useMemo, useRef} from 'react'
 import * as THREE from 'three'
 import {SkeletonUtils} from 'three-stdlib'
-import {CELL_STEP, gridToWorld} from './tetromino-grid'
+import {
+  CELL_STEP,
+  gridToWorld,
+  RotationIndex,
+  TetrominoType
+} from './tetromino-grid'
 
-export type TetrominoType = 'I' | 'O' | 'T' | 'S' | 'Z' | 'J' | 'L'
-export type RotationIndex = 0 | 1 | 2 | 3 // 0°, 90°, 180°, 270°
 export const TETROMINO_COLORS: Record<TetrominoType, string> = {
   I: '#7CE8FF', // Крижаний блакитний
   O: '#FFE46B', // Медовий жовтий
