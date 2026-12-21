@@ -206,7 +206,12 @@ export const useMoveForwardCamera = (
 
     if (!isThirdPersonView) {
       targetQuaternion.setFromAxisAngle(rotationAxis, cameraAngle + Math.PI)
-      group.current.quaternion.copy(targetQuaternion)
+      /**
+       * При значенні 35 за один кадр на 60 FPS (delta ≈ 0.0167 с) модель долає 1 - e^(-35 * 0.0167) ≈ 44% кута за один кадр,
+       * а за 3–4 кадри (~50–65 мс) вирівнюється майже на 95%.
+       */
+      const fpTurnSmoothness = 1 - Math.exp(-35 * delta)
+      group.current.quaternion.slerp(targetQuaternion, fpTurnSmoothness)
     } else if (isMoving) {
       // smooth 360-degree angle for joystick and keyboard
       const offset = Math.atan2(inputX, -inputZ)

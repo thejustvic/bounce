@@ -80,7 +80,7 @@ export const useJoystickHandlers = ({
       window.addEventListener('touchmove', handleMove)
       window.addEventListener('touchend', handleEnd)
     },
-    [onUpdate, radius]
+    [label, onUpdate, radius]
   )
   return {
     handleStart,
