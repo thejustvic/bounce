@@ -44,27 +44,20 @@ function SideButton3D({
         e.stopPropagation()
         if (!disabled) {
           hovered.turnOn()
-          document.body.style.cursor = 'pointer'
         } else {
-          document.body.style.cursor = 'not-allowed'
         }
       }}
       onPointerOut={() => {
         hovered.turnOff()
-        document.body.style.cursor = 'auto'
       }}
     >
       {/* Напівпрозора капсула-кнопка у стилі самої коробки */}
       <RoundedBox args={[2.4, 0.85, 0.35]} radius={0.18} smoothness={4}>
-        <meshPhysicalMaterial
+        <meshBasicMaterial
           color={disabled ? '#888899' : active ? accentColor : '#ffffff'}
           transparent
           opacity={disabled ? 0.05 : isHovered ? 0.38 : active ? 0.28 : 0.12}
-          roughness={0.2}
-          emissive={
-            !disabled && (active || isHovered) ? accentColor : '#000000'
-          }
-          emissiveIntensity={disabled ? 0 : isHovered ? 0.35 : active ? 0.2 : 0}
+          depthWrite={false}
         />
       </RoundedBox>
 
@@ -142,11 +135,11 @@ export const TetrominoSideControls = observer(
           </Text>
 
           <RoundedBox args={[2.4, 1.45, 0.35]} radius={0.18} smoothness={4}>
-            <meshPhysicalMaterial
+            <meshBasicMaterial
               color="#ffffff"
               transparent
-              opacity={0.1}
-              roughness={0.2}
+              opacity={0.07}
+              depthWrite={false}
             />
           </RoundedBox>
 
@@ -295,25 +288,20 @@ function KeyCap3D({
         e.stopPropagation()
         if (!disabled) {
           hovered.turnOn()
-          document.body.style.cursor = 'pointer'
         } else {
-          document.body.style.cursor = 'not-allowed'
         }
       }}
       onPointerOut={() => {
         hovered.turnOff()
-        document.body.style.cursor = 'auto'
       }}
     >
       {/* Напівпрозора квадратна клавіша */}
       <RoundedBox args={[0.78, 0.78, 0.32]} radius={0.14} smoothness={4}>
-        <meshPhysicalMaterial
+        <meshBasicMaterial
           color={disabled ? '#888899' : '#ffffff'}
           transparent
           opacity={disabled ? 0.05 : isHovered ? 0.38 : 0.14}
-          roughness={0.2}
-          emissive={isHovered ? '#CBEFF7' : '#000000'}
-          emissiveIntensity={isHovered ? 0.35 : 0}
+          depthWrite={false}
         />
       </RoundedBox>
 

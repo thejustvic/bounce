@@ -166,13 +166,13 @@ export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
           {/* simple 3D nickname */}
           <Text3D
             font={'/OpenSans_Regular.json'}
-            size={0.24}
-            height={0.024}
+            size={0.15}
+            height={0.015}
             bevelEnabled
-            bevelSize={0.024}
-            bevelThickness={0.1}
-            curveSegments={6}
-            bevelSegments={3}
+            bevelSize={0.015}
+            bevelThickness={0.015}
+            curveSegments={2}
+            bevelSegments={1}
           >
             {player.name}
             <meshBasicMaterial

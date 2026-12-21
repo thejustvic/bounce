@@ -119,6 +119,8 @@ export const TetrominoBox = observer(function TetrominoBox({
     pivotY: BOARD_HEIGHT - 1
   }))
 
+  const hasInitialSyncedRef = useRef(false)
+
   // 1. Якщо ми НЕ активний гравець (спостерігаємо або коробка вільна, але на паузі) —
   // синхронізуємо локальний стан із даними, що прийшли по мережі від активного гравця
   useEffect(() => {
@@ -131,14 +133,33 @@ export const TetrominoBox = observer(function TetrominoBox({
       syncedGame.ownerId !== null &&
       syncedGame.ownerId !== coopStore.currentUserId
 
-    const isInitialJoinSync =
+    const isFirstJoinWithData =
+      !hasInitialSyncedRef.current &&
       syncedGame.ownerId === null &&
-      placedCats.length === 0 &&
       syncedGame.placedCats.length > 0
 
-    if (isControlledByOther || isInitialJoinSync) {
-      setBoard(syncedGame.board)
-      setPlacedCats(syncedGame.placedCats as PlacedCat[])
+    const isRemoteGameOver =
+      syncedGame.ownerId === null && syncedGame.isGameOver
+
+    // інший гравець натиснув PLAY AGAIN / RESET після Game Over
+    const isRemoteReset = isGameOver && !syncedGame.isGameOver
+
+    if (
+      !isControlledByOther &&
+      !isFirstJoinWithData &&
+      !isRemoteGameOver &&
+      !isRemoteReset
+    ) {
+      return
+    }
+
+    hasInitialSyncedRef.current = true
+
+    const syncedCats = (syncedGame.placedCats ?? []) as PlacedCat[]
+    setPlacedCats(syncedCats)
+    setBoard(rebuildBoardFromCats(syncedCats))
+
+    if (syncedGame.active) {
       setActive({
         id: syncedGame.active.id,
         type: syncedGame.active.type as TetrominoType,
@@ -146,34 +167,35 @@ export const TetrominoBox = observer(function TetrominoBox({
         pivotX: syncedGame.active.pivotX,
         pivotY: syncedGame.active.pivotY
       })
-      setNextPieceType(syncedGame.nextPieceType as TetrominoType)
-      setScore(syncedGame.score)
-      setBestScore(prev => Math.max(prev, syncedGame.bestScore))
-      setSpeedMultiplier(syncedGame.speedMultiplier)
-      setShowGhost(syncedGame.showGhost)
-      setIsGameOver(syncedGame.isGameOver)
+    }
 
-      // Якщо інший гравець зараз грає — локально ми в режимі спостерігача (isPaused = true)
-      if (syncedGame.ownerId) {
-        setIsPaused(true)
-      }
+    setNextPieceType(syncedGame.nextPieceType as TetrominoType)
+    setScore(syncedGame.score)
+    setBestScore(prev => Math.max(prev, syncedGame.bestScore))
+    setSpeedMultiplier(syncedGame.speedMultiplier)
+    setShowGhost(syncedGame.showGhost)
+    setIsGameOver(syncedGame.isGameOver)
 
-      // Відтворюємо звуки дій активного гравця для глядачів
-      if (
-        syncedGame.soundEvent &&
-        syncedGame.updatedAt > lastSoundTimestampRef.current
-      ) {
-        lastSoundTimestampRef.current = syncedGame.updatedAt
-        if (syncedGame.soundEvent === 'drop') {
-          catSound.playDrop()
-        } else if (syncedGame.soundEvent === 'rotate') {
-          catSound.playRotate()
-        } else if (syncedGame.soundEvent === 'meow') {
-          catSound.playMeow(syncedGame.meowLines ?? 1)
-        }
+    // Якщо інший гравець зараз грає — локально ми в режимі спостерігача (isPaused = true)
+    if (syncedGame.ownerId) {
+      setIsPaused(true)
+    }
+
+    // Відтворюємо звуки дій активного гравця для глядачів
+    if (
+      syncedGame.soundEvent &&
+      syncedGame.updatedAt > lastSoundTimestampRef.current
+    ) {
+      lastSoundTimestampRef.current = syncedGame.updatedAt
+      if (syncedGame.soundEvent === 'drop') {
+        catSound.playDrop()
+      } else if (syncedGame.soundEvent === 'rotate') {
+        catSound.playRotate()
+      } else if (syncedGame.soundEvent === 'meow') {
+        catSound.playMeow(syncedGame.meowLines ?? 1)
       }
     }
-  }, [syncedGame, coopStore.currentUserId])
+  }, [syncedGame, syncedGame?.updatedAt, coopStore.currentUserId, isGameOver])
 
   const activeRef = useRef(active)
   activeRef.current = active
@@ -187,7 +209,6 @@ export const TetrominoBox = observer(function TetrominoBox({
   // Хелпер для відправки актуального знімка гри в кооп
   const broadcastSnapshot = (
     overrides?: Partial<{
-      board: (string | null)[][]
       placedCats: PlacedCat[]
       active: typeof active
       nextPieceType: TetrominoType
@@ -207,7 +228,6 @@ export const TetrominoBox = observer(function TetrominoBox({
     }
     coopStore.sendTetrominoState({
       seedKey,
-      board: overrides?.board ?? boardRef.current,
       placedCats: overrides?.placedCats ?? placedCats,
       active: overrides?.active ?? activeRef.current,
       nextPieceType: overrides?.nextPieceType ?? nextPieceType,
@@ -246,7 +266,7 @@ export const TetrominoBox = observer(function TetrominoBox({
       ) {
         const nextActive = {...curr, pivotY: curr.pivotY - 1}
         setActive(nextActive)
-        broadcastSnapshot({active: nextActive})
+        coopStore.sendTetrominoMove({seedKey, active: nextActive})
       } else {
         lockAndSpawnNext(curr, currentBoard)
       }
@@ -404,7 +424,6 @@ export const TetrominoBox = observer(function TetrominoBox({
       setIsPaused(true)
       onActiveChange?.(false)
       broadcastSnapshot({
-        board: finalBoard,
         placedCats: finalPlacedCats,
         nextPieceType: upcomingType,
         score: finalScore,
@@ -439,7 +458,6 @@ export const TetrominoBox = observer(function TetrominoBox({
     setActive(nextActive)
 
     broadcastSnapshot({
-      board: finalBoard,
       placedCats: finalPlacedCats,
       active: nextActive,
       nextPieceType: upcomingType,
@@ -476,7 +494,7 @@ export const TetrominoBox = observer(function TetrominoBox({
     ) {
       const nextActive = {...curr, pivotX: curr.pivotX - 1}
       setActive(nextActive)
-      broadcastSnapshot({active: nextActive})
+      coopStore.sendTetrominoMove({seedKey, active: nextActive})
     }
   }
 
@@ -496,7 +514,7 @@ export const TetrominoBox = observer(function TetrominoBox({
     ) {
       const nextActive = {...curr, pivotX: curr.pivotX + 1}
       setActive(nextActive)
-      broadcastSnapshot({active: nextActive})
+      coopStore.sendTetrominoMove({seedKey, active: nextActive})
     }
   }
 
@@ -517,7 +535,7 @@ export const TetrominoBox = observer(function TetrominoBox({
       dropTimerRef.current = 0
       const nextActive = {...curr, pivotY: curr.pivotY - 1}
       setActive(nextActive)
-      broadcastSnapshot({active: nextActive})
+      coopStore.sendTetrominoMove({seedKey, active: nextActive})
     }
   }
 
@@ -538,7 +556,11 @@ export const TetrominoBox = observer(function TetrominoBox({
       const nextActive = {...curr, ...kicked}
       setActive(nextActive)
       catSound.playRotate()
-      broadcastSnapshot({active: nextActive, soundEvent: 'rotate'})
+      coopStore.sendTetrominoMove({
+        seedKey,
+        active: nextActive,
+        soundEvent: 'rotate'
+      })
     }
   }
 
@@ -612,7 +634,6 @@ export const TetrominoBox = observer(function TetrominoBox({
     onActiveChange?.(true)
 
     broadcastSnapshot({
-      board: emptyBoard,
       placedCats: [],
       active: freshActive,
       nextPieceType: freshNext,
@@ -646,17 +667,20 @@ export const TetrominoBox = observer(function TetrominoBox({
     ? Boolean(syncedGame?.isPaused)
     : isPaused
 
+  const effectiveGameOver =
+    syncedGame && syncedGame.ownerId !== coopStore.currentUserId
+      ? Boolean(syncedGame.isGameOver)
+      : isGameOver
+
   return (
     <group position={position} scale={scale}>
       {/* 1. Напівпрозора скляна коробка 10 x 20 x 1.2 */}
       <mesh position={[0, boxH / 2, 0]}>
         <boxGeometry args={[boxW, boxH, 1.3]} />
-        <meshPhysicalMaterial
+        <meshBasicMaterial
           color="#ffffff"
           transparent
-          opacity={0.08}
-          roughness={0.15}
-          metalness={0.05}
+          opacity={0.07}
           depthWrite={false}
         />
         <Edges threshold={15} color="#ffffff" opacity={0.35} transparent />
@@ -703,6 +727,7 @@ export const TetrominoBox = observer(function TetrominoBox({
               key={cat.id}
               type={cat.type}
               rotationIndex={cat.rotation}
+              isPlaced
               position={pivotToWorld(
                 cat.type,
                 cat.pivotX,
@@ -765,14 +790,14 @@ export const TetrominoBox = observer(function TetrominoBox({
         </group>
       )}
 
-      {isGameOver && (
+      {effectiveGameOver && (
         <group position={[0, (BOARD_HEIGHT * CELL_STEP) / 2, 0.9]}>
           <RoundedBox args={[7.2, 3.6, 0.4]} radius={0.28} smoothness={4}>
-            <meshPhysicalMaterial
-              color="#1a1a24"
+            <meshBasicMaterial
+              color="#ffffff"
               transparent
-              opacity={0.82}
-              roughness={0.25}
+              opacity={0.07}
+              depthWrite={false}
             />
           </RoundedBox>
 
@@ -826,3 +851,18 @@ export const TetrominoBox = observer(function TetrominoBox({
     </group>
   )
 })
+
+function rebuildBoardFromCats(cats: PlacedCat[]): (string | null)[][] {
+  const freshBoard: (string | null)[][] = Array.from(
+    {length: BOARD_HEIGHT},
+    () => Array(BOARD_WIDTH).fill(null)
+  )
+  for (const cat of cats) {
+    for (const [col, row] of cat.cells) {
+      if (row >= 0 && row < BOARD_HEIGHT && col >= 0 && col < BOARD_WIDTH) {
+        freshBoard[row][col] = cat.id
+      }
+    }
+  }
+  return freshBoard
+}

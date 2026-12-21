@@ -1,12 +1,11 @@
 // oxlint-disable typescript/no-non-null-assertion typescript/no-unnecessary-type-assertion
 import {useGLTF} from '@react-three/drei'
 import {useFrame, useGraph} from '@react-three/fiber'
-import {JSX, useMemo, useRef} from 'react'
+import {JSX, useEffect, useMemo, useRef, useState} from 'react'
 import * as THREE from 'three'
 import {SkeletonUtils} from 'three-stdlib'
 import {
   CELL_STEP,
-  getOccupiedCells,
   gridToWorld,
   RotationIndex,
   TetrominoType
@@ -21,7 +20,59 @@ export const TETROMINO_COLORS: Record<TetrominoType, string> = {
   J: '#82B1FF', // Волошковий
   L: '#FFB36B' // Персиково-рудий
 }
-const BULGE_Z = 1.38 // Опуклість кота по глибині (Z) без викривлення силуету в сітці!
+const BULGE_Z = 1.38
+
+// Глобальний кеш матеріалів: 1 пара (тіло + заглушка) на кожен колір замість створення в кожному коті
+const sharedMaterialsCache = new Map<
+  string,
+  {
+    material: THREE.MeshStandardMaterial
+    backMaterial: THREE.MeshStandardMaterial
+  }
+>()
+
+function getSharedCatMaterials(
+  srcMat: THREE.MeshStandardMaterial,
+  colorHex: string
+) {
+  const cached = sharedMaterialsCache.get(colorHex)
+  if (cached) {
+    return cached
+  }
+
+  const targetColor = new THREE.Color(colorHex)
+  const finalColor = new THREE.Color('#FFFFFF').lerp(targetColor, 0.8)
+
+  const mat = srcMat.clone()
+  mat.color.copy(finalColor)
+  mat.emissive.copy(finalColor)
+  mat.emissiveIntensity = 0.06
+  mat.roughness = 0.82
+  mat.metalness = 0.0
+  mat.needsUpdate = true
+
+  const backMat = srcMat.clone()
+  if (srcMat.map) {
+    const furPatchMap = srcMat.map.clone()
+    furPatchMap.wrapS = THREE.MirroredRepeatWrapping
+    furPatchMap.wrapT = THREE.MirroredRepeatWrapping
+    furPatchMap.repeat.set(0.32, 0.22)
+    furPatchMap.offset.set(0.22, 0.47)
+    furPatchMap.needsUpdate = true
+    backMat.map = furPatchMap
+  }
+
+  backMat.color.copy(finalColor)
+  backMat.emissive.copy(finalColor)
+  backMat.emissiveIntensity = 0.06
+  backMat.roughness = 0.82
+  backMat.metalness = 0.0
+  backMat.needsUpdate = true
+
+  const pair = {material: mat, backMaterial: backMat}
+  sharedMaterialsCache.set(colorHex, pair)
+  return pair
+}
 
 export interface CatSegmentState {
   boneIndex: number
@@ -34,11 +85,11 @@ type CatTetrominoProps = JSX.IntrinsicElements['group'] & {
   type: TetrominoType
   rotationIndex?: RotationIndex
   tintColor?: string
-  aliveCount?: number // Скільки сегментів кота залишилось живими (1..4, за замовчуванням 4)
+  aliveCount?: number
   partCells?: [number, number][]
+  isPlaced?: boolean // true для приземлених котів, яких можна запекти після зупинки пружини
 }
 
-// 1. Точні координати клітинок, синхронізовані з RAW_CELLS у tetromino-grid.ts
 const BASE_SHAPES: Record<TetrominoType, [number, number][]> = {
   I: [
     [1.5, +0],
@@ -105,82 +156,41 @@ export function TetrominoCat({
   tintColor,
   aliveCount = 4,
   partCells,
+  isPlaced,
   ...props
 }: CatTetrominoProps) {
   const {scene} = useGLTF('/models/cat-tetromino.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as any
 
-  // Запам'ятовуємо початкові координати кісток із Blender
+  const skinnedMeshRef = useRef<THREE.SkinnedMesh>(null)
+  const [bakedGeo, setBakedGeo] = useState<THREE.BufferGeometry | null>(null)
+
+  // Формуємо унікальний ключ форми для повторного використання запеченої геометрії
+  const shapeCacheKey = useMemo(() => {
+    const partsKey = partCells
+      ? partCells.map(([c, r]) => `${c},${r}`).join(';')
+      : 'full'
+    return `${type}:${rotationIndex}:${aliveCount}:${partsKey}`
+  }, [type, rotationIndex, aliveCount, partCells])
+
+  // Якщо форма котика змінилася (наприклад, після згорання рядка), скидаємо запечену геометрію,
+  // щоб котик плавно анімувався у нову форму і знову запікся
+  useEffect(() => {
+    isSettledRef.current = false
+    setBakedGeo(null)
+  }, [shapeCacheKey])
+
   const restPositions = useMemo(() => {
     return [nodes.Bone_0, nodes.Bone_1, nodes.Bone_2, nodes.Bone_3].map(b =>
       b.position.clone()
     )
   }, [nodes])
 
-  const debugCells = useMemo(() => {
-    // 1. Якщо це обрізаний кіт (1..3 клітинки) — його координати вже в світових клітинках
-    if (partCells && partCells.length > 0) {
-      return partCells.map(([col, row]) => gridToWorld(col, row))
-    }
-
-    // 2. Для цілого кота (4 клітинки) беремо локальні зміщення відносно (0, 0)
-    const raw = getOccupiedCells(type, rotationIndex, 0, 0)
-
-    // Для I та O локальний центр моделі [0, 0] лежить посередині між 4 клітинками,
-    // тому віднімаємо середнє арифметичне (як у pivotToWorld)
-    if (type === 'I' || type === 'O') {
-      const avgX = raw.reduce((s, [x]) => s + x, 0) / 4
-      const avgY = raw.reduce((s, [, y]) => s + y, 0) / 4
-      return raw.map(([x, y]): [number, number, number] => [
-        (x - avgX) * CELL_STEP,
-        (y - avgY) * CELL_STEP,
-        0
-      ])
-    }
-
-    return raw.map(([x, y]): [number, number, number] => [
-      x * CELL_STEP,
-      y * CELL_STEP,
-      0
-    ])
-  }, [type, rotationIndex, partCells])
-
   const {material, backMaterial} = useMemo(() => {
     const srcMat = materials.Material_0 as THREE.MeshStandardMaterial
-    const mat = srcMat.clone()
-
-    const targetColor = new THREE.Color(tintColor ?? TETROMINO_COLORS[type])
-    const finalColor = new THREE.Color('#FFFFFF').lerp(targetColor, 0.8)
-
-    mat.color.copy(finalColor)
-    mat.emissive.copy(finalColor)
-    mat.emissiveIntensity = 0.06
-    mat.roughness = 0.82
-    mat.metalness = 0.0
-    mat.needsUpdate = true
-
-    // Клонуємо оригінальний матеріал разом із його текстурою шерсті,
-    // але масштабуємо UV у ділянку чистої шерсті спинки (без очей та носика!)
-    const backMat = srcMat.clone()
-    if (srcMat.map) {
-      const furPatchMap = srcMat.map.clone()
-      furPatchMap.wrapS = THREE.MirroredRepeatWrapping
-      furPatchMap.wrapT = THREE.MirroredRepeatWrapping
-      furPatchMap.repeat.set(0.32, 0.22) // Беремо невеликий фрагмент чистої шерсті
-      furPatchMap.offset.set(0.22, 0.47) // Координата чистої рудої шерсті на потилиці
-      furPatchMap.needsUpdate = true
-      backMat.map = furPatchMap
-    }
-
-    backMat.color.copy(finalColor)
-    backMat.emissive.copy(finalColor)
-    backMat.emissiveIntensity = 0.06
-    backMat.roughness = 0.82
-    backMat.metalness = 0.0
-    backMat.needsUpdate = true
-
-    return {material: mat, backMaterial: backMat}
+    const colorHex = tintColor ?? TETROMINO_COLORS[type]
+    return getSharedCatMaterials(srcMat, colorHex)
   }, [materials.Material_0, tintColor, type])
 
   const targetOffsets = useMemo(() => {
@@ -194,19 +204,31 @@ export function TetrominoCat({
   }, [type, rotationIndex])
 
   const innerGroupRef = useRef<THREE.Group>(null)
+  const isSettledRef = useRef(false)
 
-  // Зберігаємо поточну швидкість (velocity) для кожної кістки по X, Y, RotZ, ScaleX, ScaleY та групи
+  // Пробуджуємо фізику кісток тільки при реальній зміні форми або повороту
+  useEffect(() => {
+    isSettledRef.current = false
+  }, [type, rotationIndex, partCells, aliveCount])
+
   const velRef = useRef({
-    x: [0, 0, 0, 0],
-    y: [0, 0, 0, 0],
-    rotZ: [0, 0, 0, 0],
-    scaleX: [0, 0, 0, 0],
-    scaleY: [0, 0, 0, 0],
+    x: [+0, +0, +0, +0],
+    y: [+0, +0, +0, +0],
+    rotZ: [+0, +0, +0, +0],
+    scaleX: [+0, +0, +0, +0],
+    scaleY: [+0, +0, +0, +0],
     groupZ: 0
   })
 
   useFrame((_, delta) => {
+    // Якщо пружина вже стабілізувалася (~0.4с після зміни стану) — пропускаємо кадр (0 навантаження на CPU)
+    if (isSettledRef.current) {
+      return
+    }
+
     const v = velRef.current
+    let maxError = 0
+    let maxSpeed = 0
 
     // 1. Пружинний поворот усієї групи для вертикальних станів T-блока
     if (innerGroupRef.current) {
@@ -223,15 +245,18 @@ export function TetrominoCat({
         innerGroupRef.current.rotation.z,
         targetGroupZ,
         v.groupZ,
-        320, // Жорсткість пружини
-        24, // Затухання (чим менше — тим більше "желейного" відскоку)
+        320,
+        24,
         delta
       )
       innerGroupRef.current.rotation.z = nextGZ
       v.groupZ = nextVelGZ
+
+      maxError = Math.max(maxError, Math.abs(targetGroupZ - nextGZ))
+      maxSpeed = Math.max(maxSpeed, Math.abs(nextVelGZ))
     }
 
-    // 2. Пружинне перетікання 4 кісток із хвильовою затримкою від голови до хвоста
+    // 2. Пружинне перетікання 4 кісток
     const bones: THREE.Bone[] = [
       nodes.Bone_0,
       nodes.Bone_1,
@@ -250,7 +275,6 @@ export function TetrominoCat({
       if (partCells && partCells.length > 0) {
         const count = partCells.length
 
-        // 1. Одиночний кубик 1x1 -> залишається тільки мордочка (Bone_0)
         if (count === 1) {
           const [wx, wy] = gridToWorld(partCells[0][0], partCells[0][1])
           const isHead = i === 0
@@ -297,22 +321,26 @@ export function TetrominoCat({
             delta
           )
           bone.scale.z = targetS
+
+          maxError = Math.max(
+            maxError,
+            Math.abs(wx - bone.position.x),
+            Math.abs(rest.y + wy - bone.position.y),
+            Math.abs(targetS - bone.scale.x)
+          )
+          maxSpeed = Math.max(maxSpeed, Math.abs(v.x[i]), Math.abs(v.y[i]))
           return
         }
 
-        // 2. Вкорочений кіт на 2 або 3 клітинки -> Bone_0 = голова, Bone_3 = хвіст
         const mappedIdx =
           i === 0 ? 0 : i === 3 ? count - 1 : Math.min(1, count - 1)
         const [col, row] = partCells[mappedIdx]
         const [wx, wy] = gridToWorld(col, row)
 
-        // При 2 клітинках ховаємо обидві середні кістки (i = 1, 2);
-        // При 3 клітинках ховаємо одну середню (i = 2), щоб Bone_1 займала рівно 1 центральну клітинку!
         const isCollapsedMiddle =
           (count === 2 && (i === 1 || i === 2)) || (count === 3 && i === 2)
         const targetS = isCollapsedMiddle ? 0.001 : 1.0
 
-        // Рахуємо кут кожної кістки вздовж сусідніх клітинок шматочка (а не по діагоналі 45°!)
         const refA =
           mappedIdx < count - 1
             ? partCells[mappedIdx]
@@ -365,21 +393,28 @@ export function TetrominoCat({
           delta
         )
         bone.scale.z = isCollapsedMiddle ? 0.001 : BULGE_Z
+
+        maxError = Math.max(
+          maxError,
+          Math.abs(wx - bone.position.x),
+          Math.abs(rest.y + wy - bone.position.y),
+          Math.abs(angle - bone.rotation.z),
+          Math.abs(targetS - bone.scale.x)
+        )
+        maxSpeed = Math.max(
+          maxSpeed,
+          Math.abs(v.x[i]),
+          Math.abs(v.y[i]),
+          Math.abs(v.rotZ[i])
+        )
         return
       }
 
       // РЕЖИМ ЦІЛОГО КОТА (4 клітинки):
-      // РЕЖИМ ЦІЛОГО КОТА (4 клітинки):
       const rawPt = targetOffsets[i]
-      // const baseRestX = 1.5 - i
-
       const isAlive = i < (aliveCount ?? 4)
       const effectiveIdx = isAlive ? i : Math.max(0, (aliveCount ?? 4) - 1)
 
-      // Згладжуємо позиції внутрішніх кісток (i = 1, 2) для S, Z, J, L,
-      // щоб хребет ішов плавною дугою без накладання сегментів і складок!
-      // 1. Мінімальне згладжування (0.88 / 0.06) — тримає кут максимально близьким до 90°,
-      // але не дає мешу перекрутитися в складку
       let [tx, ty] = targetOffsets[effectiveIdx]
       const isCurvedPiece =
         isAlive &&
@@ -389,16 +424,13 @@ export function TetrominoCat({
       if (isCurvedPiece) {
         const prev = targetOffsets[i - 1]
         const next = targetOffsets[i + 1]
-        // Легке втягування до центра згину (0.92 / 0.04) тримає спинку строго всередині дротяних кубів
-        tx = rawPt[0] * 0.92 + (prev[0] + next[0]) * 0.04
-        ty = rawPt[1] * 0.92 + (prev[1] + next[1]) * 0.04
+        tx = rawPt[+0] * 0.92 + (prev[+0] + next[+0]) * 0.04
+        ty = rawPt[+1] * 0.92 + (prev[+1] + next[+1]) * 0.04
       }
 
       const isStraightI = type === 'I'
       let targetX = tx * CELL_STEP
-
       let targetY = ty * CELL_STEP
-
       let angle = 0
 
       if (type === 'T') {
@@ -408,7 +440,6 @@ export function TetrominoCat({
           rest.y + (isMiddle ? 0.58 * CELL_STEP * (isInverted ? -1 : 1) : 0)
         angle = 0
       } else if (type === 'O') {
-        // Підтягуємо кістки на 14% до центру (0.86), щоб зовнішні контури спинки й носа не виступали за дроти
         targetX = tx * 0.86 * CELL_STEP
         targetY = ty * 0.86 * CELL_STEP
 
@@ -416,40 +447,35 @@ export function TetrominoCat({
         angle = baseOAngles[i] - rotationIndex * (Math.PI / 2)
       } else {
         if (type === 'S' || type === 'Z') {
-          // Для S та Z: голова й хвіст паралельні, а середина нахилена строго на ±35° без розвороту на 180°!
-          const p0 = targetOffsets[0]
-          const p1 = targetOffsets[1]
-          const endAngle = Math.atan2(p0[1] - p1[1], p0[0] - p1[0])
+          const p0 = targetOffsets[+0]
+          const p1 = targetOffsets[+1]
+          const endAngle = Math.atan2(p0[+1] - p1[+1], p0[+0] - p1[+0])
 
-          // Різниця між напрямком кінців і центральної перемички (завжди +90° або -90°)
-          const p2 = targetOffsets[2]
-          const midAngle = Math.atan2(p1[1] - p2[1], p1[0] - p2[0])
+          const p2 = targetOffsets[+2]
+          const midAngle = Math.atan2(p1[+1] - p2[+1], p1[+0] - p2[+0])
           let bendDiff =
             ((midAngle - endAngle + Math.PI) % (Math.PI * 2)) - Math.PI
           if (bendDiff < -Math.PI) {
             bendDiff += Math.PI * 2
           }
 
-          // Крайні кістки (0, 3) дивляться вздовж кінців, середні (1, 2) повертаються лише на половину кута (45°)
           angle = i === 0 || i === 3 ? endAngle : endAngle + bendDiff * 0.5
         } else {
-          // Для J, L, I: послідовний вигин уздовж хребта
           const prevPt = i > 0 ? targetOffsets[i - 1] : null
           const currPt = targetOffsets[i]
           const nextPt = i < 3 ? targetOffsets[i + 1] : null
 
           const vHead = prevPt
-            ? [prevPt[0] - currPt[0], prevPt[1] - currPt[1]]
-            : [currPt[0] - nextPt![0], currPt[1] - nextPt![1]]
+            ? [prevPt[+0] - currPt[+0], prevPt[+1] - currPt[+1]]
+            : [currPt[+0] - nextPt![+0], currPt[+1] - nextPt![+1]]
           const vTail = nextPt
-            ? [currPt[0] - nextPt[0], currPt[1] - nextPt[1]]
+            ? [currPt[+0] - nextPt[+0], currPt[+1] - nextPt![+1]]
             : vHead
 
-          angle = Math.atan2(vHead[1] + vTail[1], vHead[0] + vTail[0])
+          angle = Math.atan2(vHead[+1] + vTail[+1], vHead[+0] + vTail[+0])
         }
       }
 
-      // 2. Щільне заповнення кутів клітинок для S, Z, J, L та O
       const isHead = i === 0
       const isCenterT = type === 'T' && (i === 1 || i === 2)
       const isO = type === 'O'
@@ -475,7 +501,7 @@ export function TetrominoCat({
               ? 1.04
               : 0.96
         : 0.001
-      // Короткий шлях для пружини, щоб кістки не прокручувались на повний оберт
+
       let diff = ((angle - bone.rotation.z + Math.PI) % (Math.PI * 2)) - Math.PI
       if (diff < -Math.PI) {
         diff += Math.PI * 2
@@ -526,22 +552,62 @@ export function TetrominoCat({
         delta
       )
       bone.scale.z = isAlive ? BULGE_Z : 0.001
+
+      maxError = Math.max(
+        maxError,
+        Math.abs(targetX - bone.position.x),
+        Math.abs(targetY - bone.position.y),
+        Math.abs(shortestTargetAngle - bone.rotation.z),
+        Math.abs(targetScaleX - bone.scale.x),
+        Math.abs(targetScaleY - bone.scale.y)
+      )
+      maxSpeed = Math.max(
+        maxSpeed,
+        Math.abs(v.x[i]),
+        Math.abs(v.y[i]),
+        Math.abs(v.rotZ[i]),
+        Math.abs(v.scaleX[i]),
+        Math.abs(v.scaleY[i])
+      )
     })
+
+    if (maxError < 0.001 && maxSpeed < 0.005) {
+      isSettledRef.current = true
+
+      // Як тільки приземлений котик перестав пружинити — запікаємо його у статичний BufferGeometry
+      if (isPlaced && skinnedMeshRef.current && !bakedGeo) {
+        const staticGeo = bakeSkinnedMeshToStaticGeometry(
+          skinnedMeshRef.current,
+          shapeCacheKey
+        )
+        setBakedGeo(staticGeo)
+      }
+    }
   })
 
   return (
     <group {...props} dispose={null}>
       <group ref={innerGroupRef}>
-        <primitive object={nodes.Bone_0} />
-        <primitive object={nodes.Bone_1} />
-        <primitive object={nodes.Bone_2} />
-        <primitive object={nodes.Bone_3} />
-        {/* <primitive object={nodes.neutral_bone} /> */}
-        <skinnedMesh
-          geometry={nodes.geometry_0.geometry}
-          material={material}
-          skeleton={nodes.geometry_0.skeleton}
-        />
+        {bakedGeo ? (
+          // Легкий статичний Mesh без скелета та кісток (0 навантаження на CPU!)
+          <mesh geometry={bakedGeo} material={material} />
+        ) : (
+          // Живий SkinnedMesh працює тільки під час падіння та ~0.4с після приземлення
+          <>
+            <primitive object={nodes.Bone_0} />
+            <primitive object={nodes.Bone_1} />
+            <primitive object={nodes.Bone_2} />
+            <primitive object={nodes.Bone_3} />
+            <skinnedMesh
+              ref={skinnedMeshRef}
+              frustumCulled={false}
+              geometry={nodes.geometry_0.geometry}
+              material={material}
+              skeleton={nodes.geometry_0.skeleton}
+            />
+          </>
+        )}
+
         {partCells?.length === 1 && (
           <mesh
             position={[
@@ -556,24 +622,10 @@ export function TetrominoCat({
           </mesh>
         )}
       </group>
-      {/* Налагоджувальна каркасна сітка клітинок CELL_STEP × CELL_STEP */}
-      {debugCells.map(([cx, cy, cz], idx) => (
-        <mesh key={idx} position={[cx, cy, cz]} raycast={() => null}>
-          <boxGeometry args={[CELL_STEP, CELL_STEP, BULGE_Z]} />
-          <meshBasicMaterial
-            color={material.color}
-            transparent
-            opacity={0} // change opacity to see the wireframe
-            wireframe
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
     </group>
   )
 }
 
-// Утиліта 1D-пружини з інерцією (stiffness = жорсткість, damping = затухання)
 function springStep(
   current: number,
   target: number,
@@ -582,10 +634,69 @@ function springStep(
   damping: number,
   dt: number
 ): [number, number] {
-  const clampedDt = Math.min(dt, 0.05) // Захист від стрибків при просіданні FPS
+  const clampedDt = Math.min(dt, 0.05)
   const force = (target - current) * stiffness
   const newVelocity =
     (velocity + force * clampedDt) * Math.exp(-damping * clampedDt)
   const newValue = current + newVelocity * clampedDt
   return [newValue, newVelocity]
+}
+
+const bakedGeometryCache = new Map<string, THREE.BufferGeometry>()
+
+function bakeSkinnedMeshToStaticGeometry(
+  skinnedMesh: THREE.SkinnedMesh,
+  cacheKey: string
+): THREE.BufferGeometry {
+  const existing = bakedGeometryCache.get(cacheKey)
+  if (existing) {
+    return existing
+  }
+
+  // Примусово оновлюємо світові матриці всіх кісток перед запіканням
+  skinnedMesh.updateMatrixWorld(true)
+  skinnedMesh.skeleton.update()
+
+  const srcGeo = skinnedMesh.geometry
+  const bakedGeo = srcGeo.clone()
+
+  // Видаляємо атрибути ваг і індексів кісток, бо геометрія тепер статична
+  bakedGeo.deleteAttribute('skinIndex')
+  bakedGeo.deleteAttribute('skinWeight')
+
+  const posAttr = bakedGeo.getAttribute('position') as THREE.BufferAttribute
+  const normAttr = bakedGeo.getAttribute('normal') as
+    | THREE.BufferAttribute
+    | undefined
+
+  const vertex = new THREE.Vector3()
+  const normal = new THREE.Vector3()
+  // const normalMatrix = new THREE.Matrix3()
+
+  // Трансформуємо кожну вершину відповідно до поточних позицій кісток
+  for (let i = 0; i < posAttr.count; i++) {
+    vertex.fromBufferAttribute(posAttr, i)
+    skinnedMesh.applyBoneTransform(i, vertex)
+    posAttr.setXYZ(i, vertex.x, vertex.y, vertex.z)
+
+    if (normAttr) {
+      normal.fromBufferAttribute(normAttr, i)
+      // Застосовуємо поворот кісток до нормалей, щоб зберегти м'яке освітлення
+      skinnedMesh.applyBoneTransform(i, normal)
+      // Віднімаємо зміщення (translation), залишаючи тільки поворот/масштаб нормалі
+      const origin = new THREE.Vector3(0, 0, 0)
+      skinnedMesh.applyBoneTransform(i, origin)
+      normal.sub(origin).normalize()
+      normAttr.setXYZ(i, normal.x, normal.y, normal.z)
+    }
+  }
+
+  posAttr.needsUpdate = true
+  if (normAttr) {
+    normAttr.needsUpdate = true
+  }
+  bakedGeo.computeBoundingSphere()
+
+  bakedGeometryCache.set(cacheKey, bakedGeo)
+  return bakedGeo
 }

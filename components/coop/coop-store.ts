@@ -7,6 +7,21 @@ import {RealtimeChannel} from '@supabase/supabase-js'
 import {makeAutoObservable, runInAction} from 'mobx'
 import {getPlayerStartPosition} from '../cards/visual/utils/helpers'
 
+// 1. Легкий пакет руху фігури (без board і placedCats — ~80 байтів)
+export interface TetrominoMovePayload {
+  seedKey: string
+  ownerId: string
+  active: {
+    id: string
+    type: string
+    rotation: number
+    pivotX: number
+    pivotY: number
+  }
+  soundEvent?: 'rotate' | null
+  updatedAt: number
+}
+
 export interface SyncedPlacedCat {
   id: string
   type: string
@@ -21,7 +36,6 @@ export interface TetrominoSyncPayload {
   seedKey: string
   ownerId: string | null // хто зараз грає (!isPaused)
   ownerName: string | null
-  board: (string | null)[][]
   placedCats: SyncedPlacedCat[]
   active: {
     id: string
@@ -328,6 +342,23 @@ export class CoopStore {
 
         this.liveTransforms.set(payload.userId, current)
       })
+      .on('broadcast', {event: 'tetromino_move'}, ({payload}) => {
+        const move = payload as TetrominoMovePayload
+        if (!move?.seedKey || move.ownerId === this.myUserId) {
+          return
+        }
+        runInAction(() => {
+          const game = this.state.tetrominoGames[move.seedKey]
+          if (game && move.updatedAt >= game.updatedAt) {
+            this.state.tetrominoGames[move.seedKey] = {
+              ...game,
+              active: move.active,
+              soundEvent: move.soundEvent ?? null,
+              updatedAt: move.updatedAt
+            }
+          }
+        })
+      })
       .on('broadcast', {event: 'tetromino_sync'}, ({payload}) => {
         const incoming = payload as TetrominoSyncPayload
         if (!incoming?.seedKey) {
@@ -467,12 +498,44 @@ export class CoopStore {
     return !game?.ownerId || game.ownerId === this.myUserId
   }
 
+  sendTetrominoMove = (
+    data: Omit<TetrominoMovePayload, 'ownerId' | 'updatedAt'>
+  ): void => {
+    const existing = this.state.tetrominoGames[data.seedKey]
+    if (existing?.ownerId && existing.ownerId !== this.myUserId) {
+      return
+    }
+
+    const payload: TetrominoMovePayload = {
+      ...data,
+      ownerId: this.myUserId,
+      updatedAt: Date.now()
+    }
+
+    // Оновлюємо локальний кеш без тригера реактивності MobX для самого хоста
+    if (existing) {
+      existing.active = payload.active
+      existing.updatedAt = payload.updatedAt
+    }
+
+    if (!this.state.isConnected) {
+      return
+    }
+
+    this.channel?.send({
+      type: 'broadcast',
+      event: 'tetromino_move',
+      payload
+    })
+  }
+
   sendTetrominoState = (
     data: Omit<TetrominoSyncPayload, 'ownerId' | 'ownerName' | 'updatedAt'> & {
       releaseControl?: boolean
     }
   ): void => {
     const existing = this.state.tetrominoGames[data.seedKey]
+
     // Забороняємо перезапис, якщо коробку вже тримає інший гравець
     if (existing?.ownerId && existing.ownerId !== this.myUserId) {
       return
