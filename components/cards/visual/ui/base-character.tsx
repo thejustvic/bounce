@@ -87,7 +87,7 @@ export const BaseCharacter = observer(
       onUnlock: () => globalStore.setIs3DSceneLocked(true)
     })
 
-    const {shift, sitDown, leftClick} = usePlayerControls({
+    const {shift, sitDown, leftClick, interact} = usePlayerControls({
       is3DSceneLocked,
       withClickTimer: true
     })
@@ -136,6 +136,7 @@ export const BaseCharacter = observer(
         return
       }
       coopStore.sendAction({
+        isInteracting: interact,
         isShooting: leftClick,
         isSitting: sitDown,
         isPreparingJump: characteristics.isPreparingJump,
@@ -145,6 +146,7 @@ export const BaseCharacter = observer(
     }, [
       coopState.isConnected,
       coopStore,
+      interact,
       leftClick,
       sitDown,
       characteristics.isPreparingJump,
@@ -230,6 +232,7 @@ export const BaseCharacter = observer(
           steer: currentSteer,
           speed: moved ? currentSpeed : 0, // when any player releases the movement keys, a final packet with speed: 0 is guaranteed to stop their animation for everyone in the room
           verticalSpeed: vel.y,
+          isInteracting: interact,
           isShooting: leftClick,
           isSitting: sitDown,
           isPreparingJump: characteristics.isPreparingJump,

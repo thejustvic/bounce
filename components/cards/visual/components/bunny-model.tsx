@@ -90,6 +90,7 @@ export const BunnyModel = ({
           forward: characteristics.speed > 0.2,
           shift: characteristics.speed > 0.2 && characteristics.speed <= 3,
           sitDown: Boolean(characteristics.remoteActions?.isSitting),
+          interact: Boolean(characteristics.remoteActions?.isInteracting),
           leftClick: Boolean(characteristics.remoteActions?.isShooting)
         }
       : localControls

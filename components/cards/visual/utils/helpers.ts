@@ -63,9 +63,16 @@ export const usePlayerControls = ({
   })
 
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const interactTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     if (is3DSceneLocked) {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+      if (interactTimeoutRef.current) {
+        clearTimeout(interactTimeoutRef.current)
+      }
       setMovement({
         forward: false,
         backward: false,
@@ -103,7 +110,7 @@ export const usePlayerControls = ({
 
       if (e.code === 'KeyC') {
         setMovement(m => {
-          const isSitting = !m.sitDown // тew state for sitting
+          const isSitting = !m.sitDown
           return {
             ...m,
             sitDown: isSitting,
@@ -117,6 +124,15 @@ export const usePlayerControls = ({
           // allow shift to be enabled only if the character is not sitting
           shift: !m.sitDown
         }))
+      } else if (e.code === 'KeyE') {
+        // ignore auto-repeat when a key is held down
+        if (e.repeat) {
+          return
+        }
+        if (interactTimeoutRef.current) {
+          clearTimeout(interactTimeoutRef.current)
+        }
+        setMovement(m => ({...m, interact: true}))
       } else {
         setMovement(m => ({...m, [field]: true}))
       }
@@ -127,8 +143,19 @@ export const usePlayerControls = ({
         return
       }
       const field = moveFieldByKey(e.code)
-      // ignore KeyC so that the sitDown state is not reset
-      if (field && e.code !== 'KeyC') {
+      if (!field || e.code === 'KeyC') {
+        return
+      }
+
+      if (e.code === 'KeyE') {
+        if (withClickTimer) {
+          interactTimeoutRef.current = setTimeout(() => {
+            setMovement(m => ({...m, interact: false}))
+          }, clickDuration)
+        } else {
+          setMovement(m => ({...m, interact: false}))
+        }
+      } else {
         setMovement(m => ({...m, [field]: false}))
       }
     }

@@ -39,6 +39,7 @@ export const useRemoteCharacterCharacteristics = (
     rigidBodyRef: dummyRigidBodyRef,
     moveData: dummyMoveData,
     remoteActions: {
+      isInteracting: false,
       isShooting: false,
       isSitting: false
     }
@@ -98,6 +99,8 @@ export const useRemoteCharacterCharacteristics = (
 
     // instant actions with liveTransforms
     if (characteristicsRef.current.remoteActions) {
+      characteristicsRef.current.remoteActions.isInteracting =
+        live.isInteracting
       characteristicsRef.current.remoteActions.isShooting = live.isShooting
       characteristicsRef.current.remoteActions.isSitting = live.isSitting
     }

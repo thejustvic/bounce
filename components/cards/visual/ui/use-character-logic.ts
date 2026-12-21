@@ -74,6 +74,7 @@ export interface ModelCharacteristics {
   rigidBodyRef: RefObject<RapierRigidBody | null>
   moveData: RefObject<{x: number; y: number}>
   remoteActions?: {
+    isInteracting?: boolean
     isShooting?: boolean
     isSitting?: boolean
   }
