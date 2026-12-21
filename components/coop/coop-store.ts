@@ -374,11 +374,13 @@ export class CoopStore {
         if (!incoming?.seedKey) {
           return
         }
+        // Не перезаписуємо власний стан своїм же луна-пакетом
+        if (incoming.ownerId === this.myUserId) {
+          return
+        }
+        // завжди приймайте вхідний знімок (якщо він прийшов не від нас самих)
         runInAction(() => {
-          const prev = this.state.tetrominoGames[incoming.seedKey]
-          if (!prev || incoming.updatedAt >= prev.updatedAt) {
-            this.state.tetrominoGames[incoming.seedKey] = incoming
-          }
+          this.state.tetrominoGames[incoming.seedKey] = incoming
         })
       })
       .on('broadcast', {event: 'tetromino_request'}, ({payload}) => {
@@ -392,17 +394,8 @@ export class CoopStore {
           return
         }
 
-        // Відповідає або активний гравець, або перший за списком клієнт, якщо гра на паузі
-        const allOnlineIds = [
-          this.myUserId,
-          ...Object.keys(this.state.players)
-        ].sort()
-        const isFallbackHost = allOnlineIds[0] === this.myUserId
-
-        if (
-          game.ownerId === this.myUserId ||
-          (game.ownerId === null && isFallbackHost)
-        ) {
+        // Відповідає активний власник або будь-хто, хто має збережену дошку на паузі
+        if (game.ownerId === this.myUserId || game.ownerId === null) {
           this.broadcastRawTetrominoState(game)
         }
       })

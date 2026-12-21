@@ -123,9 +123,20 @@ export const TetrominoBox = observer(function TetrominoBox({
   placedCatsRef.current = placedCats
 
   useEffect(() => {
-    if (coopState.isConnected) {
-      coopStore.requestTetrominoState(seedKey)
+    if (!coopStore.state.isConnected) {
+      return
     }
+
+    coopStore.requestTetrominoState(seedKey)
+
+    // Контрольний повторний запит через 600 мс, якщо канал Supabase ще прогрівався при вході
+    const retryTimer = setTimeout(() => {
+      if (!hasInitialSyncedRef.current) {
+        coopStore.requestTetrominoState(seedKey)
+      }
+    }, 600)
+
+    return () => clearTimeout(retryTimer)
   }, [coopState.isConnected, seedKey, coopStore])
 
   const hasInitialSyncedRef = useRef(false)
