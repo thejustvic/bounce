@@ -190,9 +190,6 @@ export function TetrominoCat({
     if (type === 'I' && rotationIndex === 2) {
       return [...BASE_SHAPES[type]].reverse()
     }
-    if (type === 'O') {
-      return BASE_SHAPES.O
-    }
     return BASE_SHAPES[type].map(pt => rotatePoint(pt, rotationIndex))
   }, [type, rotationIndex])
 
@@ -415,13 +412,8 @@ export function TetrominoCat({
         targetX = tx * 0.86 * CELL_STEP
         targetY = ty * 0.86 * CELL_STEP
 
-        const ringAngles = [
-          -Math.PI / 4,
-          Math.PI / 4,
-          (3 * Math.PI) / 4,
-          (-3 * Math.PI) / 4
-        ]
-        angle = ringAngles[i]
+        const baseOAngles = [0, Math.PI / 4, (3 * Math.PI) / 4, Math.PI]
+        angle = baseOAngles[i] - rotationIndex * (Math.PI / 2)
       } else {
         if (type === 'S' || type === 'Z') {
           // Для S та Z: голова й хвіст паралельні, а середина нахилена строго на ±35° без розвороту на 180°!
