@@ -117,6 +117,8 @@ interface TetrominoSideControlsProps {
   onHardDrop: () => void
   nextType: TetrominoType
   bestScore: number
+  remotePressedKey?: string | null
+  remotePressedTimestamp?: number
 }
 
 export const TetrominoSideControls = observer(
@@ -136,10 +138,13 @@ export const TetrominoSideControls = observer(
     onRotate,
     onHardDrop,
     nextType,
-    bestScore
+    bestScore,
+    remotePressedKey,
+    remotePressedTimestamp
   }: TetrominoSideControlsProps) => {
     const [globalState] = useGlobalStore()
     const [pressedKeys, setPressedKeys] = useState<Record<string, boolean>>({})
+    const [remoteKeys, setRemoteKeys] = useState<Record<string, boolean>>({})
     const onPause = isPaused || globalState.is3DSceneLocked
     const panelX = (BOARD_WIDTH * CELL_STEP) / 2 + 1.65
     const topY = BOARD_HEIGHT - 15
@@ -175,6 +180,20 @@ export const TetrominoSideControls = observer(
         window.removeEventListener('blur', onBlur)
       }
     }, [disabled, globalState.is3DSceneLocked])
+
+    useEffect(() => {
+      if (!remotePressedKey || !remotePressedTimestamp) {
+        return
+      }
+
+      setRemoteKeys({[remotePressedKey]: true})
+
+      const timer = setTimeout(() => {
+        setRemoteKeys({})
+      }, 160) // Тривалість візуального кліку у глядача (160 мс)
+
+      return () => clearTimeout(timer)
+    }, [remotePressedKey, remotePressedTimestamp])
 
     return (
       <group position={[panelX, +0, +0]}>
@@ -219,7 +238,7 @@ export const TetrominoSideControls = observer(
             keyLabel="I"
             arrowLabel="↻"
             disabled={disabled}
-            pressed={Boolean(pressedKeys.KeyI)}
+            pressed={Boolean(pressedKeys.KeyI || remoteKeys.KeyI)}
             onPress={onRotate}
           />
           <KeyCap3D
@@ -227,7 +246,7 @@ export const TetrominoSideControls = observer(
             keyLabel="J"
             arrowLabel="⬅"
             disabled={disabled}
-            pressed={Boolean(pressedKeys.KeyJ)}
+            pressed={Boolean(pressedKeys.KeyJ || remoteKeys.KeyJ)}
             onPress={onMoveLeft}
           />
           <KeyCap3D
@@ -235,7 +254,7 @@ export const TetrominoSideControls = observer(
             keyLabel="K"
             arrowLabel="⬇"
             disabled={disabled}
-            pressed={Boolean(pressedKeys.KeyK)}
+            pressed={Boolean(pressedKeys.KeyK || remoteKeys.KeyK)}
             onPress={onMoveDown}
           />
           <KeyCap3D
@@ -243,7 +262,7 @@ export const TetrominoSideControls = observer(
             keyLabel="L"
             arrowLabel="➡"
             disabled={disabled}
-            pressed={Boolean(pressedKeys.KeyL)}
+            pressed={Boolean(pressedKeys.KeyL || remoteKeys.KeyL)}
             onPress={onMoveRight}
           />
         </group>
@@ -254,7 +273,7 @@ export const TetrominoSideControls = observer(
             label="[M]  DROP ⤓"
             accentColor="#E8D5F5"
             disabled={disabled}
-            pressed={Boolean(pressedKeys.KeyM)}
+            pressed={Boolean(pressedKeys.KeyM || remoteKeys.KeyM)}
             onClick={onHardDrop}
           />
         </group>
@@ -299,7 +318,7 @@ export const TetrominoSideControls = observer(
           label={disabled ? '🔒 LOCKED' : onPause ? '[P]▶PLAY' : '[P]⏸PAUSE'}
           active={!onPause}
           disabled={disabled}
-          pressed={Boolean(pressedKeys.KeyP)}
+          pressed={Boolean(pressedKeys.KeyP || remoteKeys.KeyP)}
           accentColor="#CCF2D8"
           onClick={onTogglePause}
         />

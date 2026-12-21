@@ -19,6 +19,7 @@ export interface TetrominoMovePayload {
     pivotY: number
   }
   soundEvent?: 'rotate' | null
+  lastPressedKey?: string | null // Наприклад: 'KeyI', 'KeyJ', 'KeyK', 'KeyL', 'KeyM', 'KeyP'
   updatedAt: number
 }
 
@@ -53,6 +54,7 @@ export interface TetrominoSyncPayload {
   isGameOver: boolean
   soundEvent?: 'drop' | 'rotate' | 'meow' | null
   meowLines?: number
+  lastPressedKey?: string | null
   updatedAt: number
 }
 
@@ -364,6 +366,7 @@ export class CoopStore {
               ...game,
               active: move.active,
               soundEvent: move.soundEvent ?? null,
+              lastPressedKey: move.lastPressedKey ?? null,
               updatedAt: move.updatedAt
             }
           }

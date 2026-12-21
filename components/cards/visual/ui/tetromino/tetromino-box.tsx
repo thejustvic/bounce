@@ -241,6 +241,7 @@ export const TetrominoBox = observer(function TetrominoBox({
       soundEvent: 'drop' | 'rotate' | 'meow' | null
       meowLines: number
       releaseControl: boolean
+      lastPressedKey?: string | null
     }>
   ) => {
     if (isLockedByOther) {
@@ -514,7 +515,11 @@ export const TetrominoBox = observer(function TetrominoBox({
     ) {
       const nextActive = {...curr, pivotX: curr.pivotX - 1}
       setActive(nextActive)
-      coopStore.sendTetrominoMove({seedKey, active: nextActive})
+      coopStore.sendTetrominoMove({
+        seedKey,
+        active: nextActive,
+        lastPressedKey: 'KeyJ'
+      })
     }
   }
 
@@ -534,7 +539,11 @@ export const TetrominoBox = observer(function TetrominoBox({
     ) {
       const nextActive = {...curr, pivotX: curr.pivotX + 1}
       setActive(nextActive)
-      coopStore.sendTetrominoMove({seedKey, active: nextActive})
+      coopStore.sendTetrominoMove({
+        seedKey,
+        active: nextActive,
+        lastPressedKey: 'KeyL'
+      })
     }
   }
 
@@ -555,7 +564,11 @@ export const TetrominoBox = observer(function TetrominoBox({
       dropTimerRef.current = 0
       const nextActive = {...curr, pivotY: curr.pivotY - 1}
       setActive(nextActive)
-      coopStore.sendTetrominoMove({seedKey, active: nextActive})
+      coopStore.sendTetrominoMove({
+        seedKey,
+        active: nextActive,
+        lastPressedKey: 'KeyK'
+      })
     }
   }
 
@@ -579,7 +592,8 @@ export const TetrominoBox = observer(function TetrominoBox({
       coopStore.sendTetrominoMove({
         seedKey,
         active: nextActive,
-        soundEvent: 'rotate'
+        soundEvent: 'rotate',
+        lastPressedKey: 'KeyI'
       })
     }
   }
@@ -602,6 +616,9 @@ export const TetrominoBox = observer(function TetrominoBox({
     ) {
       dropY--
     }
+    broadcastSnapshot({
+      lastPressedKey: 'KeyM'
+    })
     lockAndSpawnNext({...curr, pivotY: dropY}, currentBoard)
   }
 
@@ -622,7 +639,8 @@ export const TetrominoBox = observer(function TetrominoBox({
       placedCats: placedCatsRef.current,
       active: activeRef.current,
       isPaused: nextPaused,
-      releaseControl: nextPaused
+      releaseControl: nextPaused,
+      lastPressedKey: 'KeyM'
     })
   }
 
@@ -773,6 +791,10 @@ export const TetrominoBox = observer(function TetrominoBox({
       {/* Бічна панель 3D-кнопок на грані коробки */}
       <TetrominoSideControls
         isPaused={effectivePaused}
+        remotePressedKey={isLockedByOther ? syncedGame?.lastPressedKey : null}
+        remotePressedTimestamp={
+          isLockedByOther ? syncedGame?.updatedAt : undefined
+        }
         showGhost={showGhost}
         onToggleGhost={toggleGhost}
         speedMultiplier={speedMultiplier}
