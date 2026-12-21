@@ -2,6 +2,7 @@ import {RapierRigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
 import {RefObject, useRef} from 'react'
 import {useGlobalStore} from '../global-provider/global-store'
+import {getSearchCard} from './get-search-card'
 import {BaseCharacter} from './visual/ui/base-character'
 import {BasicScene} from './visual/ui/base-scene'
 import {Snowfall} from './visual/ui/base-snowfall'
@@ -56,7 +57,11 @@ const PhysicsContent = observer(({rigidBodyRef}: PhysicsContentProps) => {
           <ConeWithSpheres />
           <Snowfall playerRef={rigidBodyRef} />
           <Snowland />
-          <TetrominoBox position={[-10, 1, 120]} scale={0.3} />
+          <TetrominoBox
+            seedKey={String(getSearchCard() ?? 'cat-tetromino-default')}
+            position={[-10, 1, 120]}
+            scale={0.3}
+          />
         </>
       )}
       {globalState.selectedVisualMode === 'summer' && <Ocean />}

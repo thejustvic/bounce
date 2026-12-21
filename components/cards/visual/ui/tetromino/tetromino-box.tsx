@@ -1,7 +1,9 @@
 // oxlint-disable max-lines-per-function
+import {useCoopStore} from '@/components/coop/coop-store'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Edges, RoundedBox, Text} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
+import {observer} from 'mobx-react-lite'
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {createSeededRandom, hashStringToSeed} from '../../utils/helpers'
 import {catSound} from './cat-sound'
@@ -21,12 +23,13 @@ import {
 } from './tetromino-grid'
 import {TetrominoSideControls} from './tetromino-side-controls'
 
-const STORAGE_KEY = 'cat-tetris-best-score'
+const STORAGE_KEY = 'cat-tetromino-best-score'
 
-interface CatTetrisBoxProps {
+interface CatTetrominoBoxProps {
   position?: [number, number, number]
   scale?: number
   seedKey?: string
+  onActiveChange?: (value: boolean) => void
 }
 
 interface PlacedCat {
@@ -44,30 +47,43 @@ const ALL_TYPES: TetrominoType[] = ['I', 'O', 'T', 'S', 'Z', 'J', 'L']
 const boxW = BOARD_WIDTH * CELL_STEP
 const boxH = BOARD_HEIGHT * CELL_STEP
 
-export function TetrominoBox({
-  position = [0, 3.5, 0], // Зависає в повітрі на висоті 3.5 м
+export const TetrominoBox = observer(function TetrominoBox({
+  position = [0, 3.5, 0],
   scale = 0.65,
-  seedKey = 'cat-tetris-room'
-}: CatTetrisBoxProps) {
+  seedKey = 'cat-tetromino-room',
+  onActiveChange
+}: CatTetrominoBoxProps) {
   const [globalState] = useGlobalStore()
+  const [coopState, coopStore] = useCoopStore()
+
+  const syncedGame = coopState.tetrominoGames[seedKey]
+
+  // Коробка зайнята іншим гравцем у кімнаті
+  const isLockedByOther = Boolean(
+    syncedGame?.ownerId && syncedGame.ownerId !== coopStore.currentUserId
+  )
 
   const countRef = useRef(1)
   const dropTimerRef = useRef(0)
+  const lastSoundTimestampRef = useRef(0)
 
-  // 1. Виправлення дубліката ключа 'cat-3' у StrictMode:
-  // Генеруємо ID зовні сеттера або через crypto.randomUUID() / префікс часу
   const createCatId = () =>
     `cat-${countRef.current++}-${Math.random().toString(36).slice(2, 6)}`
 
-  // Детермінований генератор послідовності фігур (7-bag або випадковий з ваших хелперів)
-  const rng = useMemo(
-    () => createSeededRandom(hashStringToSeed(seedKey)),
-    [seedKey]
-  )
+  // 2. А для генератора фігур змішуємо seedKey + унікальний токен завантаження сторінки,
+  // щоб при кожному перезавантаженні (F5) або RESET випадала нова послідовність:
+  const rng = useMemo(() => {
+    const sessionSalt =
+      typeof window !== 'undefined' && window.crypto?.randomUUID
+        ? window.crypto.randomUUID()
+        : String(Math.random())
+    return createSeededRandom(hashStringToSeed(`${seedKey}:${sessionSalt}`))
+  }, [seedKey])
+
   const nextType = (): TetrominoType =>
     ALL_TYPES[Math.floor(rng() * ALL_TYPES.length)]
 
-  const [isPaused, setIsPaused] = useState(true) // Старт на паузі, поки гравець не натисне PLAY
+  const [isPaused, setIsPaused] = useState(true)
   const [showGhost, setShowGhost] = useState(true)
   const [speedMultiplier, setSpeedMultiplier] = useState(1)
   const [score, setScore] = useState(0)
@@ -83,15 +99,12 @@ export function TetrominoBox({
     return Number(localStorage.getItem(STORAGE_KEY) || 0)
   })
 
-  // Ігровий стакан 20x10 (null = порожньо, string = id кота)
   const [board, setBoard] = useState<(string | null)[][]>(() =>
     Array.from({length: BOARD_HEIGHT}, () => Array(BOARD_WIDTH).fill(null))
   )
 
-  // Вже приземлені котики
   const [placedCats, setPlacedCats] = useState<PlacedCat[]>([])
 
-  // Активний котик, який зараз падає з неба
   const [active, setActive] = useState<{
     id: string
     type: TetrominoType
@@ -106,16 +119,113 @@ export function TetrominoBox({
     pivotY: BOARD_HEIGHT - 1
   }))
 
-  // Зберігаємо актуальні посилання на стан, щоб уникнути застарілих замикань і подвійних викликів у StrictMode
+  // 1. Якщо ми НЕ активний гравець (спостерігаємо або коробка вільна, але на паузі) —
+  // синхронізуємо локальний стан із даними, що прийшли по мережі від активного гравця
+  useEffect(() => {
+    if (!syncedGame) {
+      return
+    }
+    // Приймаємо дані по мережі ТІЛЬКИ якщо коробкою зараз керує ІНШИЙ гравець
+    // (або якщо це перше завантаження непустої дошки, коли ми зайшли в кімнату)
+    const isControlledByOther =
+      syncedGame.ownerId !== null &&
+      syncedGame.ownerId !== coopStore.currentUserId
+
+    const isInitialJoinSync =
+      syncedGame.ownerId === null &&
+      placedCats.length === 0 &&
+      syncedGame.placedCats.length > 0
+
+    if (isControlledByOther || isInitialJoinSync) {
+      setBoard(syncedGame.board)
+      setPlacedCats(syncedGame.placedCats as PlacedCat[])
+      setActive({
+        id: syncedGame.active.id,
+        type: syncedGame.active.type as TetrominoType,
+        rotation: syncedGame.active.rotation as RotationIndex,
+        pivotX: syncedGame.active.pivotX,
+        pivotY: syncedGame.active.pivotY
+      })
+      setNextPieceType(syncedGame.nextPieceType as TetrominoType)
+      setScore(syncedGame.score)
+      setBestScore(prev => Math.max(prev, syncedGame.bestScore))
+      setSpeedMultiplier(syncedGame.speedMultiplier)
+      setShowGhost(syncedGame.showGhost)
+      setIsGameOver(syncedGame.isGameOver)
+
+      // Якщо інший гравець зараз грає — локально ми в режимі спостерігача (isPaused = true)
+      if (syncedGame.ownerId) {
+        setIsPaused(true)
+      }
+
+      // Відтворюємо звуки дій активного гравця для глядачів
+      if (
+        syncedGame.soundEvent &&
+        syncedGame.updatedAt > lastSoundTimestampRef.current
+      ) {
+        lastSoundTimestampRef.current = syncedGame.updatedAt
+        if (syncedGame.soundEvent === 'drop') {
+          catSound.playDrop()
+        } else if (syncedGame.soundEvent === 'rotate') {
+          catSound.playRotate()
+        } else if (syncedGame.soundEvent === 'meow') {
+          catSound.playMeow(syncedGame.meowLines ?? 1)
+        }
+      }
+    }
+  }, [syncedGame, coopStore.currentUserId])
+
   const activeRef = useRef(active)
   activeRef.current = active
 
   const boardRef = useRef(board)
   boardRef.current = board
 
-  // Гравітація падіння котиків з неба (1 клітинка кожні 1.5 с)
+  // Чи має поточний гравець активне керування коробкою (isActive === true)
+  const isController = !isPaused && !isLockedByOther
+
+  // Хелпер для відправки актуального знімка гри в кооп
+  const broadcastSnapshot = (
+    overrides?: Partial<{
+      board: (string | null)[][]
+      placedCats: PlacedCat[]
+      active: typeof active
+      nextPieceType: TetrominoType
+      score: number
+      bestScore: number
+      speedMultiplier: number
+      showGhost: boolean
+      isPaused: boolean
+      isGameOver: boolean
+      soundEvent: 'drop' | 'rotate' | 'meow' | null
+      meowLines: number
+      releaseControl: boolean
+    }>
+  ) => {
+    if (isLockedByOther) {
+      return
+    }
+    coopStore.sendTetrominoState({
+      seedKey,
+      board: overrides?.board ?? boardRef.current,
+      placedCats: overrides?.placedCats ?? placedCats,
+      active: overrides?.active ?? activeRef.current,
+      nextPieceType: overrides?.nextPieceType ?? nextPieceType,
+      score: overrides?.score ?? score,
+      bestScore: overrides?.bestScore ?? bestScore,
+      speedMultiplier: overrides?.speedMultiplier ?? speedMultiplier,
+      showGhost: overrides?.showGhost ?? showGhost,
+      isPaused: overrides?.isPaused ?? isPaused,
+      isGameOver: overrides?.isGameOver ?? isGameOver,
+      soundEvent: overrides?.soundEvent ?? null,
+      meowLines: overrides?.meowLines,
+      releaseControl: overrides?.releaseControl
+    })
+  }
+
+  // Гравітація падіння котиків — працює ТІЛЬКИ у гравця з isActive === true
   useFrame((_, delta) => {
-    if (isPaused || globalState.is3DSceneLocked) {
+    if (!isController || globalState.is3DSceneLocked) {
       return
     }
 
@@ -134,17 +244,19 @@ export function TetrominoBox({
           curr.pivotY - 1
         )
       ) {
-        setActive({...curr, pivotY: curr.pivotY - 1})
+        const nextActive = {...curr, pivotY: curr.pivotY - 1}
+        setActive(nextActive)
+        broadcastSnapshot({active: nextActive})
       } else {
         lockAndSpawnNext(curr, currentBoard)
       }
     }
   })
 
-  // Слухач клавіші [P] — працює ЗАВЖДИ (коли 3D-сцена не заблокована)
+  // Слухач клавіші [P] — активує або ставить на паузу (якщо коробка не зайнята іншим)
   useEffect(() => {
     const onKeyDownPause = (e: KeyboardEvent) => {
-      if (globalState.is3DSceneLocked) {
+      if (globalState.is3DSceneLocked || isLockedByOther) {
         return
       }
       if (e.code === 'KeyP') {
@@ -155,11 +267,11 @@ export function TetrominoBox({
 
     window.addEventListener('keydown', onKeyDownPause)
     return () => window.removeEventListener('keydown', onKeyDownPause)
-  }, [globalState.is3DSceneLocked])
+  }, [globalState.is3DSceneLocked, isLockedByOther, isPaused])
 
-  // Слухач ігрових клавіш (I / J / K / L / M) — активний тільки під час гри
+  // Слухач ігрових клавіш (I / J / K / L / M) — активний ТІЛЬКИ коли isController === true
   useEffect(() => {
-    if (isPaused || globalState.is3DSceneLocked) {
+    if (!isController || globalState.is3DSceneLocked) {
       return
     }
 
@@ -188,7 +300,7 @@ export function TetrominoBox({
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isPaused, globalState.is3DSceneLocked, board])
+  }, [isController, globalState.is3DSceneLocked, board])
 
   const lockAndSpawnNext = (
     curr: typeof active,
@@ -202,7 +314,6 @@ export function TetrominoBox({
       curr.pivotY
     )
 
-    // 1. Формуємо запис про щойно приземленого кота
     const newCat: PlacedCat = {
       id: curr.id,
       type: curr.type,
@@ -210,23 +321,27 @@ export function TetrominoBox({
       pivotX: curr.pivotX,
       pivotY: curr.pivotY,
       aliveCount: 4,
-      cells // Зберігаємо масив його 4 клітинок [col, row]
+      cells
     }
 
-    // Записуємо клітинки в стакан
     cells.forEach(([col, row]) => {
       if (row >= 0 && row < BOARD_HEIGHT && col >= 0 && col < BOARD_WIDTH) {
         nextBoard[row][col] = curr.id
       }
     })
 
-    // 2. Перевіряємо повністю заповнені рядки
     const fullRowIndices: number[] = []
     for (let r = 0; r < BOARD_HEIGHT; r++) {
       if (nextBoard[r].every(cell => cell !== null)) {
         fullRowIndices.push(r)
       }
     }
+
+    let finalBoard = nextBoard
+    let finalPlacedCats = [...placedCats, newCat]
+    let finalScore = score
+    let finalBestScore = bestScore
+    let soundEvent: 'drop' | 'meow' = 'drop'
 
     if (fullRowIndices.length > 0) {
       const fullSet = new Set(fullRowIndices)
@@ -235,80 +350,103 @@ export function TetrominoBox({
       const emptyTopRows = Array.from({length: fullRowIndices.length}, () =>
         Array(BOARD_WIDTH).fill(null)
       )
-      setBoard([...survivingRows, ...emptyTopRows])
-      setScore(prev => {
-        const updated = prev + fullRowIndices.length * 100
-        if (updated > bestScore) {
-          setBestScore(updated)
-          localStorage.setItem(STORAGE_KEY, String(updated))
-        }
-        return updated
-      })
+      finalBoard = [...survivingRows, ...emptyTopRows]
 
-      // 3. Оновлюємо кожного кота на полі без перекручування скелета:
-      setPlacedCats(prev =>
-        [...prev, newCat]
-          .map(cat => {
-            // Залишаємо тільки ті клітинки кота, які НЕ потрапили у згорілі рядки,
-            // та опускаємо їх вниз на кількість згорілих рядків під ними
-            const updatedCells: [number, number][] = cat.cells
-              .filter(([, row]) => !fullSet.has(row))
-              .map(([col, row]) => {
-                const dropBy = fullRowIndices.filter(r => r < row).length
-                return [col, row - dropBy]
-              })
+      finalScore = score + fullRowIndices.length * 100
+      if (finalScore > bestScore) {
+        finalBestScore = finalScore
+        localStorage.setItem(STORAGE_KEY, String(finalBestScore))
+      }
 
-            // Рахуємо, скільки згорілих рядків було НИЖЧЕ найнижчої клітинки цього кота
-            // (або в межах його висоти) — на стільки рядків вниз зсунулася вся фігура!
-            const oldMinRow = Math.min(...cat.cells.map(([, r]) => r))
-            const clearedBelowOrAt = fullRowIndices.filter(
-              r => r <= oldMinRow
-            ).length
+      finalPlacedCats = [...placedCats, newCat]
+        .map(cat => {
+          const updatedCells: [number, number][] = cat.cells
+            .filter(([, row]) => !fullSet.has(row))
+            .map(([col, row]) => {
+              const dropBy = fullRowIndices.filter(r => r < row).length
+              return [col, row - dropBy]
+            })
 
-            return {
-              ...cat,
-              cells: updatedCells,
-              aliveCount: updatedCells.length,
-              pivotY: cat.pivotY - clearedBelowOrAt
-            }
-          })
-          // Видаляємо котів, у яких не залишилося жодної клітинки (aliveCount === 0)
-          .filter(cat => cat.aliveCount > 0)
-      )
+          const oldMinRow = Math.min(...cat.cells.map(([, r]) => r))
+          const clearedBelowOrAt = fullRowIndices.filter(
+            r => r <= oldMinRow
+          ).length
+
+          return {
+            ...cat,
+            cells: updatedCells,
+            aliveCount: updatedCells.length,
+            pivotY: cat.pivotY - clearedBelowOrAt
+          }
+        })
+        .filter(cat => cat.aliveCount > 0)
+
+      soundEvent = 'meow'
       catSound.playMeow(fullRowIndices.length)
     } else {
-      setBoard(nextBoard)
-      setPlacedCats(prev => [...prev, newCat])
       catSound.playDrop()
     }
 
-    // Спавн наступного котика з унікальним ID
+    setBoard(finalBoard)
+    setPlacedCats(finalPlacedCats)
+    setScore(finalScore)
+    setBestScore(finalBestScore)
+
     const spawnType = nextPieceType
-    setNextPieceType(nextType()) // Одразу готуємо наступного для вікна NEXT
+    const upcomingType = nextType()
+    setNextPieceType(upcomingType)
 
     const spawnX = 5
     const spawnY = BOARD_HEIGHT - 1
 
-    if (!isValidMove(nextBoard, spawnType, 0, 5, BOARD_HEIGHT - 2)) {
+    if (!isValidMove(finalBoard, spawnType, 0, 5, BOARD_HEIGHT - 2)) {
       setIsGameOver(true)
       setIsPaused(true)
+      onActiveChange?.(false)
+      broadcastSnapshot({
+        board: finalBoard,
+        placedCats: finalPlacedCats,
+        nextPieceType: upcomingType,
+        score: finalScore,
+        bestScore: finalBestScore,
+        isGameOver: true,
+        isPaused: true,
+        releaseControl: true,
+        soundEvent,
+        meowLines: fullRowIndices.length
+      })
       return
     }
 
-    if (!isValidMove(nextBoard, spawnType, 0, spawnX, spawnY)) {
-      setBoard(
-        Array.from({length: BOARD_HEIGHT}, () => Array(BOARD_WIDTH).fill(null))
+    if (!isValidMove(finalBoard, spawnType, 0, spawnX, spawnY)) {
+      finalBoard = Array.from({length: BOARD_HEIGHT}, () =>
+        Array(BOARD_WIDTH).fill(null)
       )
+      finalPlacedCats = []
+      finalScore = 0
+      setBoard(finalBoard)
       setPlacedCats([])
       setScore(0)
     }
 
-    setActive({
+    const nextActive = {
       id: createCatId(),
       type: spawnType,
-      rotation: 0,
+      rotation: 0 as RotationIndex,
       pivotX: spawnX,
       pivotY: spawnY
+    }
+    setActive(nextActive)
+
+    broadcastSnapshot({
+      board: finalBoard,
+      placedCats: finalPlacedCats,
+      active: nextActive,
+      nextPieceType: upcomingType,
+      score: finalScore,
+      bestScore: finalBestScore,
+      soundEvent,
+      meowLines: fullRowIndices.length
     })
   }
 
@@ -323,7 +461,7 @@ export function TetrominoBox({
   }, [board, active])
 
   const moveLeft = () => {
-    if (isPaused || globalState.is3DSceneLocked) {
+    if (!isController || globalState.is3DSceneLocked) {
       return
     }
     const curr = activeRef.current
@@ -336,12 +474,14 @@ export function TetrominoBox({
         curr.pivotY
       )
     ) {
-      setActive({...curr, pivotX: curr.pivotX - 1})
+      const nextActive = {...curr, pivotX: curr.pivotX - 1}
+      setActive(nextActive)
+      broadcastSnapshot({active: nextActive})
     }
   }
 
   const moveRight = () => {
-    if (isPaused || globalState.is3DSceneLocked) {
+    if (!isController || globalState.is3DSceneLocked) {
       return
     }
     const curr = activeRef.current
@@ -354,12 +494,14 @@ export function TetrominoBox({
         curr.pivotY
       )
     ) {
-      setActive({...curr, pivotX: curr.pivotX + 1})
+      const nextActive = {...curr, pivotX: curr.pivotX + 1}
+      setActive(nextActive)
+      broadcastSnapshot({active: nextActive})
     }
   }
 
   const moveDown = () => {
-    if (isPaused || globalState.is3DSceneLocked) {
+    if (!isController || globalState.is3DSceneLocked) {
       return
     }
     const curr = activeRef.current
@@ -373,12 +515,14 @@ export function TetrominoBox({
       )
     ) {
       dropTimerRef.current = 0
-      setActive({...curr, pivotY: curr.pivotY - 1})
+      const nextActive = {...curr, pivotY: curr.pivotY - 1}
+      setActive(nextActive)
+      broadcastSnapshot({active: nextActive})
     }
   }
 
   const rotatePiece = () => {
-    if (isPaused || globalState.is3DSceneLocked) {
+    if (!isController || globalState.is3DSceneLocked) {
       return
     }
     const curr = activeRef.current
@@ -391,13 +535,15 @@ export function TetrominoBox({
       curr.pivotY
     )
     if (kicked) {
-      setActive({...curr, ...kicked})
+      const nextActive = {...curr, ...kicked}
+      setActive(nextActive)
       catSound.playRotate()
+      broadcastSnapshot({active: nextActive, soundEvent: 'rotate'})
     }
   }
 
   const hardDrop = () => {
-    if (isPaused || globalState.is3DSceneLocked) {
+    if (!isController || globalState.is3DSceneLocked) {
       return
     }
     const curr = activeRef.current
@@ -418,47 +564,91 @@ export function TetrominoBox({
   }
 
   const togglePause = () => {
-    if (globalState.is3DSceneLocked) {
+    if (globalState.is3DSceneLocked || isLockedByOther) {
       return
     }
-    setIsPaused(prev => {
-      const nextPaused = !prev
-      // onActiveChange?.(!nextPaused) // Повідомляємо сцену, чи активне керування тетрісом
-      return nextPaused
+    if (isPaused && !coopStore.canClaimTetromino(seedKey)) {
+      return
+    }
+
+    const nextPaused = !isPaused
+    const nextIsActive = !nextPaused
+    setIsPaused(nextPaused)
+    onActiveChange?.(nextIsActive)
+
+    broadcastSnapshot({
+      isPaused: nextPaused,
+      releaseControl: nextPaused
     })
   }
 
   const resetGame = () => {
-    if (globalState.is3DSceneLocked) {
+    if (globalState.is3DSceneLocked || isLockedByOther) {
       return
     }
-    setBoard(
-      Array.from({length: BOARD_HEIGHT}, () => Array(BOARD_WIDTH).fill(null))
+    if (!coopStore.canClaimTetromino(seedKey)) {
+      return
+    }
+
+    const emptyBoard = Array.from({length: BOARD_HEIGHT}, () =>
+      Array(BOARD_WIDTH).fill(null)
     )
+    const freshNext = nextType()
+    const freshActive = {
+      id: createCatId(),
+      type: nextType(),
+      rotation: 0 as RotationIndex,
+      pivotX: 5,
+      pivotY: BOARD_HEIGHT - 1
+    }
+
+    setBoard(emptyBoard)
     setPlacedCats([])
     setScore(0)
     setIsPaused(false)
     setIsGameOver(false)
-    setNextPieceType(nextType()) // Одразу готуємо наступного для вікна NEXT
+    setNextPieceType(freshNext)
+    setActive(freshActive)
+    onActiveChange?.(true)
+
+    broadcastSnapshot({
+      board: emptyBoard,
+      placedCats: [],
+      active: freshActive,
+      nextPieceType: freshNext,
+      score: 0,
+      isPaused: false,
+      isGameOver: false,
+      releaseControl: false
+    })
   }
 
   const changeSpeed = () => {
-    if (globalState.is3DSceneLocked) {
+    if (!isController || globalState.is3DSceneLocked) {
       return
     }
-    setSpeedMultiplier(s => (s === 1 ? 1.5 : s === 1.5 ? 2 : 1))
+    const nextSpeed =
+      speedMultiplier === 1 ? 1.5 : speedMultiplier === 1.5 ? 2 : 1
+    setSpeedMultiplier(nextSpeed)
+    broadcastSnapshot({speedMultiplier: nextSpeed})
   }
 
   const toggleGhost = () => {
-    if (globalState.is3DSceneLocked) {
+    if (!isController || globalState.is3DSceneLocked) {
       return
     }
-    setShowGhost(v => !v)
+    const nextGhost = !showGhost
+    setShowGhost(nextGhost)
+    broadcastSnapshot({showGhost: nextGhost})
   }
+
+  const effectivePaused = isLockedByOther
+    ? Boolean(syncedGame?.isPaused)
+    : isPaused
 
   return (
     <group position={position} scale={scale}>
-      {/* 1. Ледь помітна напівпрозора скляна коробка 10 x 20 x 1.2 */}
+      {/* 1. Напівпрозора скляна коробка 10 x 20 x 1.2 */}
       <mesh position={[0, boxH / 2, 0]}>
         <boxGeometry args={[boxW, boxH, 1.3]} />
         <meshPhysicalMaterial
@@ -469,11 +659,24 @@ export function TetrominoBox({
           metalness={0.05}
           depthWrite={false}
         />
-        {/* Тонкий світлий контур граней коробки */}
         <Edges threshold={15} color="#ffffff" opacity={0.35} transparent />
       </mesh>
 
-      {/* 2. М'яка підсвітка-платформа знизу коробки (щоб вона не виглядала відірваною) */}
+      {/* Індикатор над коробкою, коли грає інший гравець у коопі */}
+      {isLockedByOther && syncedGame?.ownerName && (
+        <Text
+          raycast={() => null}
+          position={[0, boxH + 0.85, 0]}
+          fontSize={0.55}
+          color="#CCF2D8"
+          anchorX="center"
+          anchorY="middle"
+        >
+          {`PLAYING: ${syncedGame.ownerName}`}
+        </Text>
+      )}
+
+      {/* 2. М'яка підсвітка-платформа знизу коробки */}
       <mesh position={[0, 0, 0]}>
         <boxGeometry args={[boxW, 0.1, 1.5]} />
         <meshStandardMaterial color="#ffffff" transparent opacity={0.22} />
@@ -510,7 +713,6 @@ export function TetrominoBox({
           )
         }
 
-        // Розбиваємо вцілілі клітинки на зв'язані шматочки (2 клітинки залишаться одним котиком "голова+хвіст"!)
         return splitIntoConnectedParts(cat.cells).map((part, pIdx) => (
           <TetrominoCat
             key={`${cat.id}-part-${pIdx}`}
@@ -523,7 +725,7 @@ export function TetrominoBox({
 
       {/* Бічна панель 3D-кнопок на грані коробки */}
       <TetrominoSideControls
-        isPaused={isPaused}
+        isPaused={effectivePaused}
         showGhost={showGhost}
         onToggleGhost={toggleGhost}
         speedMultiplier={speedMultiplier}
@@ -538,10 +740,11 @@ export function TetrominoBox({
         onTogglePause={togglePause}
         nextType={nextPieceType}
         bestScore={bestScore}
+        disabled={isLockedByOther}
       />
 
       {/* Напівпрозорий котик-тінь (Ghost Piece) на дні стакана */}
-      {showGhost && !isPaused && ghostPivotY !== active.pivotY && (
+      {showGhost && !effectivePaused && ghostPivotY !== active.pivotY && (
         <group>
           {getOccupiedCells(
             active.type,
@@ -575,7 +778,7 @@ export function TetrominoBox({
 
           <Text
             raycast={() => null}
-            position={[0, 0.75, 0.25]}
+            position={[+0, 0.75, 0.25]}
             fontSize={0.78}
             color="#F7D2D2"
             anchorX="center"
@@ -586,7 +789,7 @@ export function TetrominoBox({
 
           <Text
             raycast={() => null}
-            position={[0, -0.05, 0.25]}
+            position={[+0, -0.05, 0.25]}
             fontSize={0.38}
             color="#ffffff"
             anchorX="center"
@@ -595,29 +798,31 @@ export function TetrominoBox({
             {`SCORE: ${score}  •  BEST: ${bestScore}`}
           </Text>
 
-          <group
-            position={[0, -0.95, 0.25]}
-            onClick={e => {
-              e.stopPropagation()
-              resetGame()
-            }}
-          >
-            <RoundedBox args={[3.4, 0.85, 0.25]} radius={0.18}>
-              <meshStandardMaterial color="#CCF2D8" />
-            </RoundedBox>
-            <Text
-              raycast={() => null}
-              position={[0, 0, 0.16]}
-              fontSize={0.34}
-              color="#1a1a24"
-              anchorX="center"
-              anchorY="middle"
+          {!isLockedByOther && (
+            <group
+              position={[+0, -0.95, 0.25]}
+              onClick={e => {
+                e.stopPropagation()
+                resetGame()
+              }}
             >
-              ↺ PLAY AGAIN
-            </Text>
-          </group>
+              <RoundedBox args={[3.4, 0.85, 0.25]} radius={0.18}>
+                <meshStandardMaterial color="#CCF2D8" />
+              </RoundedBox>
+              <Text
+                raycast={() => null}
+                position={[+0, +0, 0.16]}
+                fontSize={0.34}
+                color="#1a1a24"
+                anchorX="center"
+                anchorY="middle"
+              >
+                ↺ PLAY AGAIN
+              </Text>
+            </group>
+          )}
         </group>
       )}
     </group>
   )
-}
+})
