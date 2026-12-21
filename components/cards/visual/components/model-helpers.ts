@@ -184,10 +184,12 @@ export const useMoveForwardCamera = (
   const {is3DSceneLocked, isThirdPersonView, moveData} = characteristics
   const controls = usePlayerControls({is3DSceneLocked})
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
     if (is3DSceneLocked || !group.current || isRemote) {
       return
     }
+
+    const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
 
     const {forward, backward, left, right} = controls
     const inputX =

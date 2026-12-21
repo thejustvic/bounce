@@ -112,6 +112,7 @@ export const useCharacterLogic = (
 
   const isFlying = useRef(false)
   const wasFlying = useRef(false) // flight status in the last frame
+  const smoothedMobileLook = useRef({x: 0, y: 0})
   const cameraIdleTimer = useRef(0)
   const lastCamQuat = useMemo(() => new Quaternion(), [])
   const lastJumpTime = useRef(0)
@@ -224,8 +225,14 @@ export const useCharacterLogic = (
       let deltaPitch = 0
 
       if (isMobile) {
-        deltaYaw = -lookData.current.x * 2 * delta
-        deltaPitch = -lookData.current.y * 2 * delta
+        const lookSmooth = 1 - Math.exp(-30 * delta)
+        smoothedMobileLook.current.x +=
+          (lookData.current.x - smoothedMobileLook.current.x) * lookSmooth
+        smoothedMobileLook.current.y +=
+          (lookData.current.y - smoothedMobileLook.current.y) * lookSmooth
+
+        deltaYaw = -smoothedMobileLook.current.x * 2 * delta
+        deltaPitch = -smoothedMobileLook.current.y * 2 * delta
       } else {
         // with a `smoothnessFactor` value of 35–50, `sensitivity` should be 0.001
         // values 0.002–0.003 are standard for  e.movementX/Y pixels values (as in PointerLockControls)
@@ -731,15 +738,18 @@ export const useCharacterLogic = (
         camera.position.copy(_tempTargetCam)
       } else {
         // exponential smoothing (smoothness factor)
-        if (isMobile) {
-          // instead of lerp, use direct copying for all models
-          camera.position.copy(_tempTargetCam)
-        } else {
-          camera.position.lerp(
-            _tempTargetCam,
-            1 - Math.exp(-smoothnessFactor * delta)
-          )
-        }
+
+        // високий коефіцієнт 28, щоб камера не відставала при русі, але зрізала мікрострибки між кадрами фізики Rapier та рендеру
+        /**
+         * При коефіцієнті 28 на 60 FPS камера проходить 1 - e^(-28 * 0.0167) ≈ 37% відстані за кадр (на 120 FPS — ~21%).
+         * Цього достатньо, щоб «проковтнути» порожній кадр фізики і згладити мікрострибок,
+         * але при цьому камера не розтягується гумкою за персонажем під час бігу (як це буває при стандартних для ПК 10–15).
+         */
+        const posSmoothness = isMobile ? 28 : smoothnessFactor
+        camera.position.lerp(
+          _tempTargetCam,
+          1 - Math.exp(-posSmoothness * delta)
+        )
       }
     } else {
       // For 1st person (firstPersonView):
