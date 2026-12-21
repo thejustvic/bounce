@@ -119,6 +119,15 @@ export const TetrominoBox = observer(function TetrominoBox({
     pivotY: BOARD_HEIGHT - 1
   }))
 
+  const placedCatsRef = useRef(placedCats)
+  placedCatsRef.current = placedCats
+
+  useEffect(() => {
+    if (coopState.isConnected) {
+      coopStore.requestTetrominoState(seedKey)
+    }
+  }, [coopState.isConnected, seedKey, coopStore])
+
   const hasInitialSyncedRef = useRef(false)
 
   // 1. Якщо ми НЕ активний гравець (спостерігаємо або коробка вільна, але на паузі) —
@@ -133,20 +142,20 @@ export const TetrominoBox = observer(function TetrominoBox({
       syncedGame.ownerId !== null &&
       syncedGame.ownerId !== coopStore.currentUserId
 
-    const isFirstJoinWithData =
-      !hasInitialSyncedRef.current &&
-      syncedGame.ownerId === null &&
-      syncedGame.placedCats.length > 0
-
     const isRemoteGameOver =
       syncedGame.ownerId === null && syncedGame.isGameOver
 
     // інший гравець натиснув PLAY AGAIN / RESET після Game Over
     const isRemoteReset = isGameOver && !syncedGame.isGameOver
 
+    const isInitialJoin =
+      !hasInitialSyncedRef.current &&
+      syncedGame.ownerId === null &&
+      (syncedGame.placedCats.length > 0 || syncedGame.score > 0)
+
     if (
       !isControlledByOther &&
-      !isFirstJoinWithData &&
+      !isInitialJoin &&
       !isRemoteGameOver &&
       !isRemoteReset
     ) {
@@ -599,6 +608,8 @@ export const TetrominoBox = observer(function TetrominoBox({
     onActiveChange?.(nextIsActive)
 
     broadcastSnapshot({
+      placedCats: placedCatsRef.current,
+      active: activeRef.current,
       isPaused: nextPaused,
       releaseControl: nextPaused
     })

@@ -264,10 +264,20 @@ export class CoopStore {
             })
             this.sendAction(actions)
           }
-          // Надсилаємо новому гравцю актуальний стан тетрісу, якщо ми зараз граємо
+          // Визначаємо, чи є поточний клієнт "черговим" для синхронізації ігор на паузі
+          const allOnlineIds = [
+            this.myUserId,
+            ...Object.keys(this.state.players)
+          ].sort()
+          const isFallbackHost = allOnlineIds[0] === this.myUserId
+
           Object.values(this.state.tetrominoGames).forEach(game => {
-            if (game.ownerId === this.myUserId) {
-              this.sendTetrominoState({...game, soundEvent: null})
+            const shouldSend =
+              game.ownerId === this.myUserId ||
+              (game.ownerId === null && isFallbackHost)
+
+            if (shouldSend) {
+              this.broadcastRawTetrominoState(game)
             }
           })
         }
@@ -370,6 +380,31 @@ export class CoopStore {
             this.state.tetrominoGames[incoming.seedKey] = incoming
           }
         })
+      })
+      .on('broadcast', {event: 'tetromino_request'}, ({payload}) => {
+        const req = payload as {seedKey: string; requesterId: string}
+        if (!req?.seedKey || req.requesterId === this.myUserId) {
+          return
+        }
+
+        const game = this.state.tetrominoGames[req.seedKey]
+        if (!game) {
+          return
+        }
+
+        // Відповідає або активний гравець, або перший за списком клієнт, якщо гра на паузі
+        const allOnlineIds = [
+          this.myUserId,
+          ...Object.keys(this.state.players)
+        ].sort()
+        const isFallbackHost = allOnlineIds[0] === this.myUserId
+
+        if (
+          game.ownerId === this.myUserId ||
+          (game.ownerId === null && isFallbackHost)
+        ) {
+          this.broadcastRawTetrominoState(game)
+        }
       })
       .subscribe(async status => {
         if (status === 'SUBSCRIBED') {
@@ -549,9 +584,15 @@ export class CoopStore {
       updatedAt: Date.now()
     }
 
-    runInAction(() => {
+    // Завжди оновлюємо локальний кеш гри в CoopStore, але тригеримо MobX-реакцію
+    // тільки при зміні власника (PLAY / PAUSE), щоб зберегти 60 FPS!
+    if (existing?.ownerId !== payload.ownerId) {
+      runInAction(() => {
+        this.state.tetrominoGames[data.seedKey] = payload
+      })
+    } else {
       this.state.tetrominoGames[data.seedKey] = payload
-    })
+    }
 
     if (!this.state.isConnected) {
       return
@@ -561,6 +602,32 @@ export class CoopStore {
       type: 'broadcast',
       event: 'tetromino_sync',
       payload
+    })
+  }
+
+  broadcastRawTetrominoState = (payload: TetrominoSyncPayload): void => {
+    if (!this.state.isConnected) {
+      return
+    }
+    this.channel?.send({
+      type: 'broadcast',
+      event: 'tetromino_sync',
+      payload: {
+        ...payload,
+        soundEvent: null, // Не програємо старий звук для новачка
+        updatedAt: Date.now()
+      }
+    })
+  }
+
+  requestTetrominoState = (seedKey: string): void => {
+    if (!this.state.isConnected) {
+      return
+    }
+    this.channel?.send({
+      type: 'broadcast',
+      event: 'tetromino_request',
+      payload: {seedKey, requesterId: this.myUserId}
     })
   }
 
