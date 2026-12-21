@@ -26,7 +26,7 @@ import {useCustomPointerLock} from './use-custom-pointer-lock'
 // • a high value (25–40) means the camera follows the model almost instantly, smoothing out only the tiniest, micro-level jerks.
 // this value in the lerp formula is the stiffness coefficient of the camera-character connection
 const firstPersonViewSmoothnessFactor = 25
-const thirdPersonViewSmoothnessFactor = 18
+const thirdPersonViewSmoothnessFactor = 21
 
 interface BaseCharacterProps {
   moveData: RefObject<Vector2>

@@ -121,6 +121,7 @@ export const useCharacterLogic = (
 
   // Math.PI for that the movement and first-person logic immediately know that the vehicle is facing forward
   const carYaw = useRef(!isThirdPersonView ? Math.PI : 0)
+  const smoothedCarYaw = useRef(!isThirdPersonView ? Math.PI : 0)
 
   const driverLookOffset = useRef({yaw: 0, pitch: 0})
   const _prevEuler = useMemo(() => new Euler(), [])
@@ -156,7 +157,9 @@ export const useCharacterLogic = (
     lastCamQuat.copy(camera.quaternion)
 
     if (isVehicle) {
-      carYaw.current = !isThirdPersonView ? initialYaw + Math.PI : initialYaw
+      const startYaw = !isThirdPersonView ? initialYaw + Math.PI : initialYaw
+      carYaw.current = startYaw
+      smoothedCarYaw.current = startYaw
     }
   }, [camera, isThirdPersonView, isVehicle, lastCamQuat])
 
@@ -234,7 +237,7 @@ export const useCharacterLogic = (
         deltaYaw = -smoothedMobileLook.current.x * 2 * delta
         deltaPitch = -smoothedMobileLook.current.y * 2 * delta
       } else {
-        // with a `smoothnessFactor` value of 35–50, `sensitivity` should be 0.001
+        // with a "smoothnessFactor" value of 35–50, "sensitivity" should be 0.001
         // values 0.002–0.003 are standard for  e.movementX/Y pixels values (as in PointerLockControls)
         const sensitivity = 0.001
         deltaYaw = -lookData.current.x * sensitivity
@@ -270,7 +273,8 @@ export const useCharacterLogic = (
           Math.min(0.4, driverLookOffset.current.pitch + deltaPitch)
         )
 
-        if (hasMouseInput) {
+        const isDriving = Math.abs(currentSpeed.current) > 2.0
+        if (hasMouseInput || !isDriving) {
           cameraIdleTimer.current = 0
         } else {
           cameraIdleTimer.current += delta
@@ -336,7 +340,7 @@ export const useCharacterLogic = (
         const MIN_GROUND_CLEARANCE = 0.8 // minimum distance from the center of the sled to the ground
         const currentPos = body.translation()
 
-        // cast a ray downwards from the sled, ignoring its own collider (the final `body` argument)
+        // cast a ray downwards from the sled, ignoring its own collider (the final "body" argument)
         const downRay = new rapier.Ray(
           {x: currentPos.x, y: currentPos.y, z: currentPos.z},
           {x: 0, y: -1, z: 0}
@@ -410,6 +414,9 @@ export const useCharacterLogic = (
 
       carYaw.current +=
         currentSteer.current * turnSpeed * speedRatio * reverseSign * delta
+
+      smoothedCarYaw.current +=
+        (carYaw.current - smoothedCarYaw.current) * (1 - Math.exp(-30 * delta))
 
       carTelemetryRef.current.currentSpeed = currentSpeed.current
       carTelemetryRef.current.currentSteer = currentSteer.current
@@ -607,7 +614,7 @@ export const useCharacterLogic = (
     if (!is3DSceneLocked && isVehicle && !isThirdPersonView) {
       _tempEuler.set(
         driverLookOffset.current.pitch,
-        carYaw.current + Math.PI + driverLookOffset.current.yaw,
+        smoothedCarYaw.current + Math.PI + driverLookOffset.current.yaw,
         0,
         'YXZ'
       )
@@ -646,7 +653,7 @@ export const useCharacterLogic = (
         rayDir.normalize()
         const ray = new rapier.Ray(rayOrigin, rayDir)
         // castRay(ray, maxToi, solid, filterFlags, filterGroups, filterExcludeCollider, filterExcludeRigidBody)
-        // the last argument (`body`) excludes the player/machine itself from the check!
+        // the last argument ("body") excludes the player/machine itself from the check!
         const hit = world.castRay(
           ray,
           maxDist,
@@ -689,63 +696,67 @@ export const useCharacterLogic = (
       }
       // --- END OF PROTECTION AGAINST THE CAMERA FALLING THROUGH THE FLOOR ---
 
-      if (isVehicle) {
-        // for the car, establish a rigid link to the model's interpolated position (zero jitter!)
-        camera.position.copy(_tempTargetCam)
+      if (isVehicle && camera instanceof PerspectiveCamera) {
+        const baseFov = 50 // your base FOV
+        const maxKickFov = 8 // soft expansion (6–8 degrees produces a very subtle effect)
+        const KICK_DURATION = 1.1 // total duration in seconds
 
-        if (camera instanceof PerspectiveCamera) {
-          const baseFov = 50 // your base FOV
-          const maxKickFov = 8 // soft expansion (6–8 degrees produces a very subtle effect)
-          const KICK_DURATION = 1.1 // total duration in seconds
+        const absSpeed = Math.abs(currentSpeed.current)
 
-          const absSpeed = Math.abs(currentSpeed.current)
+        // start the timer when moving off from a standstill
+        if (wasStopped.current && currentSpeed.current > 0.5) {
+          kickTimer.current = 0.001 // starting progress
+          wasStopped.current = false
+        }
 
-          // start the timer when moving off from a standstill
-          if (wasStopped.current && currentSpeed.current > 0.5) {
-            kickTimer.current = 0.001 // starting progress
-            wasStopped.current = false
-          }
+        if (absSpeed < 0.2) {
+          wasStopped.current = true
+        }
 
-          if (absSpeed < 0.2) {
-            wasStopped.current = true
-          }
+        let smoothWave = 0
 
-          let smoothWave = 0
+        if (kickTimer.current > 0) {
+          kickTimer.current += delta / KICK_DURATION
 
-          if (kickTimer.current > 0) {
-            kickTimer.current += delta / KICK_DURATION
-
-            if (kickTimer.current >= 1) {
-              kickTimer.current = 0
-            } else {
-              // transforming linear time (0 -> 1) into a smooth arc (0 -> 1 -> 0)
-              // Math.pow(..., 0.7) shifts the peak slightly closer to the start (~0.35 sec) and makes the return longer
-              const curvedProgress = Math.pow(kickTimer.current, 0.7)
-              smoothWave = Math.sin(curvedProgress * Math.PI)
-            }
-          }
-
-          const targetFov = baseFov + maxKickFov * smoothWave
-
-          if (Math.abs(camera.fov - targetFov) > 0.005) {
-            // smooth catching up without sudden jumps
-            camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-8 * delta))
-            camera.updateProjectionMatrix()
+          if (kickTimer.current >= 1) {
+            kickTimer.current = 0
+          } else {
+            // transforming linear time (0 -> 1) into a smooth arc (0 -> 1 -> 0)
+            // Math.pow(..., 0.7) shifts the peak slightly closer to the start (~0.35 sec) and makes the return longer
+            const curvedProgress = Math.pow(kickTimer.current, 0.7)
+            smoothWave = Math.sin(curvedProgress * Math.PI)
           }
         }
-        // if the position difference is huge (e.g. teleport), copy instantly
-      } else if (camera.position.distanceToSquared(_tempTargetCam) > 100) {
+
+        const targetFov = baseFov + maxKickFov * smoothWave
+
+        if (Math.abs(camera.fov - targetFov) > 0.005) {
+          // smooth catching up without sudden jumps
+          camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-8 * delta))
+          camera.updateProjectionMatrix()
+        }
+      }
+
+      // if the position difference is huge (e.g. teleport), copy instantly
+      if (camera.position.distanceToSquared(_tempTargetCam) > 100) {
         camera.position.copy(_tempTargetCam)
       } else {
-        // exponential smoothing (smoothness factor)
-
-        // високий коефіцієнт 28, щоб камера не відставала при русі, але зрізала мікрострибки між кадрами фізики Rapier та рендеру
         /**
-         * При коефіцієнті 28 на 60 FPS камера проходить 1 - e^(-28 * 0.0167) ≈ 37% відстані за кадр (на 120 FPS — ~21%).
-         * Цього достатньо, щоб «проковтнути» порожній кадр фізики і згладити мікрострибок,
-         * але при цьому камера не розтягується гумкою за персонажем під час бігу (як це буває при стандартних для ПК 10–15).
+         * Camera & rotation smoothing coefficients (1 - exp(-k * delta)):
+         *
+         * - PC 1st-person ("firstPersonViewSmoothnessFactor" = 25, ~34% @ 60 FPS):
+         *   Camera position is copied rigidly; high k keeps mouse look crisp with zero inertia.
+         * - PC 3rd-person ("thirdPersonViewSmoothnessFactor" = 21, ~30% @ 60 FPS):
+         *   Sweet spot that filters out Rapier physics micro-steps on 60–144Hz monitors while keeping a smooth follow.
+         * - PC Vehicle 3rd-person ("isVehicle" = 35, ~44% @ 60 FPS):
+         *   Vehicles move 2x faster than pedestrians (speed 12 vs 6), so higher stiffness prevents excessive camera lag on acceleration.
+         * - Mobile 3rd-person (all models = 28, ~37% @ 60 FPS / ~21% @ 120 FPS):
+         *   Absorbs frame-pacing mismatches between 60Hz physics and 90/120Hz mobile displays without a "rubber-band" effect.
+         * - Body/model rotation in "useMoveForwardCamera" in 1st-person ("slerp" = 35, ~44% @ 60 FPS):
+         *   High responsiveness so the character mesh doesn't lag behind rapid camera turns.
          */
-        const posSmoothness = isMobile ? 28 : smoothnessFactor
+        const baseSmoothness = isVehicle ? 35 : smoothnessFactor
+        const posSmoothness = isMobile ? 28 : baseSmoothness
         camera.position.lerp(
           _tempTargetCam,
           1 - Math.exp(-posSmoothness * delta)
@@ -761,7 +772,7 @@ export const useCharacterLogic = (
 
       if (isVehicle) {
         // If it’s a vehicle or a sled, secure the camera relative to the vehicle’s body
-        _tempOffset.applyAxisAngle(_upAxis, carYaw.current)
+        _tempOffset.applyAxisAngle(_upAxis, smoothedCarYaw.current)
       } else {
         // If it is a character, we return an offset based on the camera's horizontal orientation
         _tempEuler.setFromQuaternion(camera.quaternion, 'YXZ')
@@ -773,11 +784,11 @@ export const useCharacterLogic = (
     }
   })
 
-  /**Примітка
+  /**
+   *   Примітка
    *
    *   Потрібно, щоб у кожному кадрі порядок був строго таким:
    *   1. Фізика Rapier → 2. Позиція та кут камери → 3. Поворот моделі гравця.
-   *
    */
 
   return {
