@@ -260,7 +260,8 @@ export const TetrominoBox = observer(function TetrominoBox({
       isGameOver: overrides?.isGameOver ?? isGameOver,
       soundEvent: overrides?.soundEvent ?? null,
       meowLines: overrides?.meowLines,
-      releaseControl: overrides?.releaseControl
+      releaseControl: overrides?.releaseControl,
+      lastPressedKey: overrides?.lastPressedKey
     })
   }
 
@@ -345,7 +346,8 @@ export const TetrominoBox = observer(function TetrominoBox({
 
   const lockAndSpawnNext = (
     curr: typeof active,
-    currentBoard: (string | null)[][]
+    currentBoard: (string | null)[][],
+    pressedKey: string | null = null
   ) => {
     const nextBoard = currentBoard.map(row => [...row])
     const cells = getOccupiedCells(
@@ -453,7 +455,8 @@ export const TetrominoBox = observer(function TetrominoBox({
         isPaused: true,
         releaseControl: true,
         soundEvent,
-        meowLines: fullRowIndices.length
+        meowLines: fullRowIndices.length,
+        lastPressedKey: pressedKey
       })
       return
     }
@@ -485,7 +488,8 @@ export const TetrominoBox = observer(function TetrominoBox({
       score: finalScore,
       bestScore: finalBestScore,
       soundEvent,
-      meowLines: fullRowIndices.length
+      meowLines: fullRowIndices.length,
+      lastPressedKey: pressedKey
     })
   }
 
@@ -616,10 +620,7 @@ export const TetrominoBox = observer(function TetrominoBox({
     ) {
       dropY--
     }
-    broadcastSnapshot({
-      lastPressedKey: 'KeyM'
-    })
-    lockAndSpawnNext({...curr, pivotY: dropY}, currentBoard)
+    lockAndSpawnNext({...curr, pivotY: dropY}, currentBoard, 'KeyM')
   }
 
   const togglePause = () => {
@@ -640,7 +641,7 @@ export const TetrominoBox = observer(function TetrominoBox({
       active: activeRef.current,
       isPaused: nextPaused,
       releaseControl: nextPaused,
-      lastPressedKey: 'KeyM'
+      lastPressedKey: 'KeyP'
     })
   }
 

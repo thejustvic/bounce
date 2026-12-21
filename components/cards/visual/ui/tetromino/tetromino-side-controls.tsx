@@ -20,6 +20,7 @@ interface SideButtonProps {
   active?: boolean
   disabled?: boolean
   pressed?: boolean
+  remotePressed?: boolean
   accentColor?: string
   onClick: () => void
 }
@@ -30,18 +31,21 @@ function SideButton3D({
   active = false,
   disabled = false,
   pressed = false,
+  remotePressed = false,
   accentColor = '#CBEFF7',
   onClick
 }: SideButtonProps) {
   const hovered = useBoolean(false)
-  const isLit = (hovered.value || pressed) && !disabled
+
+  const isVisualPressed = (pressed && !disabled) || remotePressed
+  const isLit = (hovered.value && !disabled) || isVisualPressed
 
   return (
     <group
       position={[
         position[+0],
         position[+1],
-        position[+2] - (pressed && !disabled ? 0.06 : 0)
+        position[+2] - (isVisualPressed ? 0.06 : 0)
       ]}
       onClick={e => {
         e.stopPropagation()
@@ -63,21 +67,19 @@ function SideButton3D({
       {/* Напівпрозора капсула-кнопка у стилі самої коробки */}
       <RoundedBox args={[2.4, 0.85, 0.35]} radius={0.18} smoothness={4}>
         <meshStandardMaterial
-          color={disabled ? '#1a1d28' : active || isLit ? '#23293d' : '#161926'}
+          color={active || isLit ? '#23293d' : '#161926'}
           transparent
-          opacity={disabled ? 0.35 : isLit ? 0.9 : active ? 0.78 : 0.62}
+          opacity={isLit ? 0.9 : active ? 0.78 : 0.62}
           roughness={0.5}
-          emissive={!disabled && (active || isLit) ? accentColor : '#000000'}
+          emissive={active || isLit ? accentColor : '#000000'}
           emissiveIntensity={
-            disabled ? 0 : pressed ? 0.55 : isLit ? 0.25 : active ? 0.14 : 0
+            isVisualPressed ? 0.55 : isLit ? 0.25 : active ? 0.14 : 0
           }
         />
         <Edges
           threshold={15}
-          color={
-            disabled ? '#666b80' : active || isLit ? accentColor : '#ffffff'
-          }
-          opacity={disabled ? 0.2 : active || isLit ? 0.85 : 0.4}
+          color={active || isLit ? accentColor : '#ffffff'}
+          opacity={active || isLit ? 0.85 : 0.4}
           transparent
         />
       </RoundedBox>
@@ -87,8 +89,8 @@ function SideButton3D({
         raycast={() => null}
         position={[0, 0, 0.2]}
         fontSize={0.32}
-        color={active && !disabled ? accentColor : '#ffffff'}
-        fillOpacity={disabled ? 0.45 : 1}
+        color={active ? accentColor : '#ffffff'}
+        fillOpacity={1}
         outlineWidth={0.015}
         outlineColor="#0e1018"
         anchorX="center"
@@ -238,7 +240,8 @@ export const TetrominoSideControls = observer(
             keyLabel="I"
             arrowLabel="↻"
             disabled={disabled}
-            pressed={Boolean(pressedKeys.KeyI || remoteKeys.KeyI)}
+            pressed={Boolean(pressedKeys.KeyI)}
+            remotePressed={Boolean(remoteKeys.KeyI)}
             onPress={onRotate}
           />
           <KeyCap3D
@@ -246,7 +249,8 @@ export const TetrominoSideControls = observer(
             keyLabel="J"
             arrowLabel="⬅"
             disabled={disabled}
-            pressed={Boolean(pressedKeys.KeyJ || remoteKeys.KeyJ)}
+            pressed={Boolean(pressedKeys.KeyJ)}
+            remotePressed={Boolean(remoteKeys.KeyJ)}
             onPress={onMoveLeft}
           />
           <KeyCap3D
@@ -254,7 +258,8 @@ export const TetrominoSideControls = observer(
             keyLabel="K"
             arrowLabel="⬇"
             disabled={disabled}
-            pressed={Boolean(pressedKeys.KeyK || remoteKeys.KeyK)}
+            pressed={Boolean(pressedKeys.KeyK)}
+            remotePressed={Boolean(remoteKeys.KeyK)}
             onPress={onMoveDown}
           />
           <KeyCap3D
@@ -262,7 +267,8 @@ export const TetrominoSideControls = observer(
             keyLabel="L"
             arrowLabel="➡"
             disabled={disabled}
-            pressed={Boolean(pressedKeys.KeyL || remoteKeys.KeyL)}
+            pressed={Boolean(pressedKeys.KeyL)}
+            remotePressed={Boolean(remoteKeys.KeyL)}
             onPress={onMoveRight}
           />
         </group>
@@ -270,10 +276,11 @@ export const TetrominoSideControls = observer(
         <group position={[+0, topY + 3.5, +0]}>
           <SideButton3D
             position={[+0, -0.9, +0]}
-            label="[M]  DROP ⤓"
+            label="[M] DROP ⤓"
             accentColor="#E8D5F5"
             disabled={disabled}
-            pressed={Boolean(pressedKeys.KeyM || remoteKeys.KeyM)}
+            pressed={Boolean(pressedKeys.KeyM)}
+            remotePressed={Boolean(remoteKeys.KeyM)}
             onClick={onHardDrop}
           />
         </group>
@@ -315,10 +322,11 @@ export const TetrominoSideControls = observer(
         {/* Кнопка Пауза / Продовжити */}
         <SideButton3D
           position={[+0, topY - 0.4, +0]}
-          label={disabled ? '🔒 LOCKED' : onPause ? '[P]▶PLAY' : '[P]⏸PAUSE'}
+          label={disabled ? '🔒LOCKED' : onPause ? '[P]▶PLAY' : '[P]⏸PAUSE'}
           active={!onPause}
           disabled={disabled}
-          pressed={Boolean(pressedKeys.KeyP || remoteKeys.KeyP)}
+          pressed={Boolean(pressedKeys.KeyP)}
+          remotePressed={Boolean(remoteKeys.KeyP)}
           accentColor="#CCF2D8"
           onClick={onTogglePause}
         />
@@ -362,6 +370,7 @@ interface KeyCap3DProps {
   arrowLabel: string
   disabled?: boolean
   pressed?: boolean
+  remotePressed?: boolean
   onPress: () => void
 }
 
@@ -371,17 +380,21 @@ function KeyCap3D({
   arrowLabel,
   disabled = false,
   pressed = false,
+  remotePressed = false,
   onPress
 }: KeyCap3DProps) {
   const hovered = useBoolean(false)
-  const isLit = (hovered.value || pressed) && !disabled
+
+  // Візуальне натискання працює для локального гравця (якщо не disabled) АБО віддалено від хоста
+  const isVisualPressed = (pressed && !disabled) || remotePressed
+  const isLit = (hovered.value && !disabled) || isVisualPressed
 
   return (
     <group
       position={[
         position[+0],
         position[+1],
-        position[+2] - (pressed && !disabled ? 0.06 : 0)
+        position[+2] - (isVisualPressed ? 0.06 : 0)
       ]}
       onClick={e => {
         e.stopPropagation()
@@ -402,17 +415,17 @@ function KeyCap3D({
     >
       <RoundedBox args={[0.78, 0.78, 0.32]} radius={0.14} smoothness={4}>
         <meshStandardMaterial
-          color={disabled ? '#1a1d28' : isLit ? '#2b344d' : '#161926'}
+          color={isLit ? '#2b344d' : '#161926'}
           transparent
-          opacity={disabled ? 0.35 : isLit ? 0.92 : 0.65}
+          opacity={isLit ? 0.92 : 0.65}
           roughness={0.5}
           emissive={isLit ? '#2b344d' : '#000000'}
-          emissiveIntensity={pressed ? 0.55 : isLit ? 0.25 : 0}
+          emissiveIntensity={isVisualPressed ? 0.55 : isLit ? 0.25 : 0}
         />
         <Edges
           threshold={15}
-          color={disabled ? '#666b80' : isLit ? '#CBEFF7' : '#ffffff'}
-          opacity={disabled ? 0.2 : isLit ? 0.95 : 0.45}
+          color={isLit ? '#CBEFF7' : '#ffffff'}
+          opacity={isLit ? 0.95 : 0.45}
           transparent
         />
       </RoundedBox>
@@ -422,7 +435,7 @@ function KeyCap3D({
         position={[0, 0.14, 0.18]}
         fontSize={0.26}
         color="#ffffff"
-        fillOpacity={disabled ? 0.45 : 1}
+        fillOpacity={1}
         outlineWidth={0.015}
         outlineColor="#0e1018"
         anchorX="center"
@@ -436,7 +449,7 @@ function KeyCap3D({
         position={[0, -0.17, 0.18]}
         fontSize={0.22}
         color="#CBEFF7"
-        fillOpacity={disabled ? 0.45 : 1}
+        fillOpacity={1}
         outlineWidth={0.012}
         outlineColor="#0e1018"
         anchorX="center"
