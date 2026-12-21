@@ -1,8 +1,9 @@
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useBoolean} from '@/hooks/use-boolean'
-import {RoundedBox, Text} from '@react-three/drei'
+import {Edges, RoundedBox, Text} from '@react-three/drei'
 import {observer} from 'mobx-react-lite'
 
+import {useEffect, useState} from 'react'
 import {TetrominoCat} from './tetromino-cat'
 import {
   BOARD_HEIGHT,
@@ -11,11 +12,14 @@ import {
   TetrominoType
 } from './tetromino-grid'
 
+const TRACKED_CODES = new Set(['KeyI', 'KeyJ', 'KeyK', 'KeyL', 'KeyM', 'KeyP'])
+
 interface SideButtonProps {
   position: [number, number, number]
   label: string
   active?: boolean
   disabled?: boolean
+  pressed?: boolean
   accentColor?: string
   onClick: () => void
 }
@@ -25,15 +29,20 @@ function SideButton3D({
   label,
   active = false,
   disabled = false,
+  pressed = false,
   accentColor = '#CBEFF7',
   onClick
 }: SideButtonProps) {
   const hovered = useBoolean(false)
-  const isHovered = hovered.value && !disabled
+  const isLit = (hovered.value || pressed) && !disabled
 
   return (
     <group
-      position={position}
+      position={[
+        position[+0],
+        position[+1],
+        position[+2] - (pressed && !disabled ? 0.06 : 0)
+      ]}
       onClick={e => {
         e.stopPropagation()
         if (!disabled) {
@@ -53,21 +62,35 @@ function SideButton3D({
     >
       {/* Напівпрозора капсула-кнопка у стилі самої коробки */}
       <RoundedBox args={[2.4, 0.85, 0.35]} radius={0.18} smoothness={4}>
-        <meshBasicMaterial
-          color={disabled ? '#888899' : active ? accentColor : '#ffffff'}
+        <meshStandardMaterial
+          color={disabled ? '#1a1d28' : active || isLit ? '#23293d' : '#161926'}
           transparent
-          opacity={disabled ? 0.05 : isHovered ? 0.38 : active ? 0.28 : 0.12}
-          depthWrite={false}
+          opacity={disabled ? 0.35 : isLit ? 0.9 : active ? 0.78 : 0.62}
+          roughness={0.5}
+          emissive={!disabled && (active || isLit) ? accentColor : '#000000'}
+          emissiveIntensity={
+            disabled ? 0 : pressed ? 0.55 : isLit ? 0.25 : active ? 0.14 : 0
+          }
+        />
+        <Edges
+          threshold={15}
+          color={
+            disabled ? '#666b80' : active || isLit ? accentColor : '#ffffff'
+          }
+          opacity={disabled ? 0.2 : active || isLit ? 0.85 : 0.4}
+          transparent
         />
       </RoundedBox>
 
       {/* Текст на кнопці */}
       <Text
         raycast={() => null}
-        position={[+0, +0, 0.2]}
+        position={[0, 0, 0.2]}
         fontSize={0.32}
-        color="#ffffff"
-        fillOpacity={disabled ? 0.32 : 1}
+        color={active && !disabled ? accentColor : '#ffffff'}
+        fillOpacity={disabled ? 0.45 : 1}
+        outlineWidth={0.015}
+        outlineColor="#0e1018"
         anchorX="center"
         anchorY="middle"
       >
@@ -116,34 +139,75 @@ export const TetrominoSideControls = observer(
     bestScore
   }: TetrominoSideControlsProps) => {
     const [globalState] = useGlobalStore()
+    const [pressedKeys, setPressedKeys] = useState<Record<string, boolean>>({})
     const onPause = isPaused || globalState.is3DSceneLocked
     const panelX = (BOARD_WIDTH * CELL_STEP) / 2 + 1.65
     const topY = BOARD_HEIGHT - 15
 
+    useEffect(() => {
+      if (disabled || globalState.is3DSceneLocked) {
+        setPressedKeys({})
+        return
+      }
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (TRACKED_CODES.has(e.code) && !e.repeat) {
+          setPressedKeys(prev => ({...prev, [e.code]: true}))
+        }
+      }
+
+      const onKeyUp = (e: KeyboardEvent) => {
+        if (TRACKED_CODES.has(e.code)) {
+          setPressedKeys(prev => ({...prev, [e.code]: false}))
+        }
+      }
+
+      // Скидаємо підсвітку, якщо користувач згорнув вкладку під час затиснутої клавіші
+      const onBlur = () => setPressedKeys({})
+
+      window.addEventListener('keydown', onKeyDown)
+      window.addEventListener('keyup', onKeyUp)
+      window.addEventListener('blur', onBlur)
+
+      return () => {
+        window.removeEventListener('keydown', onKeyDown)
+        window.removeEventListener('keyup', onKeyUp)
+        window.removeEventListener('blur', onBlur)
+      }
+    }, [disabled, globalState.is3DSceneLocked])
+
     return (
       <group position={[panelX, +0, +0]}>
-        <group position={[+0, topY + 8, +0]}>
+        <group position={[0, topY + 8, 0]}>
           <Text
             raycast={() => null}
-            position={[+0, 0.95, +0]}
-            fontSize={0.32}
+            position={[0, 1.45, 0]}
+            fontSize={0.62}
             color="#CBEFF7"
+            outlineWidth={0.018}
+            outlineColor="#0e1018"
             anchorX="center"
             anchorY="middle"
           >
             NEXT
           </Text>
 
-          <RoundedBox args={[2.4, 1.45, 0.35]} radius={0.18} smoothness={4}>
-            <meshBasicMaterial
-              color="#ffffff"
+          <RoundedBox
+            args={[2.4, 1.45, 0.75]}
+            position={[0, 0, 0.35]}
+            radius={0.18}
+            smoothness={4}
+          >
+            <meshStandardMaterial
+              color="#161926"
               transparent
-              opacity={0.07}
-              depthWrite={false}
+              opacity={0.2}
+              roughness={0.5}
             />
+            <Edges threshold={15} color="#CBEFF7" opacity={0.45} transparent />
           </RoundedBox>
 
-          <group position={[+0, -0.1, 0.35]} scale={0.44}>
+          <group position={[0, -0.1, 0.35]} scale={0.44}>
             <TetrominoCat type={nextType} rotationIndex={0} />
           </group>
         </group>
@@ -155,6 +219,7 @@ export const TetrominoSideControls = observer(
             keyLabel="I"
             arrowLabel="↻"
             disabled={disabled}
+            pressed={Boolean(pressedKeys.KeyI)}
             onPress={onRotate}
           />
           <KeyCap3D
@@ -162,6 +227,7 @@ export const TetrominoSideControls = observer(
             keyLabel="J"
             arrowLabel="⬅"
             disabled={disabled}
+            pressed={Boolean(pressedKeys.KeyJ)}
             onPress={onMoveLeft}
           />
           <KeyCap3D
@@ -169,6 +235,7 @@ export const TetrominoSideControls = observer(
             keyLabel="K"
             arrowLabel="⬇"
             disabled={disabled}
+            pressed={Boolean(pressedKeys.KeyK)}
             onPress={onMoveDown}
           />
           <KeyCap3D
@@ -176,6 +243,7 @@ export const TetrominoSideControls = observer(
             keyLabel="L"
             arrowLabel="➡"
             disabled={disabled}
+            pressed={Boolean(pressedKeys.KeyL)}
             onPress={onMoveRight}
           />
         </group>
@@ -186,14 +254,27 @@ export const TetrominoSideControls = observer(
             label="[M]  DROP ⤓"
             accentColor="#E8D5F5"
             disabled={disabled}
+            pressed={Boolean(pressedKeys.KeyM)}
             onClick={onHardDrop}
           />
         </group>
 
-        {/* Лічильник очок + Рекорд */}
+        {/* Плаский широкий бекграунд для табло рахунку */}
+        <mesh position={[+0, topY + 0.74, -0.02]}>
+          <planeGeometry args={[2.4, 1.1]} />
+          <meshBasicMaterial
+            color="#181b28"
+            transparent
+            opacity={0.78}
+            side={2}
+          />
+          <Edges color="#FAF0C8" opacity={0.55} transparent />
+        </mesh>
+
+        {/* Лічильник очок + Рекорд поверх пласкої підкладки */}
         <Text
           raycast={() => null}
-          position={[+0, topY + 0.95, +0]}
+          position={[+0, topY + 0.95, 0.02]}
           fontSize={0.36}
           color="#ffffff"
           anchorX="center"
@@ -203,7 +284,7 @@ export const TetrominoSideControls = observer(
         </Text>
         <Text
           raycast={() => null}
-          position={[+0, topY + 0.52, +0]}
+          position={[+0, topY + 0.52, 0.02]}
           fontSize={0.25}
           color="#FAF0C8"
           anchorX="center"
@@ -215,11 +296,10 @@ export const TetrominoSideControls = observer(
         {/* Кнопка Пауза / Продовжити */}
         <SideButton3D
           position={[+0, topY - 0.4, +0]}
-          label={
-            disabled ? '🔒 LOCKED' : onPause ? '[P] ▶ PLAY' : '[P] ⏸ PAUSE'
-          }
+          label={disabled ? '🔒 LOCKED' : onPause ? '[P]▶PLAY' : '[P]⏸PAUSE'}
           active={!onPause}
           disabled={disabled}
+          pressed={Boolean(pressedKeys.KeyP)}
           accentColor="#CCF2D8"
           onClick={onTogglePause}
         />
@@ -262,6 +342,7 @@ interface KeyCap3DProps {
   keyLabel: string
   arrowLabel: string
   disabled?: boolean
+  pressed?: boolean
   onPress: () => void
 }
 
@@ -270,14 +351,19 @@ function KeyCap3D({
   keyLabel,
   arrowLabel,
   disabled = false,
+  pressed = false,
   onPress
 }: KeyCap3DProps) {
   const hovered = useBoolean(false)
-  const isHovered = hovered.value && !disabled
+  const isLit = (hovered.value || pressed) && !disabled
 
   return (
     <group
-      position={position}
+      position={[
+        position[+0],
+        position[+1],
+        position[+2] - (pressed && !disabled ? 0.06 : 0)
+      ]}
       onClick={e => {
         e.stopPropagation()
         if (!disabled) {
@@ -295,36 +381,45 @@ function KeyCap3D({
         hovered.turnOff()
       }}
     >
-      {/* Напівпрозора квадратна клавіша */}
       <RoundedBox args={[0.78, 0.78, 0.32]} radius={0.14} smoothness={4}>
-        <meshBasicMaterial
-          color={disabled ? '#888899' : '#ffffff'}
+        <meshStandardMaterial
+          color={disabled ? '#1a1d28' : isLit ? '#2b344d' : '#161926'}
           transparent
-          opacity={disabled ? 0.05 : isHovered ? 0.38 : 0.14}
-          depthWrite={false}
+          opacity={disabled ? 0.35 : isLit ? 0.92 : 0.65}
+          roughness={0.5}
+          emissive={isLit ? '#2b344d' : '#000000'}
+          emissiveIntensity={pressed ? 0.55 : isLit ? 0.25 : 0}
+        />
+        <Edges
+          threshold={15}
+          color={disabled ? '#666b80' : isLit ? '#CBEFF7' : '#ffffff'}
+          opacity={disabled ? 0.2 : isLit ? 0.95 : 0.45}
+          transparent
         />
       </RoundedBox>
 
-      {/* Символ клавіші зверху */}
       <Text
         raycast={() => null}
-        position={[+0, 0.14, 0.18]}
+        position={[0, 0.14, 0.18]}
         fontSize={0.26}
         color="#ffffff"
-        fillOpacity={disabled ? 0.32 : 1}
+        fillOpacity={disabled ? 0.45 : 1}
+        outlineWidth={0.015}
+        outlineColor="#0e1018"
         anchorX="center"
         anchorY="middle"
       >
         {keyLabel}
       </Text>
 
-      {/* Стрілка напрямку знизу */}
       <Text
         raycast={() => null}
-        position={[+0, -0.17, 0.18]}
+        position={[0, -0.17, 0.18]}
         fontSize={0.22}
         color="#CBEFF7"
-        fillOpacity={disabled ? 0.32 : 1}
+        fillOpacity={disabled ? 0.45 : 1}
+        outlineWidth={0.012}
+        outlineColor="#0e1018"
         anchorX="center"
         anchorY="middle"
       >
