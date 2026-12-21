@@ -189,8 +189,12 @@ export const BaseCharacter = observer(
           )
 
           const turnThreshold = 0.65 // ~37 degrees (deadzone)
-          rotY =
-            Math.abs(angleDiff) > turnThreshold ? cameraYaw : lastRotY.current
+          if (Math.abs(angleDiff) > turnThreshold) {
+            // the body smoothly "follows" the camera, staying at the edge of the deadzone
+            rotY = cameraYaw - Math.sign(angleDiff) * turnThreshold
+          } else {
+            rotY = lastRotY.current
+          }
         }
       } else {
         const horizontalSpeed = Math.hypot(vel.x, vel.z)
