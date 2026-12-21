@@ -172,8 +172,26 @@ export const BaseCharacter = observer(
         _euler.setFromQuaternion(_quat, 'YXZ')
         rotY = _euler.y
       } else if (!isThirdPersonView) {
-        _euler.setFromQuaternion(camera.quaternion, 'YXZ')
-        rotY = _euler.y + Math.PI
+        const horizontalSpeed = Math.hypot(vel.x, vel.z)
+
+        if (horizontalSpeed > 0.2) {
+          // while moving, the body faces the direction of movement
+          rotY = Math.atan2(vel.x, vel.z)
+        } else {
+          // without moving: take the camera angle
+          _euler.setFromQuaternion(camera.quaternion, 'YXZ')
+          const cameraYaw = _euler.y + Math.PI
+
+          // the shortest angular difference between the camera's view and the body's current rotation (-π .. +π)
+          const angleDiff = Math.atan2(
+            Math.sin(cameraYaw - lastRotY.current),
+            Math.cos(cameraYaw - lastRotY.current)
+          )
+
+          const turnThreshold = 0.65 // ~37 degrees (deadzone)
+          rotY =
+            Math.abs(angleDiff) > turnThreshold ? cameraYaw : lastRotY.current
+        }
       } else {
         const horizontalSpeed = Math.hypot(vel.x, vel.z)
         rotY =
