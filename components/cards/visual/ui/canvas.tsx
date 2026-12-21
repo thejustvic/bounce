@@ -3,27 +3,37 @@ import {PerformanceMonitor, Stats} from '@react-three/drei'
 import {Canvas as CanvasComponent} from '@react-three/fiber'
 import {observer} from 'mobx-react-lite'
 import {PropsWithChildren, useEffect, useRef, useState} from 'react'
+import {isMobile} from 'react-device-detect'
 import {InfoLogger} from './info-logger'
 
-const getPerformanceBounds = (): [number, number] => [52, 58]
+const getPerformanceBounds = (): [number, number] => [50, 58]
+
+const INITIAL_SHADOW_SIZE = isMobile ? 1024 : 2048
+const MAX_SHADOW_SIZE = isMobile ? 1024 : 2048 // або 4096, якщо дуже потрібна ультра-чіткість на ПК
 
 export const Canvas = ({children}: PropsWithChildren) => {
   const [globalState, globalStore] = useGlobalStore()
-  // keep track of whether the device has previously experienced an FPS drop at 4096.
-  const cappedAt2048Ref = useRef(false)
+  const maxShadowCapRef = useRef(MAX_SHADOW_SIZE)
 
   const maxDpr =
-    typeof window !== 'undefined' ? Math.min(window.devicePixelRatio, 1.5) : 1.5
+    typeof window !== 'undefined'
+      ? Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.5)
+      : 1.25
   const [dpr, setDpr] = useState(() => Math.min(1.25, maxDpr))
 
   const handleDecline = () => {
     const currentShadow = globalState.shadowMapSize
-    // first, we cut the deep shadows, then the DPR.
+
     if (currentShadow > 2048) {
-      cappedAt2048Ref.current = true
+      maxShadowCapRef.current = 2048
       globalStore.setShadowMapSize(2048)
     } else if (currentShadow > 1024) {
+      maxShadowCapRef.current = 1024
       globalStore.setShadowMapSize(1024)
+    } else if (currentShadow > 512 && isMobile) {
+      // проміжний крок 512 для мобільних перед повним вимкненням тіней
+      maxShadowCapRef.current = 512
+      globalStore.setShadowMapSize(512)
     } else if (dpr > 1) {
       setDpr(1)
     } else {
@@ -33,26 +43,25 @@ export const Canvas = ({children}: PropsWithChildren) => {
 
   const handleIncline = () => {
     const currentShadow = globalState.shadowMapSize
-    const maxAllowedShadow = cappedAt2048Ref.current ? 2048 : 4096
+    const maxAllowedShadow = maxShadowCapRef.current
 
-    // increase one parameter at a time, step by step
     if (dpr < maxDpr) {
       setDpr(maxDpr)
     } else if (currentShadow === 0) {
-      globalStore.setShadowMapSize(1024)
-    } else if (currentShadow < 2048) {
-      globalStore.setShadowMapSize(2048)
+      globalStore.setShadowMapSize(isMobile ? 512 : 1024)
     } else if (currentShadow < maxAllowedShadow) {
-      globalStore.setShadowMapSize(maxAllowedShadow)
+      const nextSize = Math.min(currentShadow * 2, maxAllowedShadow)
+      globalStore.setShadowMapSize(nextSize)
     }
   }
+
   const handlersRef = useRef({handleDecline, handleIncline})
   handlersRef.current = {handleDecline, handleIncline}
 
   return (
     <CanvasComponent
       flat
-      shadows="soft"
+      shadows
       camera={{
         fov: 50,
         far: 2000
@@ -63,14 +72,14 @@ export const Canvas = ({children}: PropsWithChildren) => {
       <PerformanceMonitor
         bounds={getPerformanceBounds}
         ms={500}
-        iterations={6}
-        flipflops={3}
+        iterations={3}
+        flipflops={2}
         threshold={0.75}
         onDecline={() => handlersRef.current.handleDecline()}
         onIncline={() => handlersRef.current.handleIncline()}
       />
       <SceneQualityResetter
-        cappedAt2048Ref={cappedAt2048Ref}
+        maxShadowCapRef={maxShadowCapRef}
         onReset={() => setDpr(Math.min(1.25, maxDpr))}
       />
       {children}
@@ -86,10 +95,10 @@ export const Canvas = ({children}: PropsWithChildren) => {
 
 const SceneQualityResetter = observer(
   ({
-    cappedAt2048Ref,
+    maxShadowCapRef,
     onReset
   }: {
-    cappedAt2048Ref: React.RefObject<boolean>
+    maxShadowCapRef: React.RefObject<number>
     onReset: () => void
   }) => {
     const [globalState, globalStore] = useGlobalStore()
@@ -97,10 +106,10 @@ const SceneQualityResetter = observer(
     onResetRef.current = onReset
 
     useEffect(() => {
-      cappedAt2048Ref.current = false
-      globalStore.setShadowMapSize(4096)
+      maxShadowCapRef.current = MAX_SHADOW_SIZE
+      globalStore.setShadowMapSize(INITIAL_SHADOW_SIZE)
       onResetRef.current()
-    }, [globalState.selectedVisualMode, cappedAt2048Ref, globalStore])
+    }, [globalState.selectedVisualMode, maxShadowCapRef, globalStore])
 
     return null
   }

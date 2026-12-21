@@ -4,6 +4,7 @@ import {useFrame, useThree} from '@react-three/fiber'
 import {RapierRigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
 import {RefObject, useEffect, useMemo, useRef} from 'react'
+import {isMobile} from 'react-device-detect'
 import {BackSide, Color, DirectionalLight, MathUtils, Vector3} from 'three'
 import {CardVisualType} from '../../types'
 
@@ -14,7 +15,7 @@ const GradientSky = ({sunPosition}: GradientSkyProps) => {
   const sunOffset = useMemo(() => new Vector3(...sunPosition), [sunPosition])
 
   return (
-    <Sphere args={[1000, 128, 128]}>
+    <Sphere args={[1000, 32, 24]}>
       <shaderMaterial
         side={BackSide}
         fog={false} // sky shouldn't cloud over on its own.
@@ -93,6 +94,8 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
     [sunPosition]
   )
   const sunDistance = 100
+  const shadowExtent = isMobile ? 25 : 45 // 50м на мобільному, 90м на ПК
+  const shadowWidth = shadowExtent * 2
 
   const lightRef = useRef<DirectionalLight>(null)
   const {camera} = useThree()
@@ -131,10 +134,8 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
     const pPos = playerRef.current.translation()
 
     if (globalState.shadowMapSize > 0) {
-      // size of a single shadow pixel in meters (for left=-55, right=55 -> width 110 m)
-      const texelSize = 110 / globalState.shadowMapSize
+      const texelSize = shadowWidth / globalState.shadowMapSize
 
-      // round the player's coordinates to increments of `texelSize`, but calculate the offset on a plane perpendicular to the light ray
       light.position.set(
         pPos.x + sunDir.x * sunDistance,
         pPos.y + sunDir.y * sunDistance,
@@ -144,40 +145,26 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
       light.target.updateMatrixWorld()
       light.updateMatrixWorld()
 
-      // take the shadow camera matrix after the target update
       const shadowCam = light.shadow.camera
       shadowCam.position.copy(light.position)
       shadowCam.up.set(0, 1, 0)
       shadowCam.lookAt(light.target.position)
       shadowCam.updateMatrixWorld()
 
-      // transform the player point into the shadow camera space
       lightSpacePos
         .set(pPos.x, pPos.y, pPos.z)
         .applyMatrix4(shadowCam.matrixWorldInverse)
 
-      // round ONLY X and Y (the screen-space axes of the shadow texture), leaving Z untouched!
       lightSpacePos.x = Math.floor(lightSpacePos.x / texelSize) * texelSize
       lightSpacePos.y = Math.floor(lightSpacePos.y / texelSize) * texelSize
-
-      // transforming back to world coordinates
       lightSpacePos.applyMatrix4(shadowCam.matrixWorld)
 
-      // apply an aligned position
       light.position.set(
         lightSpacePos.x + sunDir.x * sunDistance,
         lightSpacePos.y + sunDir.y * sunDistance,
         lightSpacePos.z + sunDir.z * sunDistance
       )
       light.target.position.copy(lightSpacePos)
-      light.target.updateMatrixWorld()
-    } else {
-      light.position.set(
-        pPos.x + sunDir.x * sunDistance,
-        pPos.y + sunDir.y * sunDistance,
-        pPos.z + sunDir.z * sunDistance
-      )
-      light.target.position.set(pPos.x, pPos.y, pPos.z)
       light.target.updateMatrixWorld()
     }
 
@@ -207,14 +194,13 @@ const DynamicSun = observer(({sunPosition, playerRef}: Props) => {
           globalState.shadowMapSize || 1024,
           globalState.shadowMapSize || 1024
         ]}
-        // shadow area (focus around the player)
-        shadow-camera-left={-55}
-        shadow-camera-right={55}
-        shadow-camera-top={55}
-        shadow-camera-bottom={-55}
-        shadow-camera-near={0.1}
-        shadow-camera-far={250}
-        shadow-bias={-0.001} // removes artifacts on the sand
+        shadow-camera-left={-shadowExtent}
+        shadow-camera-right={shadowExtent}
+        shadow-camera-top={shadowExtent}
+        shadow-camera-bottom={-shadowExtent}
+        shadow-camera-near={20}
+        shadow-camera-far={180}
+        shadow-bias={-0.0005}
       />
       {/* cold backlighting of shadows from the sky */}
       <ambientLight intensity={ambientIntensity} color="#d0e0ff" />
