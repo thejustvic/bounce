@@ -59,7 +59,7 @@ const PhysicsContent = observer(({rigidBodyRef}: PhysicsContentProps) => {
           <Snowland />
           <TetrominoBox
             seedKey={String(getSearchCard() ?? 'cat-tetromino-default')}
-            position={[-10, 1, 120]}
+            position={[4, 1, 110]}
             scale={0.3}
           />
         </>
