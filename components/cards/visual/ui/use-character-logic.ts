@@ -84,7 +84,7 @@ export interface ModelCharacteristics {
 export const useCharacterLogic = (
   props: CharacterLogicProps
 ): ModelCharacteristics => {
-  const {rigidBodyRef, movement, characteristics} = props
+  const {rigidBodyRef, movement, visualRef, characteristics} = props
   const {moveData, lookData} = movement
   const {
     is3DSceneLocked,
@@ -114,11 +114,14 @@ export const useCharacterLogic = (
   const isFlying = useRef(false)
   const wasFlying = useRef(false) // flight status in the last frame
   const smoothedMobileMove = useRef({x: 0, y: 0})
+  const smoothedLookDelta = useRef(1 / 60)
   const cameraIdleTimer = useRef(0)
   const lastCamQuat = useMemo(() => new Quaternion(), [])
   const lastJumpTime = useRef(0)
   const jumpPressed = useRef(false)
   const jumpTargetTime = useRef<number | null>(null)
+  const smoothedFocusPoint = useRef(new Vector3())
+  const isFocusInitialized = useRef(false)
 
   // Math.PI for that the movement and first-person logic immediately know that the vehicle is facing forward
   const carYaw = useRef(!isThirdPersonView ? Math.PI : 0)
@@ -197,7 +200,10 @@ export const useCharacterLogic = (
       return
     }
 
-    const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
+    const safeRaw =
+      Number.isFinite(rawDelta) && rawDelta > 0 ? rawDelta : 1 / 60
+    const delta = Math.min(Math.max(safeRaw, 0.001), 0.1)
+    smoothedLookDelta.current += (delta - smoothedLookDelta.current) * 0.1
 
     const flyingNow = isFlying.current
 
@@ -230,8 +236,8 @@ export const useCharacterLogic = (
       let deltaPitch = 0
 
       if (isMobile) {
-        deltaYaw = -lookData.current.x * 2 * delta
-        deltaPitch = -lookData.current.y * 2 * delta
+        deltaYaw = -lookData.current.x * 2 * smoothedLookDelta.current
+        deltaPitch = -lookData.current.y * 2 * smoothedLookDelta.current
       } else {
         // with a "smoothnessFactor" value of 35–50, "sensitivity" should be 0.001
         // values 0.002–0.003 are standard for  e.movementX/Y pixels values (as in PointerLockControls)
@@ -627,17 +633,44 @@ export const useCharacterLogic = (
     // update the ref for detection in the next frame
     wasFlying.current = isFlying.current
     // camera position — always at the end of useFrame
-    const bodyPos = body.translation()
-    _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
+    if (visualRef?.current) {
+      visualRef.current.getWorldPosition(_tempVec)
+    } else {
+      const bodyPos = body.translation()
+      _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
+    }
 
     if (isThirdPersonView) {
-      // For the third-person view, we simply raise the focus point (and adjust along the X/Z axes if necessary).
-      _tempVec.x += headPoint?.x ?? 0
-      _tempVec.y += headPoint?.y ?? 0
-      _tempVec.z += headPoint?.z ?? 0
+      if (
+        !isFocusInitialized.current ||
+        smoothedFocusPoint.current.distanceToSquared(_tempVec) > 100
+      ) {
+        smoothedFocusPoint.current.copy(_tempVec)
+        isFocusInitialized.current = true
+      } else {
+        /**
+         * Camera & rotation smoothing coefficients (1 - exp(-k * delta)):
+         *
+         * - PC 1st-person ("firstPersonViewSmoothnessFactor" = 25, ~34% @ 60 FPS):
+         *   Camera position is copied rigidly; high k keeps mouse look crisp with zero inertia.
+         * - PC 3rd-person ("thirdPersonViewSmoothnessFactor" = 21, ~30% @ 60 FPS):
+         *   Sweet spot that filters out Rapier physics micro-steps on 60–144Hz monitors while keeping a smooth follow.
+         * - PC Vehicle 3rd-person ("isVehicle" = 35, ~44% @ 60 FPS):
+         *   Vehicles move 2x faster than pedestrians (speed 12 vs 6), so higher stiffness prevents excessive camera lag on acceleration.
+         * - Mobile 3rd-person (all models = 28, ~37% @ 60 FPS / ~21% @ 120 FPS):
+         *   Absorbs frame-pacing mismatches between 60Hz physics and 90/120Hz mobile displays without a "rubber-band" effect.
+         * - Body/model rotation in "useMoveForwardCamera" in 1st-person ("slerp" = 35, ~44% @ 60 FPS):
+         *   High responsiveness so the character mesh doesn't lag behind rapid camera turns.
+         */
+        const posSmoothness = isMobile ? 28 : isVehicle ? 35 : smoothnessFactor
+        smoothedFocusPoint.current.lerp(
+          _tempVec,
+          1 - Math.exp(-posSmoothness * delta)
+        )
+      }
 
       _tempOffset.copy(cameraOffset).applyQuaternion(camera.quaternion)
-      _tempTargetCam.addVectors(_tempVec, _tempOffset)
+      _tempTargetCam.addVectors(smoothedFocusPoint.current, _tempOffset)
 
       // --- START OF PROTECTION AGAINST THE CAMERA FALLING THROUGH THE FLOOR ---
       // 1. raycast from the character to the camera's target point (protects against both floor and walls)
@@ -737,26 +770,7 @@ export const useCharacterLogic = (
       if (camera.position.distanceToSquared(_tempTargetCam) > 100) {
         camera.position.copy(_tempTargetCam)
       } else {
-        /**
-         * Camera & rotation smoothing coefficients (1 - exp(-k * delta)):
-         *
-         * - PC 1st-person ("firstPersonViewSmoothnessFactor" = 25, ~34% @ 60 FPS):
-         *   Camera position is copied rigidly; high k keeps mouse look crisp with zero inertia.
-         * - PC 3rd-person ("thirdPersonViewSmoothnessFactor" = 21, ~30% @ 60 FPS):
-         *   Sweet spot that filters out Rapier physics micro-steps on 60–144Hz monitors while keeping a smooth follow.
-         * - PC Vehicle 3rd-person ("isVehicle" = 35, ~44% @ 60 FPS):
-         *   Vehicles move 2x faster than pedestrians (speed 12 vs 6), so higher stiffness prevents excessive camera lag on acceleration.
-         * - Mobile 3rd-person (all models = 28, ~37% @ 60 FPS / ~21% @ 120 FPS):
-         *   Absorbs frame-pacing mismatches between 60Hz physics and 90/120Hz mobile displays without a "rubber-band" effect.
-         * - Body/model rotation in "useMoveForwardCamera" in 1st-person ("slerp" = 35, ~44% @ 60 FPS):
-         *   High responsiveness so the character mesh doesn't lag behind rapid camera turns.
-         */
-        const baseSmoothness = isVehicle ? 35 : smoothnessFactor
-        const posSmoothness = isMobile ? 28 : baseSmoothness
-        camera.position.lerp(
-          _tempTargetCam,
-          1 - Math.exp(-posSmoothness * delta)
-        )
+        camera.position.copy(_tempTargetCam)
       }
     } else {
       // For 1st person (firstPersonView):
