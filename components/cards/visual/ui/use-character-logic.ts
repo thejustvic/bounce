@@ -113,8 +113,6 @@ export const useCharacterLogic = (
 
   const isFlying = useRef(false)
   const wasFlying = useRef(false) // flight status in the last frame
-  const smoothedDelta = useRef(1 / 60)
-  const smoothedMobileLook = useRef({x: 0, y: 0})
   const smoothedMobileMove = useRef({x: 0, y: 0})
   const cameraIdleTimer = useRef(0)
   const lastCamQuat = useMemo(() => new Quaternion(), [])
@@ -199,10 +197,7 @@ export const useCharacterLogic = (
       return
     }
 
-    // protection against delta = 0 or massive jumps when collapsing a tab
-    const clampedDelta = Math.min(Math.max(rawDelta, 0.001), 0.1)
-    smoothedDelta.current += (clampedDelta - smoothedDelta.current) * 0.2
-    const delta = isMobile ? smoothedDelta.current : clampedDelta
+    const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
 
     const flyingNow = isFlying.current
 
@@ -235,14 +230,8 @@ export const useCharacterLogic = (
       let deltaPitch = 0
 
       if (isMobile) {
-        const lookSmooth = 1 - Math.exp(-30 * delta)
-        smoothedMobileLook.current.x +=
-          (lookData.current.x - smoothedMobileLook.current.x) * lookSmooth
-        smoothedMobileLook.current.y +=
-          (lookData.current.y - smoothedMobileLook.current.y) * lookSmooth
-
-        deltaYaw = -smoothedMobileLook.current.x * 2 * delta
-        deltaPitch = -smoothedMobileLook.current.y * 2 * delta
+        deltaYaw = -lookData.current.x * 2 * delta
+        deltaPitch = -lookData.current.y * 2 * delta
       } else {
         // with a "smoothnessFactor" value of 35–50, "sensitivity" should be 0.001
         // values 0.002–0.003 are standard for  e.movementX/Y pixels values (as in PointerLockControls)
@@ -766,7 +755,7 @@ export const useCharacterLogic = (
         const posSmoothness = isMobile ? 28 : baseSmoothness
         camera.position.lerp(
           _tempTargetCam,
-          1 - Math.exp(-posSmoothness * clampedDelta)
+          1 - Math.exp(-posSmoothness * delta)
         )
       }
     } else {
