@@ -80,6 +80,8 @@ export const BasicScene = observer(
               <Lighting playerRef={rigidBodyRef} />
               <Physics
                 gravity={[0, -9.81, 0]}
+                // На телефонах із плаваючим FPS або екранами 90/120 Гц саме фіксований 1/60 дає тремтіння камери, прив'язаної до RigidBody
+                timeStep="vary" // @defaultValue — 1/60
                 paused={!isMobile && globalState.is3DSceneLocked}
               >
                 {children}

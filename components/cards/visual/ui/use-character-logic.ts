@@ -113,6 +113,7 @@ export const useCharacterLogic = (
 
   const isFlying = useRef(false)
   const wasFlying = useRef(false) // flight status in the last frame
+  const smoothedDelta = useRef(1 / 60)
   const smoothedMobileLook = useRef({x: 0, y: 0})
   const cameraIdleTimer = useRef(0)
   const lastCamQuat = useMemo(() => new Quaternion(), [])
@@ -197,7 +198,10 @@ export const useCharacterLogic = (
     }
 
     // protection against delta = 0 or massive jumps when collapsing a tab
-    const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
+    const clampedDelta = Math.min(Math.max(rawDelta, 0.001), 0.1)
+    smoothedDelta.current += (clampedDelta - smoothedDelta.current) * 0.2
+    const delta = isMobile ? smoothedDelta.current : clampedDelta
+
     const flyingNow = isFlying.current
 
     const time = state.clock.getElapsedTime()
