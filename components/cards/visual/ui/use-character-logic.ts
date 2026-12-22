@@ -679,7 +679,32 @@ export const useCharacterLogic = (
       _tempTargetCam.addVectors(smoothedFocusPoint.current, _tempOffset)
 
       // --- START OF PROTECTION AGAINST THE CAMERA FALLING THROUGH THE FLOOR ---
-      // 1. raycast from the character to the camera's target point (protects against both floor and walls)
+
+      // 1. Спершу перевіряємо висоту над землею, щоб _tempTargetCam не йшов під дорогу
+      const rayStartY = Math.max(_tempVec.y + 1.0, _tempTargetCam.y + 1.5)
+      const downRay = new rapier.Ray(
+        {x: _tempTargetCam.x, y: rayStartY, z: _tempTargetCam.z},
+        {x: 0, y: -1, z: 0}
+      )
+      const groundHit = world.castRay(
+        downRay,
+        5,
+        true,
+        8,
+        undefined,
+        undefined,
+        body
+      )
+
+      if (groundHit) {
+        const groundY = rayStartY - groundHit.timeOfImpact
+        const minCameraY = groundY + 0.45
+        if (_tempTargetCam.y < minCameraY) {
+          _tempTargetCam.y = minCameraY
+        }
+      }
+
+      // 2. raycast from the character to the camera's target point (protects against both floor and walls)
       rayOrigin.copy(_tempVec)
       rayDir.subVectors(_tempTargetCam, rayOrigin)
       const maxDist = rayDir.length()
@@ -705,34 +730,11 @@ export const useCharacterLogic = (
         )
 
         if (hit && hit.timeOfImpact < castDist) {
-          const safeDist = Math.max(0.5, START_OFFSET + hit.timeOfImpact - 0.3)
+          const safeDist = Math.max(1.5, START_OFFSET + hit.timeOfImpact - 0.3)
           _tempTargetCam.copy(_tempVec).addScaledVector(rayDir, safeDist)
         }
       }
 
-      // additional safety measure: a beam directed from above at the camera location
-      // (in case the camera has already ended up inside the floor)
-      const downRay = new rapier.Ray(
-        {x: _tempTargetCam.x, y: _tempTargetCam.y + 10, z: _tempTargetCam.z},
-        {x: 0, y: -1, z: 0}
-      )
-      const groundHit = world.castRay(
-        downRay,
-        20,
-        true,
-        undefined,
-        undefined,
-        undefined,
-        body
-      )
-
-      if (groundHit) {
-        const groundY = _tempTargetCam.y + 10 - groundHit.timeOfImpact
-        const minCameraY = groundY + 0.35 // minimum height of the chamber above the floor (35 cm)
-        if (_tempTargetCam.y < minCameraY) {
-          _tempTargetCam.y = minCameraY
-        }
-      }
       // --- END OF PROTECTION AGAINST THE CAMERA FALLING THROUGH THE FLOOR ---
 
       if (isVehicle && camera instanceof PerspectiveCamera) {
