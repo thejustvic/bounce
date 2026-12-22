@@ -730,7 +730,7 @@ export const useCharacterLogic = (
         )
 
         if (hit && hit.timeOfImpact < castDist) {
-          const safeDist = Math.max(1.5, START_OFFSET + hit.timeOfImpact - 0.3)
+          const safeDist = Math.max(5, START_OFFSET + hit.timeOfImpact - 0.3)
           _tempTargetCam.copy(_tempVec).addScaledVector(rayDir, safeDist)
         }
       }
