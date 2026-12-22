@@ -154,12 +154,15 @@ export const useCharacterLogic = (
     }
     isCameraInitialized.current = true
 
+    // кролику треба дивитись вище, ніж решті
+    const personLook = playerSize === 'bunny' ? 0.25 : 0.15
+
     // Initial viewing angle:
     // yaw (Y) — rotation left/right in radians (0 = looking towards -Z, Math.PI = towards +Z)
     // pitch (X) — tilt up/down (e.g., -0.25 = slightly from above, looking down)
-    const firstPersonLook = isMobile ? -0.05 : 0
-    const thirdPersonLook = isMobile ? CAMERA_DEFAULT_PITCH : 0
-    const initialYaw = 0
+    const firstPersonLook = personLook
+    const thirdPersonLook = isMobile ? 0 : personLook
+    const initialYaw = -0.1 // погляд трохи правіше
     const initialPitch = isThirdPersonView ? thirdPersonLook : firstPersonLook
     smoothedMobileMove.current = {x: 0, y: 0}
 
@@ -172,7 +175,7 @@ export const useCharacterLogic = (
       carYaw.current = startYaw
       smoothedCarYaw.current = startYaw
     }
-  }, [camera, isThirdPersonView, isVehicle, lastCamQuat])
+  }, [camera, isThirdPersonView, isVehicle, playerSize, lastCamQuat])
 
   // cache vectors so they don't have to be created 60 times per second
   const v = useMemo(
