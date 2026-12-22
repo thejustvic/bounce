@@ -84,7 +84,7 @@ export interface ModelCharacteristics {
 export const useCharacterLogic = (
   props: CharacterLogicProps
 ): ModelCharacteristics => {
-  const {rigidBodyRef, visualRef, movement, characteristics} = props
+  const {rigidBodyRef, movement, characteristics} = props
   const {moveData, lookData} = movement
   const {
     is3DSceneLocked,
@@ -638,14 +638,8 @@ export const useCharacterLogic = (
     // update the ref for detection in the next frame
     wasFlying.current = isFlying.current
     // camera position — always at the end of useFrame
-    // camera position — we take it from the interpolated visualRef!
-    if (visualRef?.current) {
-      visualRef.current.updateWorldMatrix(true, false)
-      visualRef.current.getWorldPosition(_tempVec)
-    } else {
-      const bodyPos = body.translation()
-      _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
-    }
+    const bodyPos = body.translation()
+    _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
 
     if (isThirdPersonView) {
       // For the third-person view, we simply raise the focus point (and adjust along the X/Z axes if necessary).
@@ -772,7 +766,7 @@ export const useCharacterLogic = (
         const posSmoothness = isMobile ? 28 : baseSmoothness
         camera.position.lerp(
           _tempTargetCam,
-          1 - Math.exp(-posSmoothness * delta)
+          1 - Math.exp(-posSmoothness * clampedDelta)
         )
       }
     } else {
@@ -793,7 +787,11 @@ export const useCharacterLogic = (
       }
 
       _tempVec.add(_tempOffset)
-      camera.position.copy(_tempVec)
+      if (isMobile) {
+        camera.position.lerp(_tempVec, 1 - Math.exp(-35 * clampedDelta))
+      } else {
+        camera.position.copy(_tempVec)
+      }
     }
   })
 

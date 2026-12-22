@@ -272,7 +272,6 @@ export const BaseCharacter = observer(
         gravityScale={playerSize === 'sleigh' ? 0 : 1}
         colliders={false}
         lockRotations
-        ccd // prevents sinking into the slope surface at speed
       >
         <group ref={visualRef}>
           {/* visual */}
