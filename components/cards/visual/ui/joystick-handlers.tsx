@@ -59,7 +59,7 @@ export const useJoystickHandlers = ({
         } else {
           // move around Forward/Backward (Y) and Left/Right (X)
           onUpdate({
-            x: -dx / radius, //  change '-dx' to 'dx' here to reverse Left/Right
+            x: dx / radius, //  change '-dx' to 'dx' here to reverse Left/Right
             y: -dy / radius // change '-dy' to 'dy' here to reverse Forward/Backward
           })
         }

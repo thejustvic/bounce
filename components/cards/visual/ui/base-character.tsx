@@ -6,7 +6,7 @@ import type {RapierRigidBody} from '@react-three/rapier'
 import {CapsuleCollider, RigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
 import {RefObject, useEffect, useMemo, useRef} from 'react'
-import {Euler, MathUtils, Quaternion, type Group} from 'three'
+import {Euler, MathUtils, Quaternion} from 'three'
 import {PlayerSizeType} from '../../types'
 import {BunnyModel} from '../components/bunny-model'
 import {CarModel} from '../components/car-model'
@@ -58,7 +58,6 @@ export const BaseCharacter = observer(
     const playerSize = globalState.playerSize
     const isThirdPersonView = globalState.playerView === 'third'
 
-    const visualRef = useRef<Group>(null)
     const initialRotation = useMemo<[number, number, number]>(
       () => [
         0,
@@ -112,7 +111,6 @@ export const BaseCharacter = observer(
 
     const characteristics = useCharacterLogic({
       rigidBodyRef,
-      visualRef,
       movement: {
         moveData,
         lookData
@@ -273,20 +271,18 @@ export const BaseCharacter = observer(
         colliders={false}
         lockRotations
       >
-        <group ref={visualRef}>
-          {/* visual */}
-          <ModelRenderer
-            playerSize={playerSize}
-            characteristics={characteristics}
-          />
-          {/* physics collider */}
-          <CapsuleCollider
-            args={argsCapsuleCollider}
-            position={positionCapsuleCollider}
-            friction={0}
-            restitution={0}
-          />
-        </group>
+        {/* visual */}
+        <ModelRenderer
+          playerSize={playerSize}
+          characteristics={characteristics}
+        />
+        {/* physics collider */}
+        <CapsuleCollider
+          args={argsCapsuleCollider}
+          position={positionCapsuleCollider}
+          friction={0}
+          restitution={0}
+        />
       </RigidBody>
     )
   }

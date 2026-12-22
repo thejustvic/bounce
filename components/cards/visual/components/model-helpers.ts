@@ -1,8 +1,5 @@
-import {useFrame} from '@react-three/fiber'
-import {RefObject} from 'react'
-import {Euler, Group, Quaternion, Vector3} from 'three'
 import {ModelCharacteristics} from '../ui/use-character-logic'
-import {MovementState, usePlayerControls} from '../utils/helpers'
+import {MovementState} from '../utils/helpers'
 
 export type ActionNameBunny =
   | 'Death'
@@ -170,58 +167,4 @@ export const getNextActionHuman = (
   }
 
   return 'Idle_Loop'
-}
-
-const _tempEuler = new Euler() // caching for performance
-const targetQuaternion = new Quaternion()
-const rotationAxis = new Vector3(0, 1, 0)
-
-export const useMoveForwardCamera = (
-  group: RefObject<Group | null>,
-  characteristics: ModelCharacteristics,
-  isRemote = false
-): void => {
-  const {is3DSceneLocked, isThirdPersonView, moveData} = characteristics
-  const controls = usePlayerControls({is3DSceneLocked})
-
-  useFrame((state, rawDelta) => {
-    if (is3DSceneLocked || !group.current || isRemote) {
-      return
-    }
-
-    const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
-
-    const {forward, backward, left, right, leftClick} = controls
-    const inputX =
-      moveData.current.x !== 0
-        ? moveData.current.x
-        : Number(left) - Number(right)
-    const inputZ =
-      moveData.current.y !== 0
-        ? -moveData.current.y
-        : Number(backward) - Number(forward)
-
-    const isMoving = Math.abs(inputX) > 0.05 || Math.abs(inputZ) > 0.05
-
-    _tempEuler.setFromQuaternion(state.camera.quaternion, 'YXZ')
-    const cameraAngle = _tempEuler.y
-
-    if (!isThirdPersonView) {
-      targetQuaternion.setFromAxisAngle(rotationAxis, cameraAngle + Math.PI)
-      /**
-       * При значенні 35 за один кадр на 60 FPS (delta ≈ 0.0167 с) модель долає 1 - e^(-35 * 0.0167) ≈ 44% кута за один кадр,
-       * а за 3–4 кадри (~50–65 мс) вирівнюється майже на 95%.
-       */
-      const fpTurnSmoothness = 1 - Math.exp(-35 * delta)
-      group.current.quaternion.slerp(targetQuaternion, fpTurnSmoothness)
-    } else if (isMoving || leftClick) {
-      // Якщо стріляємо стоячи на місці — offset = 0 (дивимось прямо туди, куди й камера)
-      const offset = isMoving ? Math.atan2(inputX, -inputZ) : 0
-      const finalAngle = cameraAngle + offset + Math.PI
-      targetQuaternion.setFromAxisAngle(rotationAxis, finalAngle)
-
-      const turnSmoothness = 1 - Math.exp(-(leftClick ? 20 : 12) * delta)
-      group.current.quaternion.slerp(targetQuaternion, turnSmoothness)
-    }
-  })
 }

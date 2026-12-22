@@ -5,7 +5,7 @@ Files: bunny.gltf [1.45MB] > bunny.glb [397.81KB] (73%)
 
 import {useAnimations, useGLTF} from '@react-three/drei'
 import {useFrame, useGraph} from '@react-three/fiber'
-import {useEffect, useMemo, useRef, useState} from 'react'
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {
   AnimationClip,
   Bone,
@@ -18,11 +18,7 @@ import {
 import {GLTF, SkeletonUtils} from 'three-stdlib'
 import {ModelCharacteristics} from '../ui/use-character-logic'
 import {usePlayerControls} from '../utils/helpers'
-import {
-  ActionNameBunny,
-  getNextActionBunny,
-  useMoveForwardCamera
-} from './model-helpers'
+import {ActionNameBunny, getNextActionBunny} from './model-helpers'
 
 interface GLTFAction extends AnimationClip {
   name: ActionNameBunny
@@ -102,8 +98,22 @@ export const BunnyModel = ({
     }
   })
 
-  // rotate the model behind the camera ONLY for the local player
-  useMoveForwardCamera(group, characteristics, isRemote)
+  useLayoutEffect(() => {
+    /**
+        Як це працює при перемиканні персонажів (human ↔ bunny ↔ car)
+
+        • Коли гравець обирає HumanModel або BunnyModel (!isRemote), useLayoutEffect записує посилання на кореневу <group ref={group}> моделі у characteristics.modelGroupRef.current.
+        • Коли гравець сідає в машину (car або sleigh), HumanModel розмонтовується, cleanup-функція очищає modelGroupRef.current = null, а useCharacterLogic пропускає updateModelForwardCamera завдяки перевірці if (!isVehicle && modelGroupRef.current).
+     */
+    if (!isRemote && characteristics.modelGroupRef) {
+      characteristics.modelGroupRef.current = group.current
+      return () => {
+        if (characteristics.modelGroupRef) {
+          characteristics.modelGroupRef.current = null
+        }
+      }
+    }
+  }, [isRemote, characteristics.modelGroupRef])
 
   return (
     <group ref={group} dispose={null} scale={0.5}>

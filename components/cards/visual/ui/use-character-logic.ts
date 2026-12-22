@@ -6,6 +6,7 @@ import {RefObject, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {isMobile} from 'react-device-detect'
 import {Euler, Group, PerspectiveCamera, Quaternion, Vector3} from 'three'
 import {PlayerSizeType} from '../../types'
+import {updateModelForwardCamera} from '../components/update-model-forward-camera'
 import {usePlayerControls} from '../utils/helpers'
 import {useCarEngineSound} from './use-car-engine-sound'
 
@@ -19,13 +20,13 @@ const THRUST_DELAY = 0.25 // 250ms delay before activating up thrust
 const GROUNDED_THRESHOLD = 0.1 // vertical speed threshold for ground
 
 // side camera view
-const CAMERA_OFFSET = new Vector3(1, 0, 4) // x: sideways, y: up, z: back
-const CAMERA_OFFSET_HUMAN = new Vector3(1, -0.5, 4) // x: sideways, y: up, z: back
-const CAMERA_OFFSET_CAR = new Vector3(0, 0.6, 5) // x: sideways, y: up, z: back
+const CAMERA_OFFSET = new Vector3(1, 1, 4) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_HUMAN = new Vector3(1, 1.5, 4) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_CAR = new Vector3(0, 1.6, 5) // x: sideways, y: up, z: back
 
-const CAMERA_OFFSET_MOBILE = new Vector3(0, 0, 6) // x: sideways, y: up, z: back
-const CAMERA_OFFSET_MOBILE_HUMAN = new Vector3(0, -0.7, 5) // x: sideways, y: up, z: back
-const CAMERA_OFFSET_MOBILE_CAR = new Vector3(0, 0, 7) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_MOBILE = new Vector3(0, 1, 6) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_MOBILE_HUMAN = new Vector3(0, 1.7, 5) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_MOBILE_CAR = new Vector3(0, 1, 7) // x: sideways, y: up, z: back
 
 // temporary variables outside the renderer to avoid Garbage Collection
 const _tempVec = new Vector3()
@@ -45,7 +46,7 @@ export interface CarTelemetry {
 
 interface CharacterLogicProps {
   rigidBodyRef: RefObject<RapierRigidBody | null>
-  visualRef: RefObject<Group | null>
+  modelGroupRef?: RefObject<Group | null>
   movement: {
     moveData: RefObject<{x: number; y: number}>
     lookData: RefObject<{x: number; y: number}>
@@ -62,6 +63,7 @@ interface CharacterLogicProps {
 }
 
 export interface ModelCharacteristics {
+  modelGroupRef?: RefObject<Group | null>
   isThirdPersonView: boolean
   is3DSceneLocked: boolean
   isFlying: boolean
@@ -84,7 +86,7 @@ export interface ModelCharacteristics {
 export const useCharacterLogic = (
   props: CharacterLogicProps
 ): ModelCharacteristics => {
-  const {rigidBodyRef, movement, visualRef, characteristics} = props
+  const {rigidBodyRef, movement, characteristics} = props
   const {moveData, lookData} = movement
   const {
     is3DSceneLocked,
@@ -111,6 +113,7 @@ export const useCharacterLogic = (
   const [isJumping, setIsJumping] = useState(false)
   const [isFalling, setIsFalling] = useState(false)
 
+  const modelGroupRef = useRef<Group | null>(null)
   const isFlying = useRef(false)
   const wasFlying = useRef(false) // flight status in the last frame
   const smoothedMobileMove = useRef({x: 0, y: 0})
@@ -297,8 +300,9 @@ export const useCharacterLogic = (
         _tempEuler.y += deltaYaw
         _tempEuler.x += deltaPitch
 
+        const maxPitchDown = -Math.PI / 2 + 0.05 // ~ -87° замість -90°
         const angleView = isThirdPersonView ? 0.35 : Math.PI / 2
-        _tempEuler.x = Math.max(-Math.PI / 2, Math.min(angleView, _tempEuler.x))
+        _tempEuler.x = Math.max(maxPitchDown, Math.min(angleView, _tempEuler.x))
 
         const isDriving = Math.abs(currentSpeed.current) > 0.5
         if (hasMouseInput || !isDriving) {
@@ -498,7 +502,7 @@ export const useCharacterLogic = (
       v.side.set(inputX, 0, 0)
 
       // get the direction relative to the camera with save normalization
-      v.direction.subVectors(v.front, v.side)
+      v.direction.set(inputX, 0, inputZ)
       if (v.direction.lengthSq() > 0) {
         v.direction.normalize().applyQuaternion(camera.quaternion)
       }
@@ -633,12 +637,9 @@ export const useCharacterLogic = (
     // update the ref for detection in the next frame
     wasFlying.current = isFlying.current
     // camera position — always at the end of useFrame
-    if (visualRef?.current) {
-      visualRef.current.getWorldPosition(_tempVec)
-    } else {
-      const bodyPos = body.translation()
-      _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
-    }
+
+    const bodyPos = body.translation()
+    _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
 
     if (isThirdPersonView) {
       if (
@@ -792,6 +793,28 @@ export const useCharacterLogic = (
       _tempVec.add(_tempOffset)
       camera.position.copy(_tempVec)
     }
+
+    if (!isVehicle && modelGroupRef.current) {
+      updateModelForwardCamera({
+        group: modelGroupRef.current,
+        camera,
+        delta,
+        characteristics: {
+          isThirdPersonView,
+          is3DSceneLocked,
+          isFlying: isFlying.current,
+          isJumping,
+          isFalling,
+          isPreparingJump,
+          justDropped: false,
+          speed,
+          carTelemetryRef,
+          rigidBodyRef,
+          moveData
+        },
+        controls
+      })
+    }
   })
 
   /**
@@ -802,6 +825,7 @@ export const useCharacterLogic = (
    */
 
   return {
+    modelGroupRef,
     isThirdPersonView,
     is3DSceneLocked,
     isFlying: isFlying.current,

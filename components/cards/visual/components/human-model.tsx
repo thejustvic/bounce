@@ -17,11 +17,7 @@ import {
 import {GLTF, SkeletonUtils} from 'three-stdlib'
 import {ModelCharacteristics} from '../ui/use-character-logic'
 import {usePlayerControls} from '../utils/helpers'
-import {
-  ActionNameHuman,
-  getNextActionHuman,
-  useMoveForwardCamera
-} from './model-helpers'
+import {ActionNameHuman, getNextActionHuman} from './model-helpers'
 
 const _aimEuler = new Euler()
 
@@ -235,7 +231,22 @@ export const HumanModel = ({
     }
   })
 
-  useMoveForwardCamera(group, characteristics, isRemote)
+  useLayoutEffect(() => {
+    /**
+        Як це працює при перемиканні персонажів (human ↔ bunny ↔ car)
+
+        • Коли гравець обирає HumanModel або BunnyModel (!isRemote), useLayoutEffect записує посилання на кореневу <group ref={group}> моделі у characteristics.modelGroupRef.current.
+        • Коли гравець сідає в машину (car або sleigh), HumanModel розмонтовується, cleanup-функція очищає modelGroupRef.current = null, а useCharacterLogic пропускає updateModelForwardCamera завдяки перевірці if (!isVehicle && modelGroupRef.current).
+     */
+    if (!isRemote && characteristics.modelGroupRef) {
+      characteristics.modelGroupRef.current = group.current
+      return () => {
+        if (characteristics.modelGroupRef) {
+          characteristics.modelGroupRef.current = null
+        }
+      }
+    }
+  }, [isRemote, characteristics.modelGroupRef])
 
   return (
     <group ref={group} dispose={null} scale={1.3} castShadow receiveShadow>
