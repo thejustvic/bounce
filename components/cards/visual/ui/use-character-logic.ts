@@ -236,8 +236,8 @@ export const useCharacterLogic = (
       let deltaPitch = 0
 
       if (isMobile) {
-        deltaYaw = -lookData.current.x * 2 * smoothedLookDelta.current
-        deltaPitch = -lookData.current.y * 2 * smoothedLookDelta.current
+        deltaYaw = -lookData.current.x * 2 * delta
+        deltaPitch = -lookData.current.y * 2 * delta
       } else {
         // with a "smoothnessFactor" value of 35–50, "sensitivity" should be 0.001
         // values 0.002–0.003 are standard for  e.movementX/Y pixels values (as in PointerLockControls)
