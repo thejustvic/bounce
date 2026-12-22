@@ -5,6 +5,7 @@ interface KeyboardHandlers {
   escape?: () => void
   anyKey?: (opts: {
     key: string
+    code: string
     shift: boolean
     alt: boolean
     ctrl: boolean
@@ -52,6 +53,7 @@ export const useGlobalKeyDown = ({
       if (isTopModal && anyKey) {
         anyKey({
           key: e.key,
+          code: e.code,
           shift: e.shiftKey,
           alt: e.altKey,
           ctrl: e.ctrlKey
