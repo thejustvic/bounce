@@ -220,14 +220,14 @@ export const HumanModel = ({
     const yaw = 0.5 * blend
     const pitch = currentAimPitch.current * blend
 
-    // Абсолютне присвоєння — нуль накопичення, нуль фрізів, нуль прокручування!
+    // Абсолютне присвоєння — нуль накопичення, нуль фрізів, нуль прокручування
     if (spineAimPivotRef.current) {
-      spineAimPivotRef.current.rotation.y = -yaw
-      spineAimPivotRef.current.rotation.z = pitch * 0.7
+      spineAimPivotRef.current.rotation.y = -yaw // горизонтальний розворот тулуба (зараз ~0.5 рад ≈ 28.6°)
+      spineAimPivotRef.current.rotation.z = pitch * 0.7 // 70% вертикального нахилу на хребет
     }
 
     if (clavicleAimPivotRef.current) {
-      clavicleAimPivotRef.current.rotation.z = pitch * 0.3
+      clavicleAimPivotRef.current.rotation.z = pitch * 0.3 // 30% на ліву ключицю
     }
   })
 

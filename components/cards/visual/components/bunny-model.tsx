@@ -2,16 +2,16 @@
 Command for boilerplate: npx gltfjsx@6.5.3 public/bunny.gltf --transform --types --resolution 1024
 Files: bunny.gltf [1.45MB] > bunny.glb [397.81KB] (73%)
 */
-
 import {useAnimations, useGLTF} from '@react-three/drei'
 import {useFrame, useGraph} from '@react-three/fiber'
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {
   AnimationClip,
   Bone,
+  Euler,
   Group,
   LoopOnce,
-  LoopRepeat,
+  MathUtils,
   MeshStandardMaterial,
   SkinnedMesh
 } from 'three'
@@ -19,6 +19,24 @@ import {GLTF, SkeletonUtils} from 'three-stdlib'
 import {ModelCharacteristics} from '../ui/use-character-logic'
 import {usePlayerControls} from '../utils/helpers'
 import {ActionNameBunny, getNextActionBunny} from './model-helpers'
+
+const _aimEuler = new Euler()
+
+const LOWER_AND_ROOT_BONES_BUNNY = new Set([
+  'Root',
+  'Body',
+  'Hips',
+  'UpperLegL',
+  'LowerLegL',
+  'FootL',
+  'PoleTargetL',
+  'UpperLegR',
+  'LowerLegR',
+  'FootR',
+  'PoleTargetR'
+])
+
+const WEAPON_ACTION_WEIGHT = 6
 
 interface GLTFAction extends AnimationClip {
   name: ActionNameBunny
@@ -48,9 +66,24 @@ export const BunnyModel = ({
   const {scene, animations} = useGLTF('/models/bunny.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
-  const {actions} = useAnimations(animations, group)
 
-  // listen to the keyboard ONLY if it is the local player
+  // 1. Фільтруємо треки кліпу 'Weapon' ДО ініціалізації useAnimations
+  const processedAnimations = useMemo(() => {
+    return animations.map(clip => {
+      if (clip.name !== 'Weapon') {
+        return clip
+      }
+      const upperClip = clip.clone()
+      upperClip.tracks = upperClip.tracks.filter(track => {
+        const boneName = track.name.split('.')[0]
+        return !LOWER_AND_ROOT_BONES_BUNNY.has(boneName)
+      })
+      return upperClip
+    })
+  }, [animations])
+
+  const {actions} = useAnimations(processedAnimations, group)
+
   const localControls = usePlayerControls({
     is3DSceneLocked: isRemote ? true : characteristics.is3DSceneLocked,
     withClickTimer: !isRemote
@@ -58,53 +91,147 @@ export const BunnyModel = ({
 
   const [currentAction, setCurrentAction] = useState<ActionNameBunny>('Idle')
 
+  const currentAimPitch = useRef(0)
+  const wasAttackingRef = useRef(false)
+  const smoothAttackBlend = useRef(0)
+
+  const abdomenAimPivotRef = useRef<Group | null>(null)
+  const shoulderRAimPivotRef = useRef<Group | null>(null)
+
+  // 2. Вставляємо проміжні вузли-обгортки (Pivot) для безпечного процедурного наведення
+  useLayoutEffect(() => {
+    const abdomen = nodes.Root.getObjectByName('Abdomen')
+    const shoulderR = nodes.Root.getObjectByName('ShoulderR')
+
+    if (abdomen?.parent && !abdomenAimPivotRef.current) {
+      const pivot = new Group()
+      pivot.name = 'AbdomenAimPivot'
+      abdomen.parent.add(pivot)
+      pivot.add(abdomen)
+      abdomenAimPivotRef.current = pivot
+    }
+
+    if (shoulderR?.parent && !shoulderRAimPivotRef.current) {
+      const pivot = new Group()
+      pivot.name = 'ShoulderRAimPivot'
+      shoulderR.parent.add(pivot)
+      pivot.add(shoulderR)
+      shoulderRAimPivotRef.current = pivot
+    }
+  }, [nodes.Root])
+
+  // 3. Базовий шар анімацій (ноги та пересування) без примусового .reset() під час fadeOut
   useEffect(() => {
     const action = actions[currentAction]
-    if (action) {
-      const isWeapon = currentAction === 'Weapon'
-      const fadeDuration = isWeapon ? 0.15 : 0.25
+    if (!action) {
+      return
+    }
 
-      if (isWeapon) {
-        action.setLoop(LoopOnce, 1)
-        action.clampWhenFinished = true
-      } else {
-        action.setLoop(LoopRepeat, Infinity)
-      }
+    action.enabled = true
+    action.setEffectiveTimeScale(1)
+    action.setEffectiveWeight(1)
+    if (action.getEffectiveWeight() < 0.01) {
+      action.reset()
+    }
+    action.fadeIn(0.22).play()
 
-      action.reset().fadeIn(fadeDuration).play()
-      return () => {
-        action.fadeOut(fadeDuration)
-      }
+    return () => {
+      action.fadeOut(0.22)
     }
   }, [currentAction, actions])
 
-  useFrame(() => {
-    // for a remote player, simulate a W key press if they are moving
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
+
+    const isAttackingNow = isRemote
+      ? Boolean(characteristics.remoteActions?.isShooting)
+      : localControls.leftClick
+
+    const weaponAction = actions['Weapon']
+
+    // 4. Верхній шар атаки морквиною поверх бігу/стрибків
+    if (isAttackingNow !== wasAttackingRef.current) {
+      wasAttackingRef.current = isAttackingNow
+      if (weaponAction) {
+        if (isAttackingNow) {
+          weaponAction.reset()
+          weaponAction.enabled = true
+          weaponAction.setEffectiveTimeScale(1)
+          weaponAction.setEffectiveWeight(WEAPON_ACTION_WEIGHT)
+          weaponAction.setLoop(LoopOnce, 1)
+          weaponAction.clampWhenFinished = true
+          weaponAction.fadeIn(0.15).play()
+        } else {
+          weaponAction.fadeOut(0.22)
+        }
+      }
+    }
+
+    // 5. Базовий шар ніг (leftClick: false, щоб ноги бігли безперервно)
     const activeControls = isRemote
       ? {
           ...localControls,
           forward: characteristics.speed > 0.2,
           shift: characteristics.speed > 0.2 && characteristics.speed <= 3,
-          sitDown: Boolean(characteristics.remoteActions?.isSitting),
+          sitDown: false,
           interact: Boolean(characteristics.remoteActions?.isInteracting),
-          leftClick: Boolean(characteristics.remoteActions?.isShooting)
+          leftClick: false
         }
-      : localControls
+      : {
+          ...localControls,
+          sitDown: false,
+          leftClick: false
+        }
 
     const nextAction = getNextActionBunny(activeControls, characteristics)
 
     if (nextAction !== currentAction) {
       setCurrentAction(nextAction)
     }
+
+    // 6. Плавне наведення корпусу/плеча за кутом камери (pitch)
+    const targetBlend = isAttackingNow ? 1 : 0
+    smoothAttackBlend.current = MathUtils.lerp(
+      smoothAttackBlend.current,
+      targetBlend,
+      1 - Math.exp(-14 * delta)
+    )
+
+    const blend = smoothAttackBlend.current
+
+    let targetPitch = 0
+    if (isAttackingNow) {
+      if (isRemote) {
+        targetPitch = characteristics.remoteActions?.aimPitch ?? 0
+      } else {
+        _aimEuler.setFromQuaternion(state.camera.quaternion, 'YXZ')
+        targetPitch = MathUtils.clamp(
+          _aimEuler.x + (characteristics.isThirdPersonView ? 0.15 : 0),
+          // • якщо потрібно нахилятися сильніше, збільште значення до -1.1, 1.1 (~63°)
+          -0.6, // <-- максимальний кут нахилу вниз (у радіанах, ~ -34°)
+          0.6 // <-- максимальний кут нахилу вгору (у радіанах, ~ +34°)
+        )
+      }
+    }
+
+    currentAimPitch.current = MathUtils.lerp(
+      currentAimPitch.current,
+      targetPitch,
+      1 - Math.exp(-15 * delta)
+    )
+
+    const pitch = currentAimPitch.current * blend
+
+    if (abdomenAimPivotRef.current) {
+      abdomenAimPivotRef.current.rotation.x = -pitch * 0.6 // 60% нахилу бере на себе живіт/тулуб
+    }
+
+    if (shoulderRAimPivotRef.current) {
+      shoulderRAimPivotRef.current.rotation.x = -pitch * 0.4 // 40% бере на себе плече з морквиною
+    }
   })
 
   useLayoutEffect(() => {
-    /**
-        Як це працює при перемиканні персонажів (human ↔ bunny ↔ car)
-
-        • Коли гравець обирає HumanModel або BunnyModel (!isRemote), useLayoutEffect записує посилання на кореневу <group ref={group}> моделі у characteristics.modelGroupRef.current.
-        • Коли гравець сідає в машину (car або sleigh), HumanModel розмонтовується, cleanup-функція очищає modelGroupRef.current = null, а useCharacterLogic пропускає updateModelForwardCamera завдяки перевірці if (!isVehicle && modelGroupRef.current).
-     */
     if (!isRemote && characteristics.modelGroupRef) {
       characteristics.modelGroupRef.current = group.current
       return () => {

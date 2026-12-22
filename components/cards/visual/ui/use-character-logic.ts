@@ -20,13 +20,13 @@ const THRUST_DELAY = 0.25 // 250ms delay before activating up thrust
 const GROUNDED_THRESHOLD = 0.1 // vertical speed threshold for ground
 
 // side camera view
-const CAMERA_OFFSET = new Vector3(1, 1, 4) // x: sideways, y: up, z: back
+const CAMERA_OFFSET = new Vector3(1, 1.5, 4) // x: sideways, y: up, z: back
 const CAMERA_OFFSET_HUMAN = new Vector3(1, 1.5, 4) // x: sideways, y: up, z: back
 const CAMERA_OFFSET_CAR = new Vector3(0, 1.6, 5) // x: sideways, y: up, z: back
 
-const CAMERA_OFFSET_MOBILE = new Vector3(0, 1, 6) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_MOBILE = new Vector3(0, 1.5, 6) // x: sideways, y: up, z: back
 const CAMERA_OFFSET_MOBILE_HUMAN = new Vector3(0, 1.7, 5) // x: sideways, y: up, z: back
-const CAMERA_OFFSET_MOBILE_CAR = new Vector3(0, 1, 7) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_MOBILE_CAR = new Vector3(0, 1.5, 7) // x: sideways, y: up, z: back
 
 // temporary variables outside the renderer to avoid Garbage Collection
 const _tempVec = new Vector3()
@@ -34,6 +34,9 @@ const _tempEuler = new Euler()
 const _upAxis = new Vector3(0, 1, 0)
 const _tempOffset = new Vector3()
 const _tempTargetCam = new Vector3()
+
+const PITCH_MARGIN = 0.17 // ~9.7° відступу від полюсів ±90° (межа ~80.3°)
+const MAX_PITCH_DOWN = -Math.PI / 2 + PITCH_MARGIN
 
 export type HeadPointType = {x?: number; y: number; z: number}
 
@@ -300,9 +303,11 @@ export const useCharacterLogic = (
         _tempEuler.y += deltaYaw
         _tempEuler.x += deltaPitch
 
-        const maxPitchDown = -Math.PI / 2 + 0.05 // ~ -87° замість -90°
-        const angleView = isThirdPersonView ? 0.35 : Math.PI / 2
-        _tempEuler.x = Math.max(maxPitchDown, Math.min(angleView, _tempEuler.x))
+        const angleView = isThirdPersonView ? 0.35 : Math.PI / 2 - PITCH_MARGIN
+        _tempEuler.x = Math.max(
+          MAX_PITCH_DOWN,
+          Math.min(angleView, _tempEuler.x)
+        )
 
         const isDriving = Math.abs(currentSpeed.current) > 0.5
         if (hasMouseInput || !isDriving) {
@@ -679,25 +684,29 @@ export const useCharacterLogic = (
       rayDir.subVectors(_tempTargetCam, rayOrigin)
       const maxDist = rayDir.length()
 
-      if (maxDist > 0.001) {
+      const START_OFFSET = 0.6 // виходимо за межі колайдера самого персонажа/авто
+
+      if (maxDist > START_OFFSET + 0.1) {
         rayDir.normalize()
+        rayOrigin.addScaledVector(rayDir, START_OFFSET)
+        const castDist = maxDist - START_OFFSET
+
         const ray = new rapier.Ray(rayOrigin, rayDir)
-        // castRay(ray, maxToi, solid, filterFlags, filterGroups, filterExcludeCollider, filterExcludeRigidBody)
-        // the last argument ("body") excludes the player/machine itself from the check!
+        // Прапорець 8 = QueryFilterFlags.EXCLUDE_SENSORS (ігнорує тригери/сенсори)
+        const filterFlags = rapier.QueryFilterFlags?.EXCLUDE_SENSORS ?? 8
         const hit = world.castRay(
           ray,
-          maxDist,
+          castDist,
           true,
-          undefined,
+          filterFlags,
           undefined,
           undefined,
           body
         )
 
-        if (hit && hit.timeOfImpact < maxDist) {
-          // move the camera closer to the character, maintaining a small offset (0.3 m) from the surface
-          const safeDist = Math.max(0.5, hit.timeOfImpact - 0.3)
-          _tempTargetCam.copy(rayOrigin).addScaledVector(rayDir, safeDist)
+        if (hit && hit.timeOfImpact < castDist) {
+          const safeDist = Math.max(0.5, START_OFFSET + hit.timeOfImpact - 0.3)
+          _tempTargetCam.copy(_tempVec).addScaledVector(rayDir, safeDist)
         }
       }
 

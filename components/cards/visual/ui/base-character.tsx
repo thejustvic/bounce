@@ -93,7 +93,9 @@ export const BaseCharacter = observer(
     })
 
     const isVehicle = playerSize === 'car' || playerSize === 'sleigh'
-    const speed = sitDown
+    const effectiveSitDown = playerSize === 'human' ? sitDown : false
+
+    const speed = effectiveSitDown
       ? isVehicle
         ? 12
         : sittingSpeed
@@ -120,7 +122,11 @@ export const BaseCharacter = observer(
         smoothnessFactor,
         isThirdPersonView,
         speed,
-        headPoint: getHeadPoint({playerSize, sitDown, isThirdPersonView}),
+        headPoint: getHeadPoint({
+          playerSize,
+          sitDown: effectiveSitDown,
+          isThirdPersonView
+        }),
         jumpForce: getJumpForce(playerSize),
         playerSize
       }
@@ -137,7 +143,7 @@ export const BaseCharacter = observer(
       coopStore.sendAction({
         isInteracting: interact,
         isShooting: leftClick,
-        isSitting: sitDown,
+        isSitting: effectiveSitDown,
         isPreparingJump: characteristics.isPreparingJump,
         isFlying: characteristics.isFlying,
         is3DSceneLocked
@@ -147,7 +153,7 @@ export const BaseCharacter = observer(
       coopStore,
       interact,
       leftClick,
-      sitDown,
+      effectiveSitDown,
       characteristics.isPreparingJump,
       characteristics.isFlying,
       is3DSceneLocked
@@ -250,7 +256,7 @@ export const BaseCharacter = observer(
           verticalSpeed: vel.y,
           isInteracting: interact,
           isShooting: leftClick,
-          isSitting: sitDown,
+          isSitting: effectiveSitDown,
           isPreparingJump: characteristics.isPreparingJump,
           is3DSceneLocked
         })
@@ -322,7 +328,7 @@ const getHeadPoint = ({
   isThirdPersonView
 }: HeadPintProps): HeadPointType => {
   const human = sitDown ? {x: 0, y: 1.1, z: -0.6} : {x: 0.05, y: 2.1, z: -0.6} // z: -0.5 will move the camera a bit forward
-  const bunny = {x: 0, y: 1.1, z: -0.5}
+  const bunny = {x: 0, y: 1, z: -0.65}
   const car = {x: 0, y: 0.9, z: 0.3}
   const sleigh = {x: 0, y: 1.2, z: -0.5} // z: -0.5 — a little back, since the body is looking in +Z
 
