@@ -7,6 +7,9 @@ import {RealtimeChannel} from '@supabase/supabase-js'
 import {makeAutoObservable, runInAction} from 'mobx'
 import {getPlayerStartPosition} from '../cards/visual/utils/helpers'
 
+const round2 = (n: number) => Math.round(n * 100) / 100
+const round3 = (n: number) => Math.round(n * 1000) / 1000
+
 // 1. Легкий пакет руху фігури (без board і placedCats — ~80 байтів)
 export interface TetrominoMovePayload {
   seedKey: string
@@ -226,7 +229,7 @@ export class CoopStore {
           }
 
           // clean up liveTransforms and timers for players who have left
-          for (const id of Array.from(this.liveTransforms.keys())) {
+          for (const id of this.liveTransforms.keys()) {
             if (!active[id]) {
               this.liveTransforms.delete(id)
             }
@@ -292,21 +295,33 @@ export class CoopStore {
       .on('broadcast', {event: 'player_move'}, ({payload}) => {
         // write high-frequency data directly to a Map without triggering React re-renders
         const prev = this.liveTransforms.get(payload.userId)
-        this.liveTransforms.set(payload.userId, {
-          position: payload.position,
-          aimPitch: payload.aimPitch,
-          rotationY: payload.rotationY,
-          steer: payload.steer ?? prev?.steer ?? 0,
-          speed: payload.speed ?? prev?.speed ?? 0,
-          verticalSpeed: payload.verticalSpeed ?? prev?.verticalSpeed ?? 0,
-          isFlying: payload.isFlying ?? prev?.isFlying ?? false,
-          isInteracting: prev?.isInteracting ?? false,
-          isShooting: prev?.isShooting ?? false,
-          isSitting: prev?.isSitting ?? false,
-          isPreparingJump: prev?.isPreparingJump ?? false,
-          is3DSceneLocked:
-            payload.is3DSceneLocked ?? prev?.is3DSceneLocked ?? false
-        })
+        if (prev) {
+          prev.position[0] = payload.position[0]
+          prev.position[1] = payload.position[1]
+          prev.position[2] = payload.position[2]
+          prev.aimPitch = payload.aimPitch ?? 0
+          prev.rotationY = payload.rotationY
+          prev.steer = payload.steer ?? prev.steer
+          prev.speed = payload.speed ?? prev.speed
+          prev.verticalSpeed = payload.verticalSpeed ?? prev.verticalSpeed
+          prev.isFlying = payload.isFlying ?? prev.isFlying
+          prev.is3DSceneLocked = payload.is3DSceneLocked ?? prev.is3DSceneLocked
+        } else {
+          this.liveTransforms.set(payload.userId, {
+            position: [...payload.position] as [number, number, number],
+            aimPitch: payload.aimPitch ?? 0,
+            rotationY: payload.rotationY,
+            steer: payload.steer ?? 0,
+            speed: payload.speed ?? 0,
+            verticalSpeed: payload.verticalSpeed ?? 0,
+            isFlying: payload.isFlying ?? false,
+            isInteracting: false,
+            isShooting: false,
+            isSitting: false,
+            isPreparingJump: false,
+            is3DSceneLocked: payload.is3DSceneLocked ?? false
+          })
+        }
 
         // update the MobX state ONLY if the model or the synchronization status has changed
         const player = this.state.players[payload.userId]
@@ -419,6 +434,7 @@ export class CoopStore {
             name: this.myName,
             is3DSceneLocked: true,
             position: initialData.position,
+            aimPitch: 0,
             rotationY: 0,
             playerSize: initialData.playerSize
           })
@@ -490,14 +506,18 @@ export class CoopStore {
       event: 'player_move',
       payload: {
         userId: this.myUserId,
-        position,
-        aimPitch,
-        rotationY,
+        position: [
+          round3(position[0]),
+          round3(position[1]),
+          round3(position[2])
+        ],
+        aimPitch: round2(aimPitch),
+        rotationY: round2(rotationY),
         playerSize,
         isFlying,
-        steer,
-        speed,
-        verticalSpeed,
+        steer: round2(steer),
+        speed: round2(speed),
+        verticalSpeed: round2(verticalSpeed),
         is3DSceneLocked
       }
     })
@@ -512,9 +532,16 @@ export class CoopStore {
     is3DSceneLocked?: boolean
   }): void => {
     if (this.lastSentState) {
-      this.lastSentState = {
-        ...this.lastSentState,
-        ...action
+      let changed = false
+      for (const key in action) {
+        const k = key as keyof typeof action
+        if (action[k] !== undefined && this.lastSentState[k] !== action[k]) {
+          this.lastSentState[k] = action[k]
+          changed = true
+        }
+      }
+      if (!changed) {
+        return
       }
     }
     if (!this.state.isConnected) {
