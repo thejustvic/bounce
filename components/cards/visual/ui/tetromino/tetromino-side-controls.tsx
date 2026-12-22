@@ -25,7 +25,7 @@ interface SideButtonProps {
   onClick: () => void
 }
 
-function SideButton3D({
+export function SideButton3D({
   position,
   label,
   active = false,
@@ -36,8 +36,11 @@ function SideButton3D({
   onClick
 }: SideButtonProps) {
   const hovered = useBoolean(false)
+  const clicked = useBoolean(false) // Відстежує клік мишею по цій кнопці
 
-  const isVisualPressed = (pressed && !disabled) || remotePressed
+  // Кнопка вважається фізично натиснутою від клавіатури, миші АБО віддаленого гравця
+  const isVisualPressed =
+    ((pressed || clicked.value) && !disabled) || remotePressed
   const isLit = (hovered.value && !disabled) || isVisualPressed
 
   return (
@@ -47,21 +50,26 @@ function SideButton3D({
         position[+1],
         position[+2] - (isVisualPressed ? 0.06 : 0)
       ]}
-      onClick={e => {
+      onPointerDown={e => {
         e.stopPropagation()
         if (!disabled) {
+          clicked.turnOn()
           onClick()
         }
+      }}
+      onPointerUp={e => {
+        e.stopPropagation()
+        clicked.turnOff()
       }}
       onPointerOver={e => {
         e.stopPropagation()
         if (!disabled) {
           hovered.turnOn()
-        } else {
         }
       }}
       onPointerOut={() => {
         hovered.turnOff()
+        clicked.turnOff() // Скидаємо затискання, якщо курсор з'їхав із кнопки
       }}
     >
       {/* Напівпрозора капсула-кнопка у стилі самої коробки */}
@@ -303,6 +311,9 @@ export const TetrominoSideControls = observer(
           position={[+0, topY + 0.95, 0.02]}
           fontSize={0.36}
           color="#ffffff"
+          renderOrder={10}
+          material-toneMapped={false}
+          material-depthWrite={false}
           anchorX="center"
           anchorY="middle"
         >
@@ -313,6 +324,9 @@ export const TetrominoSideControls = observer(
           position={[+0, topY + 0.52, 0.02]}
           fontSize={0.25}
           color="#FAF0C8"
+          renderOrder={10}
+          material-toneMapped={false}
+          material-depthWrite={false}
           anchorX="center"
           anchorY="middle"
         >
@@ -384,9 +398,11 @@ function KeyCap3D({
   onPress
 }: KeyCap3DProps) {
   const hovered = useBoolean(false)
+  const clicked = useBoolean(false) // Відстежує клік мишею по цій кнопці
 
-  // Візуальне натискання працює для локального гравця (якщо не disabled) АБО віддалено від хоста
-  const isVisualPressed = (pressed && !disabled) || remotePressed
+  // Кнопка вважається фізично натиснутою від клавіатури, миші АБО віддаленого гравця
+  const isVisualPressed =
+    ((pressed || clicked.value) && !disabled) || remotePressed
   const isLit = (hovered.value && !disabled) || isVisualPressed
 
   return (
@@ -396,21 +412,26 @@ function KeyCap3D({
         position[+1],
         position[+2] - (isVisualPressed ? 0.06 : 0)
       ]}
-      onClick={e => {
+      onPointerDown={e => {
         e.stopPropagation()
         if (!disabled) {
+          clicked.turnOn()
           onPress()
         }
+      }}
+      onPointerUp={e => {
+        e.stopPropagation()
+        clicked.turnOff()
       }}
       onPointerOver={e => {
         e.stopPropagation()
         if (!disabled) {
           hovered.turnOn()
-        } else {
         }
       }}
       onPointerOut={() => {
         hovered.turnOff()
+        clicked.turnOff() // Скидаємо затискання, якщо курсор з'їхав із кнопки
       }}
     >
       <RoundedBox args={[0.78, 0.78, 0.32]} radius={0.14} smoothness={4}>

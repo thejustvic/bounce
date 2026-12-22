@@ -21,7 +21,7 @@ import {
   TetrominoType,
   tryRotateWithKick
 } from './tetromino-grid'
-import {TetrominoSideControls} from './tetromino-side-controls'
+import {SideButton3D, TetrominoSideControls} from './tetromino-side-controls'
 
 const STORAGE_KEY = 'cat-tetromino-best-score'
 
@@ -839,11 +839,12 @@ export const TetrominoBox = observer(function TetrominoBox({
         <group position={[0, (BOARD_HEIGHT * CELL_STEP) / 2, 0.9]}>
           <RoundedBox args={[7.2, 3.6, 0.4]} radius={0.28} smoothness={4}>
             <meshBasicMaterial
-              color="#ffffff"
+              color="#161926"
               transparent
-              opacity={0.07}
-              depthWrite={false}
+              opacity={0.5}
+              side={2}
             />
+            <Edges color="#FAF0C8" opacity={0.55} transparent />
           </RoundedBox>
 
           <Text
@@ -851,6 +852,9 @@ export const TetrominoBox = observer(function TetrominoBox({
             position={[+0, 0.75, 0.25]}
             fontSize={0.78}
             color="#F7D2D2"
+            renderOrder={10}
+            material-toneMapped={false}
+            material-depthWrite={false}
             anchorX="center"
             anchorY="middle"
           >
@@ -862,6 +866,9 @@ export const TetrominoBox = observer(function TetrominoBox({
             position={[+0, -0.05, 0.25]}
             fontSize={0.38}
             color="#ffffff"
+            renderOrder={10}
+            material-toneMapped={false}
+            material-depthWrite={false}
             anchorX="center"
             anchorY="middle"
           >
@@ -869,27 +876,12 @@ export const TetrominoBox = observer(function TetrominoBox({
           </Text>
 
           {!isLockedByOther && (
-            <group
+            <SideButton3D
               position={[+0, -0.95, 0.25]}
-              onClick={e => {
-                e.stopPropagation()
-                resetGame()
-              }}
-            >
-              <RoundedBox args={[3.4, 0.85, 0.25]} radius={0.18}>
-                <meshStandardMaterial color="#CCF2D8" />
-              </RoundedBox>
-              <Text
-                raycast={() => null}
-                position={[+0, +0, 0.16]}
-                fontSize={0.34}
-                color="#1a1a24"
-                anchorX="center"
-                anchorY="middle"
-              >
-                ↺ PLAY AGAIN
-              </Text>
-            </group>
+              label="↺ PLAY AGAIN"
+              accentColor="#CCF2D8"
+              onClick={resetGame}
+            />
           )}
         </group>
       )}
