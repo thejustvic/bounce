@@ -115,6 +115,7 @@ export const useCharacterLogic = (
   const wasFlying = useRef(false) // flight status in the last frame
   const smoothedDelta = useRef(1 / 60)
   const smoothedMobileLook = useRef({x: 0, y: 0})
+  const smoothedMobileMove = useRef({x: 0, y: 0})
   const cameraIdleTimer = useRef(0)
   const lastCamQuat = useMemo(() => new Quaternion(), [])
   const lastJumpTime = useRef(0)
@@ -153,6 +154,7 @@ export const useCharacterLogic = (
     const thirdPersonLook = isMobile ? CAMERA_DEFAULT_PITCH : 0
     const initialYaw = 0
     const initialPitch = isThirdPersonView ? thirdPersonLook : firstPersonLook
+    smoothedMobileMove.current = {x: 0, y: 0}
 
     _tempEuler.set(initialPitch, initialYaw, 0, 'YXZ')
     camera.quaternion.setFromEuler(_tempEuler)
@@ -330,6 +332,20 @@ export const useCharacterLogic = (
       }
     }
 
+    let moveX = moveData.current.x
+    let moveY = moveData.current.y
+
+    if (isMobile) {
+      const moveSmooth = 1 - Math.exp(-20 * delta)
+      smoothedMobileMove.current.x +=
+        (moveData.current.x - smoothedMobileMove.current.x) * moveSmooth
+      smoothedMobileMove.current.y +=
+        (moveData.current.y - smoothedMobileMove.current.y) * moveSmooth
+
+      moveX = smoothedMobileMove.current.x
+      moveY = smoothedMobileMove.current.y
+    }
+
     // movement physics (if the scene is not locked)
     if (is3DSceneLocked) {
       /* don't change anything in the body */
@@ -381,14 +397,9 @@ export const useCharacterLogic = (
       }
 
       const throttleInput =
-        moveData.current.y !== 0
-          ? moveData.current.y
-          : Number(forward) - Number(backward)
+        moveY !== 0 ? moveY : Number(forward) - Number(backward)
 
-      const steerInput =
-        moveData.current.x !== 0
-          ? moveData.current.x
-          : Number(left) - Number(right)
+      const steerInput = moveX !== 0 ? moveX : Number(left) - Number(right)
 
       const maxSpeed = speed
       const maxReverseSpeed = speed * 0.5
@@ -481,15 +492,12 @@ export const useCharacterLogic = (
       )
     } else {
       // the logic of an ordinary character
-      const {forward, backward, left, right} = controls
-      const inputX =
-        moveData.current.x !== 0
-          ? moveData.current.x
-          : Number(left) - Number(right)
-      const inputZ =
-        moveData.current.y !== 0
-          ? -moveData.current.y
-          : Number(backward) - Number(forward)
+      const inputX = isMobile
+        ? moveX
+        : Number(controls.right) - Number(controls.left)
+      const inputZ = isMobile
+        ? -moveY
+        : Number(controls.backward) - Number(controls.forward)
 
       v.front.set(0, 0, inputZ)
       v.side.set(inputX, 0, 0)
