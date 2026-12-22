@@ -4,7 +4,7 @@ Files: public/one.glb [8.11MB] > one.glb [2.43MB] (70%)
 */
 import {useAnimations, useGLTF} from '@react-three/drei'
 import {useFrame, useGraph} from '@react-three/fiber'
-import {useEffect, useMemo, useRef, useState} from 'react'
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {
   AnimationClip,
   Bone,
@@ -14,7 +14,6 @@ import {
   MeshStandardMaterial,
   SkinnedMesh
 } from 'three'
-
 import {GLTF, SkeletonUtils} from 'three-stdlib'
 import {ModelCharacteristics} from '../ui/use-character-logic'
 import {usePlayerControls} from '../utils/helpers'
@@ -25,6 +24,23 @@ import {
 } from './model-helpers'
 
 const _aimEuler = new Euler()
+
+const LOWER_AND_ROOT_BONES = new Set([
+  'root',
+  'pelvis',
+  'thigh_l',
+  'calf_l',
+  'foot_l',
+  'ball_l',
+  'ball_leaf_l',
+  'thigh_r',
+  'calf_r',
+  'foot_r',
+  'ball_r',
+  'ball_leaf_r'
+])
+
+const SHOOT_ACTION_WEIGHT = 6
 
 interface GLTFAction extends AnimationClip {
   name: ActionNameHuman
@@ -55,9 +71,23 @@ export const HumanModel = ({
   const {scene, animations} = useGLTF('/models/one.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
-  const {actions} = useAnimations(animations, group)
 
-  // listen to the keyboard ONLY if it is the local player
+  const processedAnimations = useMemo(() => {
+    return animations.map(clip => {
+      if (clip.name !== 'Spell_Simple_Shoot') {
+        return clip
+      }
+      const upperClip = clip.clone()
+      upperClip.tracks = upperClip.tracks.filter(track => {
+        const boneName = track.name.split('.')[0]
+        return !LOWER_AND_ROOT_BONES.has(boneName)
+      })
+      return upperClip
+    })
+  }, [animations])
+
+  const {actions} = useAnimations(processedAnimations, group)
+
   const localControls = usePlayerControls({
     is3DSceneLocked: isRemote ? true : characteristics.is3DSceneLocked,
     withClickTimer: !isRemote
@@ -66,31 +96,82 @@ export const HumanModel = ({
   const [currentAction, setCurrentAction] =
     useState<ActionNameHuman>('Idle_Talking_Loop')
 
-  const aimBones = useMemo(() => {
-    return {
-      spine02: nodes.root.getObjectByName('spine_02') as Bone | undefined,
-      spine03: nodes.root.getObjectByName('spine_03') as Bone | undefined,
-      clavicleL: nodes.root.getObjectByName('clavicle_l') as Bone | undefined,
-      upperarmL: nodes.root.getObjectByName('upperarm_l') as Bone | undefined
+  const currentAimPitch = useRef(0)
+  const wasShootingRef = useRef(false)
+
+  const smoothShootBlend = useRef(0)
+
+  const spineAimPivotRef = useRef<Group | null>(null)
+  const clavicleAimPivotRef = useRef<Group | null>(null)
+
+  useLayoutEffect(() => {
+    const spine01 = nodes.root.getObjectByName('spine_01')
+    const clavicleL = nodes.root.getObjectByName('clavicle_l')
+
+    if (spine01?.parent && !spineAimPivotRef.current) {
+      const pivot = new Group()
+      pivot.name = 'SpineAimPivot'
+      spine01.parent.add(pivot)
+      pivot.add(spine01)
+      spineAimPivotRef.current = pivot
+    }
+
+    if (clavicleL?.parent && !clavicleAimPivotRef.current) {
+      const pivot = new Group()
+      pivot.name = 'ClavicleAimPivot'
+      clavicleL.parent.add(pivot)
+      pivot.add(clavicleL)
+      clavicleAimPivotRef.current = pivot
     }
   }, [nodes.root])
 
-  // Реф для плавного входу/виходу нахилу, щоб рука не смикалася при кліку
-  const currentAimPitch = useRef(0)
-
+  // Base locomotion layer (legs & full-body states)
   useEffect(() => {
     const action = actions[currentAction]
-    if (action) {
-      action.reset().fadeIn(0.5).play()
-      return () => {
-        action.fadeOut(0.5)
-      }
+    if (!action) {
+      return
+    }
+
+    action.enabled = true
+    action.setEffectiveTimeScale(1)
+    action.setEffectiveWeight(1)
+    // Не робимо .reset(), якщо кліп уже плавно затухає — просто піднімаємо його вагу!
+    if (action.getEffectiveWeight() < 0.01) {
+      action.reset()
+    }
+    action.fadeIn(0.22).play()
+
+    return () => {
+      action.fadeOut(0.22)
     }
   }, [currentAction, actions])
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
-    // for a remote player, simulate a W key press if they are moving
+
+    const isShootingNow = isRemote
+      ? Boolean(characteristics.remoteActions?.isShooting)
+      : localControls.leftClick
+
+    const shootAction = actions['Spell_Simple_Shoot']
+
+    // 1. Керування верхнім шаром анімації пострілу
+    if (isShootingNow !== wasShootingRef.current) {
+      wasShootingRef.current = isShootingNow
+      if (shootAction) {
+        if (isShootingNow) {
+          shootAction.reset()
+          shootAction.enabled = true
+          shootAction.setEffectiveTimeScale(1)
+          shootAction.setEffectiveWeight(SHOOT_ACTION_WEIGHT)
+          shootAction.fadeIn(0.25).play()
+        } else {
+          shootAction.fadeOut(0.25)
+        }
+      }
+    }
+
+    // 2. Базовий шар анімації ніг і пересування
     const activeControls = isRemote
       ? {
           ...localControls,
@@ -98,9 +179,12 @@ export const HumanModel = ({
           shift: characteristics.speed > 0.2 && characteristics.speed <= 3,
           sitDown: Boolean(characteristics.remoteActions?.isSitting),
           interact: Boolean(characteristics.remoteActions?.isInteracting),
-          leftClick: Boolean(characteristics.remoteActions?.isShooting)
+          leftClick: false
         }
-      : localControls
+      : {
+          ...localControls,
+          leftClick: false
+        }
 
     const nextAction = getNextActionHuman(activeControls, characteristics)
 
@@ -108,18 +192,21 @@ export const HumanModel = ({
       setCurrentAction(nextAction)
     }
 
-    const isShootingSpell =
-      currentAction === 'Spell_Simple_Shoot' ||
-      nextAction === 'Spell_Simple_Shoot'
+    const targetBlend = isShootingNow ? 1 : 0
+    smoothShootBlend.current = MathUtils.lerp(
+      smoothShootBlend.current,
+      targetBlend,
+      1 - Math.exp(-14 * delta)
+    )
+
+    const blend = smoothShootBlend.current
 
     let targetPitch = 0
-    if (isShootingSpell) {
+    if (isShootingNow) {
       if (isRemote) {
         targetPitch = characteristics.remoteActions?.aimPitch ?? 0
       } else {
-        // Отримуємо вертикальний кут погляду камери
         _aimEuler.setFromQuaternion(state.camera.quaternion, 'YXZ')
-        // У 3-й особі камера трохи нахилена вниз за замовчуванням (-0.25), можна компенсувати це зміщенням +0.15
         targetPitch = MathUtils.clamp(
           _aimEuler.x + (characteristics.isThirdPersonView ? 0.15 : 0),
           -1.1,
@@ -128,32 +215,26 @@ export const HumanModel = ({
       }
     }
 
-    // Плавно підводимо кут наведення
     currentAimPitch.current = MathUtils.lerp(
       currentAimPitch.current,
       targetPitch,
       1 - Math.exp(-15 * delta)
     )
 
-    if (Math.abs(currentAimPitch.current) > 0.001) {
-      const pitch = currentAimPitch.current
+    const yaw = 0.5 * blend
+    const pitch = currentAimPitch.current * blend
 
-      // Розподіляємо нахил між хребтом і лівим плечем для природної пози Iron Man
-      // Примітка: у скелеті UE Mannequin вісь Z зазвичай відповідає за нахил вперед/назад.
-      // Якщо нахил працює в протилежний бік — змініть знак "+" на "-", або спробуйте .y замість .z
-      if (aimBones.spine02) {
-        aimBones.spine02.rotation.z += pitch * 0.35
-      }
-      if (aimBones.spine03) {
-        aimBones.spine03.rotation.z += pitch * 0.35
-      }
-      if (aimBones.clavicleL) {
-        aimBones.clavicleL.rotation.z += pitch * 0.3
-      }
+    // Абсолютне присвоєння — нуль накопичення, нуль фрізів, нуль прокручування!
+    if (spineAimPivotRef.current) {
+      spineAimPivotRef.current.rotation.y = -yaw
+      spineAimPivotRef.current.rotation.z = pitch * 0.7
+    }
+
+    if (clavicleAimPivotRef.current) {
+      clavicleAimPivotRef.current.rotation.z = pitch * 0.3
     }
   })
 
-  // rotate the model behind the camera ONLY for the local player
   useMoveForwardCamera(group, characteristics, isRemote)
 
   return (
@@ -184,3 +265,39 @@ export const HumanModel = ({
     </group>
   )
 }
+
+/**
+ * ============================================================================
+ * ANIMATION LAYERING & PROCEDURAL AIMING MANIFEST (Three.js / R3F)
+ * ============================================================================
+ *
+ * Core principle: Strictly separate AnimationMixer bone tracks from procedural
+ * overrides so keyframe blending never fights with manual transforms.
+ *
+ * 1. Never mutate transforms directly on bones controlled by AnimationMixer:
+ *    - Modifying `bone.rotation` or `bone.quaternion` via `+=` / `.multiply()`
+ *      causes cumulative spin or gimbal glitches during `fadeIn`/`fadeOut`
+ *      transitions when the mixer skips overwriting a track for a frame.
+ *    - Solution: Wrap target bones (`spine_01`, `clavicle_l`) in intermediate
+ *      `THREE.Group` pivots (`SpineAimPivot`, `ClavicleAimPivot`) and assign
+ *      absolute angles (`pivot.rotation.y = ...`).
+ *
+ * 2. Filter animation tracks BEFORE initializing `useAnimations`:
+ *    - To combine lower-body locomotion with upper-body actions, clone the
+ *      overlay clip and strip lower-body/root tracks (`root`, `pelvis`, legs)
+ *      inside `useMemo` before passing clips to `useAnimations`.
+ *    - Mutating `clip.tracks` afterward breaks internal `_propertyBindings`.
+ *
+ * 3. Control overlay priority via weight ratios (`setEffectiveWeight`):
+ *    - `AnimationMixer` blends active clips proportionally. With base locomotion
+ *      at weight `1` and overlay action at weight `6`, the upper body follows
+ *      the action (~86%) while legs (absent from the overlay clip) run at 100%.
+ *    - Avoid calling `.reset()` on a base action that has not finished fading
+ *      out (`getEffectiveWeight() >= 0.01`) to prevent frame-0 snapping.
+ *
+ * 4. Decouple procedural smoothing (`lerp`) from mixer fade timings:
+ *    - Drive procedural pivot angles with an independent exponential `lerp`
+ *      factor (`smoothShootBlend`) rather than `action.getEffectiveWeight()`
+ *      to guarantee jitter-free entry and exit on the first frame of input.
+ * ============================================================================
+ */
