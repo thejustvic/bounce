@@ -787,11 +787,7 @@ export const useCharacterLogic = (
       }
 
       _tempVec.add(_tempOffset)
-      if (isMobile) {
-        camera.position.lerp(_tempVec, 1 - Math.exp(-35 * clampedDelta))
-      } else {
-        camera.position.copy(_tempVec)
-      }
+      camera.position.copy(_tempVec)
     }
   })
 
