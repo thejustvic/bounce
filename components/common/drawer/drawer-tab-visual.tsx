@@ -91,7 +91,7 @@ const usePersonViewToggle = () => {
   useGlobalKeyDown({
     handlers: {
       anyKey: e => {
-        if (e.key.toLowerCase() === 'v') {
+        if (e.code === 'KeyV') {
           if (globalState.is3DSceneLocked) {
             return
           }
