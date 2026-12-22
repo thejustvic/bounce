@@ -33,7 +33,7 @@ export const useSetVisual = () => {
         }
         case 'winter': {
           store.setSelectedVisualMode('winter')
-          store.setPlayerSize('human')
+          store.setPlayerSize('bunny')
           break
         }
       }
