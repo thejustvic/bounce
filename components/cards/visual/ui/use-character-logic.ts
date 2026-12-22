@@ -77,6 +77,7 @@ export interface ModelCharacteristics {
     isInteracting?: boolean
     isShooting?: boolean
     isSitting?: boolean
+    aimPitch: number
   }
 }
 

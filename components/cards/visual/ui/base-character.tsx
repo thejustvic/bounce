@@ -6,7 +6,7 @@ import type {RapierRigidBody} from '@react-three/rapier'
 import {CapsuleCollider, RigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
 import {RefObject, useEffect, useMemo, useRef} from 'react'
-import {Euler, Quaternion, type Group} from 'three'
+import {Euler, MathUtils, Quaternion, type Group} from 'three'
 import {PlayerSizeType} from '../../types'
 import {BunnyModel} from '../components/bunny-model'
 import {CarModel} from '../components/car-model'
@@ -49,6 +49,7 @@ export const BaseCharacter = observer(
     const [coopState, coopStore] = useCoopStore()
     const lastSentTime = useRef(0)
     const lastPos = useRef<[number, number, number]>([0, 0, 0])
+    const lastAimPitch = useRef(0)
     const lastRotY = useRef(0)
     const lastSteer = useRef(0) // ref for the last steering angle
     const wasMovingRef = useRef(false)
@@ -158,7 +159,7 @@ export const BaseCharacter = observer(
       if (!rigidBodyRef.current || !coopState.isConnected) {
         return
       }
-
+      // цикл відправки трансформацій раз на 50 мс
       const now = clock.getElapsedTime()
       if (now - lastSentTime.current < 0.05) {
         return
@@ -200,8 +201,13 @@ export const BaseCharacter = observer(
         }
       } else {
         const horizontalSpeed = Math.hypot(vel.x, vel.z)
-        rotY =
-          horizontalSpeed > 0.2 ? Math.atan2(vel.x, vel.z) : lastRotY.current
+        if (horizontalSpeed > 0.2) {
+          rotY = Math.atan2(vel.x, vel.z)
+        } else if (leftClick) {
+          rotY = _euler.y + Math.PI
+        } else {
+          rotY = lastRotY.current
+        }
       }
 
       const currentSteer = isVehicle
@@ -212,10 +218,21 @@ export const BaseCharacter = observer(
         ? (characteristics.carTelemetryRef.current?.currentSpeed ?? 0)
         : Math.hypot(vel.x, vel.z)
 
+      _euler.setFromQuaternion(camera.quaternion, 'YXZ')
+      const aimPitch = leftClick
+        ? Number(
+            MathUtils.clamp(
+              _euler.x + (isThirdPersonView ? 0.15 : 0),
+              -1.1,
+              1.1
+            ).toFixed(2)
+          )
+        : 0
       const moved =
         Math.abs(t.x - lastPos.current[0]) > 0.01 ||
         Math.abs(t.y - lastPos.current[1]) > 0.01 ||
         Math.abs(t.z - lastPos.current[2]) > 0.01 ||
+        Math.abs(aimPitch - lastAimPitch.current) > 0.05 || // з порогом 0.05 рад, щоб не спамити пакетами при мікротремтінні миші
         Math.abs(rotY - lastRotY.current) > 0.02 ||
         Math.abs(currentSteer - lastSteer.current) > 0.03 ||
         Math.abs(currentSpeed) > 0.1 ||
@@ -226,6 +243,7 @@ export const BaseCharacter = observer(
         const currentPos: [number, number, number] = [t.x, t.y, t.z]
         coopStore.sendTransform({
           position: currentPos,
+          aimPitch: aimPitch,
           rotationY: rotY,
           playerSize: playerSize,
           isFlying: characteristics.isFlying,
@@ -239,6 +257,7 @@ export const BaseCharacter = observer(
           is3DSceneLocked
         })
         lastPos.current = currentPos
+        lastAimPitch.current = aimPitch
         lastRotY.current = rotY
         lastSteer.current = currentSteer
         lastSentTime.current = now

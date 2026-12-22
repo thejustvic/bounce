@@ -8,10 +8,13 @@ import {useEffect, useMemo, useRef, useState} from 'react'
 import {
   AnimationClip,
   Bone,
+  Euler,
   Group,
+  MathUtils,
   MeshStandardMaterial,
   SkinnedMesh
 } from 'three'
+
 import {GLTF, SkeletonUtils} from 'three-stdlib'
 import {ModelCharacteristics} from '../ui/use-character-logic'
 import {usePlayerControls} from '../utils/helpers'
@@ -20,6 +23,8 @@ import {
   getNextActionHuman,
   useMoveForwardCamera
 } from './model-helpers'
+
+const _aimEuler = new Euler()
 
 interface GLTFAction extends AnimationClip {
   name: ActionNameHuman
@@ -61,6 +66,18 @@ export const HumanModel = ({
   const [currentAction, setCurrentAction] =
     useState<ActionNameHuman>('Idle_Talking_Loop')
 
+  const aimBones = useMemo(() => {
+    return {
+      spine02: nodes.root.getObjectByName('spine_02') as Bone | undefined,
+      spine03: nodes.root.getObjectByName('spine_03') as Bone | undefined,
+      clavicleL: nodes.root.getObjectByName('clavicle_l') as Bone | undefined,
+      upperarmL: nodes.root.getObjectByName('upperarm_l') as Bone | undefined
+    }
+  }, [nodes.root])
+
+  // Реф для плавного входу/виходу нахилу, щоб рука не смикалася при кліку
+  const currentAimPitch = useRef(0)
+
   useEffect(() => {
     const action = actions[currentAction]
     if (action) {
@@ -71,7 +88,8 @@ export const HumanModel = ({
     }
   }, [currentAction, actions])
 
-  useFrame(() => {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
     // for a remote player, simulate a W key press if they are moving
     const activeControls = isRemote
       ? {
@@ -88,6 +106,50 @@ export const HumanModel = ({
 
     if (nextAction !== currentAction) {
       setCurrentAction(nextAction)
+    }
+
+    const isShootingSpell =
+      currentAction === 'Spell_Simple_Shoot' ||
+      nextAction === 'Spell_Simple_Shoot'
+
+    let targetPitch = 0
+    if (isShootingSpell) {
+      if (isRemote) {
+        targetPitch = characteristics.remoteActions?.aimPitch ?? 0
+      } else {
+        // Отримуємо вертикальний кут погляду камери
+        _aimEuler.setFromQuaternion(state.camera.quaternion, 'YXZ')
+        // У 3-й особі камера трохи нахилена вниз за замовчуванням (-0.25), можна компенсувати це зміщенням +0.15
+        targetPitch = MathUtils.clamp(
+          _aimEuler.x + (characteristics.isThirdPersonView ? 0.15 : 0),
+          -1.1,
+          1.1
+        )
+      }
+    }
+
+    // Плавно підводимо кут наведення
+    currentAimPitch.current = MathUtils.lerp(
+      currentAimPitch.current,
+      targetPitch,
+      1 - Math.exp(-15 * delta)
+    )
+
+    if (Math.abs(currentAimPitch.current) > 0.001) {
+      const pitch = currentAimPitch.current
+
+      // Розподіляємо нахил між хребтом і лівим плечем для природної пози Iron Man
+      // Примітка: у скелеті UE Mannequin вісь Z зазвичай відповідає за нахил вперед/назад.
+      // Якщо нахил працює в протилежний бік — змініть знак "+" на "-", або спробуйте .y замість .z
+      if (aimBones.spine02) {
+        aimBones.spine02.rotation.z += pitch * 0.35
+      }
+      if (aimBones.spine03) {
+        aimBones.spine03.rotation.z += pitch * 0.35
+      }
+      if (aimBones.clavicleL) {
+        aimBones.clavicleL.rotation.z += pitch * 0.3
+      }
     }
   })
 

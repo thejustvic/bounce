@@ -69,6 +69,7 @@ export interface CoopPlayer {
 // high-frequency data (20 Hz) and actions are stored in a standard Map, without MobX reactivity
 export interface LivePlayerTransform {
   position: [number, number, number]
+  aimPitch: number
   rotationY: number
   steer: number
   speed: number
@@ -131,6 +132,7 @@ export class CoopStore {
         initialData.playerSize,
         this.myUserId // passing the current user's ID
       ),
+      aimPitch: 0,
       rotationY: 0,
       steer: 0,
       speed: 0,
@@ -178,6 +180,7 @@ export class CoopStore {
 
                 this.liveTransforms.set(id, {
                   position: existingLive?.position ?? p.position ?? [0, 0, 0],
+                  aimPitch: existingLive?.aimPitch ?? p.aimPitch ?? 0,
                   rotationY: existingLive?.rotationY ?? p.rotationY ?? 0,
                   steer: existingLive?.steer ?? p.steer ?? 0,
                   speed: existingLive?.speed ?? p.speed ?? 0,
@@ -246,6 +249,7 @@ export class CoopStore {
           if (this.lastSentState) {
             const {
               position,
+              aimPitch,
               rotationY,
               playerSize,
               isFlying,
@@ -256,6 +260,7 @@ export class CoopStore {
             } = this.lastSentState
             this.sendTransform({
               position,
+              aimPitch,
               rotationY,
               playerSize,
               isFlying,
@@ -289,6 +294,7 @@ export class CoopStore {
         const prev = this.liveTransforms.get(payload.userId)
         this.liveTransforms.set(payload.userId, {
           position: payload.position,
+          aimPitch: payload.aimPitch,
           rotationY: payload.rotationY,
           steer: payload.steer ?? prev?.steer ?? 0,
           speed: payload.speed ?? prev?.speed ?? 0,
@@ -321,6 +327,7 @@ export class CoopStore {
       .on('broadcast', {event: 'player_action'}, ({payload}) => {
         const current = this.liveTransforms.get(payload.userId) ?? {
           position: [0, 0, 0],
+          aimPitch: 0,
           rotationY: 0,
           steer: 0,
           speed: 0,
@@ -423,6 +430,7 @@ export class CoopStore {
 
   sendTransform = ({
     position,
+    aimPitch,
     rotationY,
     playerSize,
     isFlying,
@@ -436,6 +444,7 @@ export class CoopStore {
     is3DSceneLocked
   }: {
     position: [number, number, number]
+    aimPitch: number
     rotationY: number
     playerSize: PlayerSizeType[number]
     isFlying: boolean
@@ -457,6 +466,7 @@ export class CoopStore {
         is3DSceneLocked: true
       }),
       position,
+      aimPitch,
       rotationY,
       steer,
       speed,
@@ -481,6 +491,7 @@ export class CoopStore {
       payload: {
         userId: this.myUserId,
         position,
+        aimPitch,
         rotationY,
         playerSize,
         isFlying,

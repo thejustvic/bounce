@@ -41,7 +41,8 @@ export const useRemoteCharacterCharacteristics = (
     remoteActions: {
       isInteracting: false,
       isShooting: false,
-      isSitting: false
+      isSitting: false,
+      aimPitch: 0
     }
   })
 
@@ -103,6 +104,7 @@ export const useRemoteCharacterCharacteristics = (
         live.isInteracting
       characteristicsRef.current.remoteActions.isShooting = live.isShooting
       characteristicsRef.current.remoteActions.isSitting = live.isSitting
+      characteristicsRef.current.remoteActions.aimPitch = live.aimPitch ?? 0
     }
 
     characteristicsRef.current.is3DSceneLocked = live.is3DSceneLocked

@@ -191,7 +191,7 @@ export const useMoveForwardCamera = (
 
     const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
 
-    const {forward, backward, left, right} = controls
+    const {forward, backward, left, right, leftClick} = controls
     const inputX =
       moveData.current.x !== 0
         ? moveData.current.x
@@ -214,14 +214,13 @@ export const useMoveForwardCamera = (
        */
       const fpTurnSmoothness = 1 - Math.exp(-35 * delta)
       group.current.quaternion.slerp(targetQuaternion, fpTurnSmoothness)
-    } else if (isMoving) {
-      // smooth 360-degree angle for joystick and keyboard
-      const offset = Math.atan2(inputX, -inputZ)
+    } else if (isMoving || leftClick) {
+      // Якщо стріляємо стоячи на місці — offset = 0 (дивимось прямо туди, куди й камера)
+      const offset = isMoving ? Math.atan2(inputX, -inputZ) : 0
       const finalAngle = cameraAngle + offset + Math.PI
       targetQuaternion.setFromAxisAngle(rotationAxis, finalAngle)
 
-      // frame-rate-independent smooth rotation
-      const turnSmoothness = 1 - Math.exp(-12 * delta)
+      const turnSmoothness = 1 - Math.exp(-(leftClick ? 20 : 12) * delta)
       group.current.quaternion.slerp(targetQuaternion, turnSmoothness)
     }
   })
