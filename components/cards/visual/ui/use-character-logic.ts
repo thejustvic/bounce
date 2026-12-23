@@ -12,7 +12,7 @@ import {useCarEngineSound} from './use-car-engine-sound'
 
 const CAMERA_AUTO_CENTER_DELAY = 2.0 // time in seconds until alignment begins
 const CAMERA_AUTO_CENTER_SPEED = 2.0 // alignment turn speed (1.0 = very smooth, 4.0 = fast)
-const CAMERA_DEFAULT_PITCH = -0.25 // high view from above (~14°)
+const CAMERA_DEFAULT_PITCH_CAR = -0.25 // high view from above (~14°)
 
 const JUMP_PREP_DURATION = 0.2 // 200ms time for jump-start animation
 const DOUBLE_CLICK_WINDOW = 0.25 // 250ms time between the first and second click
@@ -324,7 +324,8 @@ export const useCharacterLogic = (
             Math.cos(targetCamYaw - _tempEuler.y)
           )
           _tempEuler.y += diffYaw * smoothAlign
-          _tempEuler.x += (CAMERA_DEFAULT_PITCH - _tempEuler.x) * smoothAlign
+          _tempEuler.x +=
+            (CAMERA_DEFAULT_PITCH_CAR - _tempEuler.x) * smoothAlign
         }
 
         camera.quaternion.setFromEuler(_tempEuler)
@@ -672,14 +673,14 @@ export const useCharacterLogic = (
          *   Camera position is copied rigidly; high k keeps mouse look crisp with zero inertia.
          * - PC 3rd-person ("thirdPersonViewSmoothnessFactor" = 21, ~30% @ 60 FPS):
          *   Sweet spot that filters out Rapier physics micro-steps on 60–144Hz monitors while keeping a smooth follow.
-         * - PC Vehicle 3rd-person ("isVehicle" = 35, ~44% @ 60 FPS):
-         *   Vehicles move 2x faster than pedestrians (speed 12 vs 6), so higher stiffness prevents excessive camera lag on acceleration.
-         * - Mobile 3rd-person (all models = 28, ~37% @ 60 FPS / ~21% @ 120 FPS):
-         *   Absorbs frame-pacing mismatches between 60Hz physics and 90/120Hz mobile displays without a "rubber-band" effect.
-         * - Body/model rotation in "useMoveForwardCamera" in 1st-person ("slerp" = 35, ~44% @ 60 FPS):
+         * - Vehicle 3rd-person (PC & Mobile = 8, ~12% @ 60 FPS / ~6% @ 120 FPS):
+         *   Acts as a soft suspension damper, absorbing high-speed collision steps and giving a cinematic follow on turns.
+         * - Mobile Pedestrian 3rd-person (28, ~37% @ 60 FPS / ~21% @ 120 FPS):
+         *   Absorbs frame-pacing mismatches between physics and mobile displays without a "rubber-band" effect.
+         * - Body/model rotation in "updateModelForwardCamera" in 1st-person ("slerp" = 35, ~44% @ 60 FPS):
          *   High responsiveness so the character mesh doesn't lag behind rapid camera turns.
          */
-        const posSmoothness = isMobile ? 28 : isVehicle ? 35 : smoothnessFactor
+        const posSmoothness = isVehicle ? 8 : isMobile ? 28 : smoothnessFactor
         smoothedFocusPoint.current.lerp(
           _tempVec,
           1 - Math.exp(-posSmoothness * delta)
