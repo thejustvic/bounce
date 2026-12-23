@@ -73,6 +73,7 @@ const TwDropdownMenu = tw(Dropdown.Menu)`
 
 const TwWrapper = tw.div`
   flex
+  flex-col
   items-start
   gap-1
 `
@@ -117,7 +118,7 @@ const MessageDropdown = ({
               soft
               color="error"
               size="xs"
-              className="text-xs"
+              className="text-xs mb-2"
               onClick={remove}
             >
               delete
