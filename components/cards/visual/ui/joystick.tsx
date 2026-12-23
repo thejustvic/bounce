@@ -138,7 +138,6 @@ const Joystick: React.FC<JoystickProps> = ({label, onUpdate, radius}) => {
         }}
       />
       <div
-        onTouchStart={handleStart}
         style={{
           ...JoystickStyles,
           width: `${radius * 2}px`,
