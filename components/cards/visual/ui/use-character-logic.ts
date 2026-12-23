@@ -35,6 +35,9 @@ const _upAxis = new Vector3(0, 1, 0)
 const _tempOffset = new Vector3()
 const _tempTargetCam = new Vector3()
 
+const _tempQuat = new Quaternion()
+const _tempEulerCar = new Euler()
+
 const PITCH_MARGIN = 0.17 // ~9.7° відступу від полюсів ±90° (межа ~80.3°)
 const MAX_PITCH_DOWN = -Math.PI / 2 + PITCH_MARGIN
 
@@ -128,6 +131,7 @@ export const useCharacterLogic = (
   const jumpTargetTime = useRef<number | null>(null)
   const smoothedFocusPoint = useRef(new Vector3())
   const isFocusInitialized = useRef(false)
+  const currentCamDist = useRef<number | null>(null)
 
   // Math.PI for that the movement and first-person logic immediately know that the vehicle is facing forward
   const carYaw = useRef(!isThirdPersonView ? Math.PI : 0)
@@ -406,7 +410,7 @@ export const useCharacterLogic = (
       const throttleInput =
         moveY !== 0 ? moveY : Number(forward) - Number(backward)
 
-      const steerInput = moveX !== 0 ? moveX : Number(left) - Number(right)
+      const steerInput = moveX !== 0 ? -moveX : Number(left) - Number(right)
 
       const maxSpeed = speed
       const maxReverseSpeed = speed * 0.5
@@ -476,15 +480,16 @@ export const useCharacterLogic = (
 
       updateEngineSound(engineSpeedRatio, isThrottling, skidAmount)
 
-      body.setRotation(
-        {
-          x: 0,
-          y: Math.sin(carYaw.current / 2),
-          z: 0,
-          w: Math.cos(carYaw.current / 2)
-        },
-        true
-      )
+      const angularVelY =
+        currentSteer.current * turnSpeed * speedRatio * reverseSign
+
+      body.setAngvel({x: 0, y: angularVelY, z: 0}, true)
+
+      // Оновлюємо carYaw з фактичної орієнтації тіла для камери
+      const rot = body.rotation()
+      _tempQuat.set(rot.x, rot.y, rot.z, rot.w)
+      _tempEulerCar.setFromQuaternion(_tempQuat, 'YXZ')
+      carYaw.current = _tempEulerCar.y
 
       const forwardX = Math.sin(carYaw.current)
       const forwardZ = Math.cos(carYaw.current)
@@ -644,12 +649,18 @@ export const useCharacterLogic = (
 
     // update the ref for detection in the next frame
     wasFlying.current = isFlying.current
-    // camera position — always at the end of useFrame
 
+    // camera position — always at the end of useFrame
     const bodyPos = body.translation()
     _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
 
     if (isThirdPersonView) {
+      // 1. Спочатку піднімаємо цільову точку фокусу на рівень голови/кузова
+      _tempVec.x += headPoint?.x ?? 0
+      _tempVec.y += headPoint?.y ?? 0
+      _tempVec.z += headPoint?.z ?? 0
+
+      // 2. Згладжуємо ТІЛЬКИ точку фокусу (позицію машини/персонажа)
       if (
         !isFocusInitialized.current ||
         smoothedFocusPoint.current.distanceToSquared(_tempVec) > 100
@@ -678,13 +689,15 @@ export const useCharacterLogic = (
         )
       }
 
+      // 3. Додаємо орбітальний офсет вже до згладженої точки фокусу
       _tempOffset.copy(cameraOffset).applyQuaternion(camera.quaternion)
       _tempTargetCam.addVectors(smoothedFocusPoint.current, _tempOffset)
 
-      // --- START OF PROTECTION AGAINST THE CAMERA FALLING THROUGH THE FLOOR ---
-
-      // 1. Спершу перевіряємо висоту над землею, щоб _tempTargetCam не йшов під дорогу
-      const rayStartY = Math.max(_tempVec.y + 1.0, _tempTargetCam.y + 1.5)
+      // 4. Захист від провалювання під землю (downRay)
+      const rayStartY = Math.max(
+        smoothedFocusPoint.current.y + 1.0,
+        _tempTargetCam.y + 1.5
+      )
       const downRay = new rapier.Ray(
         {x: _tempTargetCam.x, y: rayStartY, z: _tempTargetCam.z},
         {x: 0, y: -1, z: 0}
@@ -693,7 +706,7 @@ export const useCharacterLogic = (
         downRay,
         5,
         true,
-        8,
+        8, // QueryFilterFlags.EXCLUDE_SENSORS
         undefined,
         undefined,
         body
@@ -707,12 +720,13 @@ export const useCharacterLogic = (
         }
       }
 
-      // 2. raycast from the character to the camera's target point (protects against both floor and walls)
-      rayOrigin.copy(_tempVec)
+      // 5. Плавне наближення камери при зіткненні зі стінами (від smoothedFocusPoint)
+      rayOrigin.copy(smoothedFocusPoint.current)
       rayDir.subVectors(_tempTargetCam, rayOrigin)
       const maxDist = rayDir.length()
 
-      const START_OFFSET = 0.6 // виходимо за межі колайдера самого персонажа/авто
+      let targetDist = maxDist
+      const START_OFFSET = 0.6
 
       if (maxDist > START_OFFSET + 0.1) {
         rayDir.normalize()
@@ -720,25 +734,39 @@ export const useCharacterLogic = (
         const castDist = maxDist - START_OFFSET
 
         const ray = new rapier.Ray(rayOrigin, rayDir)
-        // Прапорець 8 = QueryFilterFlags.EXCLUDE_SENSORS (ігнорує тригери/сенсори)
-        const filterFlags = rapier.QueryFilterFlags?.EXCLUDE_SENSORS ?? 8
         const hit = world.castRay(
           ray,
           castDist,
           true,
-          filterFlags,
+          8, // QueryFilterFlags.EXCLUDE_SENSORS
           undefined,
           undefined,
           body
         )
 
         if (hit && hit.timeOfImpact < castDist) {
-          const safeDist = Math.max(5, START_OFFSET + hit.timeOfImpact - 0.3)
-          _tempTargetCam.copy(_tempVec).addScaledVector(rayDir, safeDist)
+          const minSafeDist = isVehicle ? 1.8 : 0.6
+          targetDist = Math.max(
+            minSafeDist,
+            START_OFFSET + hit.timeOfImpact - 0.3
+          )
         }
+      } else {
+        rayDir.normalize()
       }
 
-      // --- END OF PROTECTION AGAINST THE CAMERA FALLING THROUGH THE FLOOR ---
+      if (currentCamDist.current === null) {
+        currentCamDist.current = targetDist
+      } else {
+        const distSmoothness = targetDist < currentCamDist.current ? 25 : 8
+        currentCamDist.current +=
+          (targetDist - currentCamDist.current) *
+          (1 - Math.exp(-distSmoothness * delta))
+      }
+
+      _tempTargetCam
+        .copy(smoothedFocusPoint.current)
+        .addScaledVector(rayDir, currentCamDist.current)
 
       if (isVehicle && camera instanceof PerspectiveCamera) {
         const baseFov = 50 // your base FOV
@@ -781,12 +809,8 @@ export const useCharacterLogic = (
         }
       }
 
-      // if the position difference is huge (e.g. teleport), copy instantly
-      if (camera.position.distanceToSquared(_tempTargetCam) > 100) {
-        camera.position.copy(_tempTargetCam)
-      } else {
-        camera.position.copy(_tempTargetCam)
-      }
+      // 6. Жорстко ставимо камеру в _tempTargetCam (оскільки точка фокусу вже згладжена!)
+      camera.position.copy(_tempTargetCam)
     } else {
       // For 1st person (firstPersonView):
       // 1. Raise the camera to head height
@@ -805,7 +829,11 @@ export const useCharacterLogic = (
       }
 
       _tempVec.add(_tempOffset)
-      camera.position.copy(_tempVec)
+      if (isMobile && !isVehicle) {
+        camera.position.lerp(_tempVec, 1 - Math.exp(-35 * delta))
+      } else {
+        camera.position.copy(_tempVec)
+      }
     }
 
     if (!isVehicle && modelGroupRef.current) {
