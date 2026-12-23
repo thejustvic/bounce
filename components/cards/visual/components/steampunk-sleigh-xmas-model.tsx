@@ -1,6 +1,6 @@
 import {useGLTF} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
-import {useEffect, useRef} from 'react'
+import {useEffect, useLayoutEffect, useRef} from 'react'
 import {Group, Mesh, MeshStandardMaterial} from 'three'
 import {GLTF} from 'three-stdlib'
 import {ModelCharacteristics} from '../ui/use-character-logic'
@@ -30,7 +30,8 @@ interface SleighModelProps {
 }
 
 export const SteampunkSleighXmasModel = ({
-  characteristics
+  characteristics,
+  isRemote
 }: SleighModelProps) => {
   const {nodes, materials} = useGLTF(
     '/models/steampunk-sleigh-xmas.glb'
@@ -40,6 +41,17 @@ export const SteampunkSleighXmasModel = ({
   const smoothPitch = useRef(0)
   const smoothRoll = useRef(0)
 
+  useLayoutEffect(() => {
+    if (!isRemote && characteristics.modelGroupRef) {
+      characteristics.modelGroupRef.current = bodyGroup.current
+      return () => {
+        if (characteristics.modelGroupRef) {
+          characteristics.modelGroupRef.current = null
+        }
+      }
+    }
+  }, [isRemote, characteristics.modelGroupRef])
+
   useEffect(() => {
     if (bodyGroup.current) {
       bodyGroup.current.rotation.reorder('YXZ')
@@ -47,6 +59,10 @@ export const SteampunkSleighXmasModel = ({
   }, [])
 
   useFrame((state, delta) => {
+    if (!isRemote && characteristics.is3DSceneLocked) {
+      return
+    }
+
     const telemetry = characteristics.carTelemetryRef?.current
     if (!telemetry || !bodyGroup.current) {
       return
