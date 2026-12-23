@@ -7,20 +7,14 @@ import {isMobile} from 'react-device-detect'
 import {CardsList} from '../cards/cards-list'
 import {SimpleScrollbar} from './simple-scrollbar'
 
-const gradient = `
-  bg-linear-to-b
-  from-blue-500/10
-  via-blue-400/10
-  via-blue-500/10
-  via-yellow-500/10
-  to-yellow-600/10
-`
+const bouncevikGradient =
+  'bg-linear-to-b from-[#0057b7]/10 via-[#2e7d32]/10 to-[#ffdd00]/10'
 
 interface ITwMenu {
   $withGradient: boolean
 }
 export const TwMenu = tw.div<ITwMenu>`
-  ${({$withGradient}) => ($withGradient ? gradient : 'bg-base-300/30')}
+  ${({$withGradient}) => ($withGradient ? bouncevikGradient : 'bg-base-300/30')}
   text-base-content
   relative
   overflow-hidden
