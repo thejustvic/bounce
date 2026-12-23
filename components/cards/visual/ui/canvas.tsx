@@ -59,37 +59,40 @@ export const Canvas = ({children}: PropsWithChildren) => {
   handlersRef.current = {handleDecline, handleIncline}
 
   return (
-    <CanvasComponent
-      flat
-      shadows
-      camera={{
-        fov: 50,
-        far: 2000
-      }}
-      className="rounded-md relative"
-      dpr={dpr}
-    >
-      <PerformanceMonitor
-        bounds={getPerformanceBounds}
-        ms={500}
-        iterations={3}
-        flipflops={2}
-        threshold={0.75}
-        onDecline={() => handlersRef.current.handleDecline()}
-        onIncline={() => handlersRef.current.handleIncline()}
-      />
+    <>
       <SceneQualityResetter
         maxShadowCapRef={maxShadowCapRef}
         onReset={() => setDpr(Math.min(1.25, maxDpr))}
       />
-      {children}
-      {process.env.NODE_ENV === 'development' && (
-        <>
-          <Stats />
-          <InfoLogger />
-        </>
-      )}
-    </CanvasComponent>
+      <CanvasComponent
+        flat
+        shadows
+        camera={{
+          fov: 50,
+          far: 2000
+        }}
+        className="rounded-md relative"
+        dpr={dpr}
+      >
+        <PerformanceMonitor
+          bounds={getPerformanceBounds}
+          ms={500}
+          iterations={3}
+          flipflops={2}
+          threshold={0.75}
+          onDecline={() => handlersRef.current.handleDecline()}
+          onIncline={() => handlersRef.current.handleIncline()}
+        />
+
+        {children}
+        {process.env.NODE_ENV === 'development' && (
+          <>
+            <Stats />
+            <InfoLogger />
+          </>
+        )}
+      </CanvasComponent>
+    </>
   )
 }
 

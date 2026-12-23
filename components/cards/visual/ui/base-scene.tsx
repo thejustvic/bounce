@@ -6,7 +6,7 @@ import {useGlobalStore} from '@/components/global-provider/global-store'
 import {BooleanHookState, useBoolean} from '@/hooks/use-boolean'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {getSearchParam} from '@/utils/nextjs-utils/getSearchParam'
-import {Html, useProgress} from '@react-three/drei'
+import {useProgress} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
 import {Physics, RapierRigidBody} from '@react-three/rapier'
 import {IconBrowserMaximize} from '@tabler/icons-react'
@@ -76,7 +76,7 @@ export const BasicScene = observer(
         </div>
         <div className="absolute inset-0">
           <Canvas>
-            <Suspense fallback={<CanvasLoader />}>
+            <Suspense fallback={null}>
               <Lighting playerRef={rigidBodyRef} />
               <Physics
                 gravity={[0, -9.81, 0]}
@@ -90,8 +90,11 @@ export const BasicScene = observer(
               <RenderNotifier onFirstFrame={isReady} />
             </Suspense>
           </Canvas>
+          <DomCanvasLoader />
         </div>
-        {!isMobile && isReady.value && <TwDot />}
+        {!isMobile && isReady.value && !globalState.is3DSceneLocked && (
+          <TwDot />
+        )}
       </TwWrapper>
     )
   }
@@ -117,15 +120,18 @@ const TwCanvasLoader = tw.div`
   text-violet-400
 `
 
-const CanvasLoader = () => {
-  const {progress} = useProgress()
+const DomCanvasLoader = () => {
+  const {active, progress} = useProgress()
+  if (!active) {
+    return null
+  }
   return (
-    <Html center>
+    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
       <TwCanvasLoader>
         <Loader />
         <span>{progress.toFixed(0)}%</span>
       </TwCanvasLoader>
-    </Html>
+    </div>
   )
 }
 
