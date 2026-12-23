@@ -24,9 +24,9 @@ const CAMERA_OFFSET = new Vector3(1, 1.5, 4) // x: sideways, y: up, z: back
 const CAMERA_OFFSET_HUMAN = new Vector3(1, 1.5, 4) // x: sideways, y: up, z: back
 const CAMERA_OFFSET_CAR = new Vector3(0, 1.6, 5) // x: sideways, y: up, z: back
 
-const CAMERA_OFFSET_MOBILE = new Vector3(0, 1.5, 6) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_MOBILE = new Vector3(0, 0.5, 6) // x: sideways, y: up, z: back
 const CAMERA_OFFSET_MOBILE_HUMAN = new Vector3(0, 1.7, 5) // x: sideways, y: up, z: back
-const CAMERA_OFFSET_MOBILE_CAR = new Vector3(0, 1.5, 7) // x: sideways, y: up, z: back
+const CAMERA_OFFSET_MOBILE_CAR = new Vector3(0, 0.5, 7) // x: sideways, y: up, z: back
 
 // temporary variables outside the renderer to avoid Garbage Collection
 const _tempVec = new Vector3()
@@ -236,7 +236,7 @@ export const useCharacterLogic = (
     // === STAGE 1: Reading mouse rotation (prior to physics) ===
     if (!is3DSceneLocked) {
       const cameraRotatedExternally =
-        camera.quaternion.angleTo(lastCamQuat) > 0.0001
+        camera.quaternion.angleTo(lastCamQuat) > 0.005
 
       const hasMouseInput =
         cameraRotatedExternally ||
@@ -249,8 +249,8 @@ export const useCharacterLogic = (
       let deltaPitch = 0
 
       if (isMobile) {
-        deltaYaw = -lookData.current.x * 2 * delta
-        deltaPitch = -lookData.current.y * 2 * delta
+        deltaYaw = -lookData.current.x * 2 * smoothedLookDelta.current
+        deltaPitch = -lookData.current.y * 2 * smoothedLookDelta.current
       } else {
         // with a "smoothnessFactor" value of 35–50, "sensitivity" should be 0.001
         // values 0.002–0.003 are standard for  e.movementX/Y pixels values (as in PointerLockControls)
@@ -268,17 +268,6 @@ export const useCharacterLogic = (
       }
 
       if (isVehicle && !isThirdPersonView) {
-        // For the 1st-person view in a vehicle, we simply accumulate the driver's head rotation.
-        if (cameraRotatedExternally) {
-          _prevEuler.setFromQuaternion(lastCamQuat, 'YXZ')
-          const extYawDiff = Math.atan2(
-            Math.sin(_tempEuler.y - _prevEuler.y),
-            Math.cos(_tempEuler.y - _prevEuler.y)
-          )
-          driverLookOffset.current.yaw += extYawDiff
-          driverLookOffset.current.pitch += _tempEuler.x - _prevEuler.x
-        }
-
         driverLookOffset.current.yaw = Math.max(
           -1.75,
           Math.min(1.75, driverLookOffset.current.yaw + deltaYaw)
@@ -442,9 +431,6 @@ export const useCharacterLogic = (
       carYaw.current +=
         currentSteer.current * turnSpeed * speedRatio * reverseSign * delta
 
-      smoothedCarYaw.current +=
-        (carYaw.current - smoothedCarYaw.current) * (1 - Math.exp(-30 * delta))
-
       carTelemetryRef.current.currentSpeed = currentSpeed.current
       carTelemetryRef.current.currentSteer = currentSteer.current
       carTelemetryRef.current.acceleration = instantAccel
@@ -493,6 +479,12 @@ export const useCharacterLogic = (
 
       const forwardX = Math.sin(carYaw.current)
       const forwardZ = Math.cos(carYaw.current)
+
+      const yawDiff = Math.atan2(
+        Math.sin(carYaw.current - smoothedCarYaw.current),
+        Math.cos(carYaw.current - smoothedCarYaw.current)
+      )
+      smoothedCarYaw.current += yawDiff * (1 - Math.exp(-30 * delta))
 
       body.setLinvel(
         {
@@ -651,8 +643,13 @@ export const useCharacterLogic = (
     wasFlying.current = isFlying.current
 
     // camera position — always at the end of useFrame
-    const bodyPos = body.translation()
-    _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
+    if (modelGroupRef.current) {
+      modelGroupRef.current.updateWorldMatrix(true, false)
+      modelGroupRef.current.getWorldPosition(_tempVec)
+    } else {
+      const bodyPos = body.translation()
+      _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
+    }
 
     if (isThirdPersonView) {
       // 1. Спочатку піднімаємо цільову точку фокусу на рівень голови/кузова

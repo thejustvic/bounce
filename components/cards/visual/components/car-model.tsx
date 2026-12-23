@@ -2,7 +2,7 @@
 import {useGLTF} from '@react-three/drei'
 import {useFrame, useGraph} from '@react-three/fiber'
 import {useRapier} from '@react-three/rapier'
-import {useEffect, useMemo, useRef} from 'react'
+import {useEffect, useLayoutEffect, useMemo, useRef} from 'react'
 import {
   Color,
   Group,
@@ -86,6 +86,17 @@ export const CarModel = ({
     mat.toneMapped = false
     return mat
   }, [materials])
+
+  useLayoutEffect(() => {
+    if (!isRemote && characteristics.modelGroupRef) {
+      characteristics.modelGroupRef.current = group.current
+      return () => {
+        if (characteristics.modelGroupRef) {
+          characteristics.modelGroupRef.current = null
+        }
+      }
+    }
+  }, [isRemote, characteristics.modelGroupRef])
 
   useEffect(() => {
     // changing the rotation order for the front wheels

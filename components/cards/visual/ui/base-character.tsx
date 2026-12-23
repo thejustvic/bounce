@@ -275,7 +275,10 @@ export const BaseCharacter = observer(
         rotation={initialRotation}
         gravityScale={playerSize === 'sleigh' ? 0 : 1}
         colliders={false}
-        lockRotations
+        angularDamping={10} // Щоб зіткнення капсули з нерівностями підлоги не передавали випадкові паразитні повороти в body.rotation()
+        enabledRotations={
+          isVehicle ? [false, true, false] : [false, false, false]
+        } // щоб дозволити фізичному тілу вільно обертатися навколо осі Y, залишаючи заблокованими нахили X та Z
       >
         {/* visual */}
         <ModelRenderer
