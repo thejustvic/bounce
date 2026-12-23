@@ -7,8 +7,13 @@ export interface Vector2 {
 
 interface Handlers {
   stickPos: Vector2
-  handleStart: (e: React.TouchEvent<HTMLDivElement>) => void
   manualTiltAngle: Vector2
+  pointerHandlers: {
+    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => void
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => void
+    onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => void
+    onPointerCancel: (e: React.PointerEvent<HTMLDivElement>) => void
+  }
 }
 
 const SENSITIVITY = 0.8 // 1.0 — standard, 0.5 — half as slow
@@ -26,83 +31,81 @@ export const useJoystickHandlers = ({
 }: JoystickProps): Handlers => {
   const [manualTiltAngle, setManualTiltAngle] = useState<Vector2>({x: 0, y: 0})
   const [stickPos, setStickPos] = useState<Vector2>({x: 0, y: 0})
-  const activeTouchId = useRef<number | null>(null)
 
-  const handleStart = useCallback(
-    (e: React.TouchEvent<HTMLDivElement>) => {
-      // Запобігаємо перехопленню іншим пальцем, якщо джойстик вже активний
-      if (activeTouchId.current !== null) {
+  const activePointerId = useRef<number | null>(null)
+  const startPos = useRef<Vector2>({x: 0, y: 0})
+
+  const onPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    // Ігноруємо другий палець, якщо цей джойстик уже захоплений
+    if (activePointerId.current !== null) {
+      return
+    }
+
+    // Захоплюємо вказівник: браузер миттєво віддає всі події руху цьому елементу
+    e.currentTarget.setPointerCapture(e.pointerId)
+    activePointerId.current = e.pointerId
+    startPos.current = {x: e.clientX, y: e.clientY}
+  }, [])
+
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerId !== activePointerId.current) {
         return
       }
 
-      const touch = e.changedTouches[0]
-      activeTouchId.current = touch.identifier
+      let dx = e.clientX - startPos.current.x
+      let dy = e.clientY - startPos.current.y
 
-      // Фіксуємо координати першого дотику як точку відліку (замість getBoundingClientRect)
-      const startX = touch.clientX
-      const startY = touch.clientY
-
-      const handleMove = (moveEvent: TouchEvent) => {
-        const currentTouch = Array.from(moveEvent.touches).find(
-          t => t.identifier === activeTouchId.current
-        )
-        if (!currentTouch) {
-          return
-        }
-
-        // Рахуємо зміщення відносно точки, де палець торкнувся екрана
-        let dx = currentTouch.clientX - startX
-        let dy = currentTouch.clientY - startY
-
-        const distance = Math.sqrt(dx * dx + dy * dy)
-        if (distance > radius) {
-          dx *= radius / distance
-          dy *= radius / distance
-        }
-
-        setStickPos({x: dx, y: dy})
-        setManualTiltAngle({x: dx * 0.5, y: -dy * 0.5})
-
-        if (label === 'LOOK') {
-          // look around Up/Down (Y) and Left/Right (X)
-          onUpdate({
-            x: (dx / radius) * SENSITIVITY, // change 'dx' to '-dx' here to reverse Left/Right
-            y: (dy / radius) * SENSITIVITY // change 'dy' to '-dy' here to reverse Up/Down
-          })
-        } else {
-          // move around Forward/Backward (Y) and Left/Right (X)
-          onUpdate({
-            x: dx / radius, // change '-dx' to 'dx' here to reverse Left/Right
-            y: -dy / radius // change '-dy' to 'dy' here to reverse Forward/Backward
-          })
-        }
+      const distance = Math.sqrt(dx * dx + dy * dy)
+      if (distance > radius) {
+        dx *= radius / distance
+        dy *= radius / distance
       }
 
-      const handleEnd = (endEvent: TouchEvent) => {
-        const currentTouch = Array.from(endEvent.changedTouches).find(
-          t => t.identifier === activeTouchId.current
-        )
-        if (currentTouch) {
-          activeTouchId.current = null
-          setStickPos({x: 0, y: 0})
-          onUpdate({x: 0, y: 0})
-          setManualTiltAngle({x: 0, y: 0})
-          window.removeEventListener('touchmove', handleMove)
-          window.removeEventListener('touchend', handleEnd)
-          window.removeEventListener('touchcancel', handleEnd)
-        }
-      }
+      setStickPos({x: dx, y: dy})
+      setManualTiltAngle({x: dx * 0.5, y: -dy * 0.5})
 
-      window.addEventListener('touchmove', handleMove)
-      window.addEventListener('touchend', handleEnd)
-      window.addEventListener('touchcancel', handleEnd)
+      if (label === 'LOOK') {
+        onUpdate({
+          x: (dx / radius) * SENSITIVITY,
+          y: (dy / radius) * SENSITIVITY
+        })
+      } else {
+        onUpdate({
+          x: dx / radius,
+          y: -dy / radius
+        })
+      }
     },
     [label, onUpdate, radius]
   )
 
+  const handleRelease = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerId !== activePointerId.current) {
+        return
+      }
+
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      }
+
+      activePointerId.current = null
+      setStickPos({x: 0, y: 0})
+      setManualTiltAngle({x: 0, y: 0})
+      onUpdate({x: 0, y: 0})
+    },
+    [onUpdate]
+  )
+
   return {
-    handleStart,
     stickPos,
-    manualTiltAngle
+    manualTiltAngle,
+    pointerHandlers: {
+      onPointerDown,
+      onPointerMove,
+      onPointerUp: handleRelease,
+      onPointerCancel: handleRelease
+    }
   }
 }

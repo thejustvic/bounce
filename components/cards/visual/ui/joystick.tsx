@@ -115,7 +115,7 @@ const TwTiltThumbGrip = tw(Tilt)`
 `
 
 const Joystick: React.FC<JoystickProps> = ({label, onUpdate, radius}) => {
-  const {handleStart, stickPos, manualTiltAngle} = useJoystickHandlers({
+  const {pointerHandlers, stickPos, manualTiltAngle} = useJoystickHandlers({
     label,
     onUpdate,
     radius
@@ -128,16 +128,17 @@ const Joystick: React.FC<JoystickProps> = ({label, onUpdate, radius}) => {
   return (
     <>
       <div
-        onTouchStart={handleStart}
         style={{
           ...JoystickOuterStyles,
           width: `${radius * 2}px`,
           height: `${radius * 2}px`,
           opacity: distanceFromCenterToHandle > 2 ? 0.7 : 0,
-          transition: 'opacity 0.5s ease'
+          transition: 'opacity 0.5s ease',
+          pointerEvents: 'none'
         }}
       />
       <div
+        {...pointerHandlers}
         style={{
           ...JoystickStyles,
           width: `${radius * 2}px`,
