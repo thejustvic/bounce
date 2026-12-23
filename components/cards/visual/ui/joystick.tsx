@@ -55,6 +55,7 @@ const ThumbGripStyles: CSSProperties = {
 }
 
 const topColor = `#0057B7`
+const middleColor = `#2E7D32`
 const bottomColor = `#FFDD00`
 
 const BallJointStyles: CSSProperties = {
@@ -65,18 +66,21 @@ const BallJointStyles: CSSProperties = {
   borderRadius: '50%',
   // 3D ball effect through gradient
   background: `
-                /* light reflection (gives gloss) */
-                radial-gradient(circle at 50% 10%, rgba(255, 255, 255, 0.25) 0%, transparent 50%),
+    /* light reflection (gives gloss) */
+    radial-gradient(circle at 50% 10%, rgba(255, 255, 255, 0.25) 0%, transparent 50%),
 
-                /* downward glow */
-                radial-gradient(circle at 50% 0%, ${topColor} 0%, transparent 70%),
+    /* downward glow (top) */
+    radial-gradient(circle at 50% 0%, ${topColor} 0%, transparent 65%),
 
-                /* upward glow */
-                radial-gradient(circle at 50% 100%, ${bottomColor} 0%, transparent 70%),
+    /* center glow (middle) */
+    radial-gradient(circle at 50% 50%, ${middleColor} 0%, transparent 65%),
 
-                /* dark liner for volume */
-                radial-gradient(circle at 50% 50%, #222 0%, #050505 100%)
-              `,
+    /* upward glow (bottom) */
+    radial-gradient(circle at 50% 100%, ${bottomColor} 0%, transparent 65%),
+
+    /* dark liner for volume */
+    radial-gradient(circle at 50% 50%, #222 0%, #050505 100%)
+  `,
   zIndex: -1, // located under ThumbGripStyles
   pointerEvents: 'none'
 }
