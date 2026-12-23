@@ -158,18 +158,17 @@ export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
         ref={nameTagGroupRef}
         position={[0, getNameTagHeight(player.playerSize), 0]}
       >
-        <Center>
-          {/* 3D indicator when the player is afk */}
-          <group ref={lockGroupRef} position={[0, 0.45, 0]} visible={false}>
-            <Loader3D text="afk" position={[0, 0, 0]} />
-          </group>
-          {/* simple 3D nickname */}
+        {/* 3D indicator when the player is afk */}
+        <group ref={lockGroupRef} position={[0, 0.5, 0]} visible={false}>
+          <Loader3D text="afk" position={[0, 0, 0]} />
+        </group>
+        <Center key={player.name}>
           <Text3D
             font={'/OpenSans_Regular.json'}
             size={0.15}
             height={0.015}
             bevelEnabled
-            bevelSize={0.015}
+            bevelSize={0.005}
             bevelThickness={0.015}
             curveSegments={2}
             bevelSegments={1}
