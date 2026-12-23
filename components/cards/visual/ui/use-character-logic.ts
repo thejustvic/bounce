@@ -249,8 +249,8 @@ export const useCharacterLogic = (
       let deltaPitch = 0
 
       if (isMobile) {
-        deltaYaw = -lookData.current.x * 2 * smoothedLookDelta.current
-        deltaPitch = -lookData.current.y * 2 * smoothedLookDelta.current
+        deltaYaw = -lookData.current.x * 2 * delta
+        deltaPitch = -lookData.current.y * 2 * delta
       } else {
         // with a "smoothnessFactor" value of 35–50, "sensitivity" should be 0.001
         // values 0.002–0.003 are standard for  e.movementX/Y pixels values (as in PointerLockControls)
@@ -643,13 +643,8 @@ export const useCharacterLogic = (
     wasFlying.current = isFlying.current
 
     // camera position — always at the end of useFrame
-    if (modelGroupRef.current) {
-      modelGroupRef.current.updateWorldMatrix(true, false)
-      modelGroupRef.current.getWorldPosition(_tempVec)
-    } else {
-      const bodyPos = body.translation()
-      _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
-    }
+    const bodyPos = body.translation()
+    _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
 
     if (isThirdPersonView) {
       // 1. Спочатку піднімаємо цільову точку фокусу на рівень голови/кузова
@@ -826,10 +821,11 @@ export const useCharacterLogic = (
       }
 
       _tempVec.add(_tempOffset)
-      if (isMobile && !isVehicle) {
-        camera.position.lerp(_tempVec, 1 - Math.exp(-35 * delta))
-      } else {
+      if (camera.position.distanceToSquared(_tempVec) > 25) {
         camera.position.copy(_tempVec)
+      } else {
+        // щоб поглинати 1-міліметрові мікро-стрибки колізій капсули об нерівний меш землі
+        camera.position.lerp(_tempVec, 1 - Math.exp(-45 * delta))
       }
     }
 
