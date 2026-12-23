@@ -242,7 +242,7 @@ export const TetrominoSideControls = observer(
         </group>
 
         {/* Хрестовина клавіш керування */}
-        <group position={[+0, topY + 5, +0]}>
+        <group position={[+0, topY + 4.2, +0]}>
           <KeyCap3D
             position={[+0, 0.85, +0]}
             keyLabel="I"
