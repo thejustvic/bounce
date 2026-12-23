@@ -821,12 +821,7 @@ export const useCharacterLogic = (
       }
 
       _tempVec.add(_tempOffset)
-      if (camera.position.distanceToSquared(_tempVec) > 25) {
-        camera.position.copy(_tempVec)
-      } else {
-        // щоб поглинати 1-міліметрові мікро-стрибки колізій капсули об нерівний меш землі
-        camera.position.lerp(_tempVec, 1 - Math.exp(-45 * delta))
-      }
+      camera.position.copy(_tempVec)
     }
 
     if (!isVehicle && modelGroupRef.current) {
