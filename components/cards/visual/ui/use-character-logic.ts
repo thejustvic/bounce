@@ -643,8 +643,13 @@ export const useCharacterLogic = (
     wasFlying.current = isFlying.current
 
     // camera position — always at the end of useFrame
-    const bodyPos = body.translation()
-    _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
+    if (modelGroupRef.current) {
+      modelGroupRef.current.updateWorldMatrix(true, false)
+      modelGroupRef.current.getWorldPosition(_tempVec)
+    } else {
+      const bodyPos = body.translation()
+      _tempVec.set(bodyPos.x, bodyPos.y, bodyPos.z)
+    }
 
     if (isThirdPersonView) {
       // 1. Спочатку піднімаємо цільову точку фокусу на рівень голови/кузова
