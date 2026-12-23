@@ -853,13 +853,6 @@ export const useCharacterLogic = (
     }
   })
 
-  /**
-   *   Примітка
-   *
-   *   Потрібно, щоб у кожному кадрі порядок був строго таким:
-   *   1. Фізика Rapier → 2. Позиція та кут камери → 3. Поворот моделі гравця.
-   */
-
   return {
     modelGroupRef,
     isThirdPersonView,
@@ -875,3 +868,47 @@ export const useCharacterLogic = (
     moveData
   }
 }
+
+/**
+ * ============================================================================
+ * CHARACTER PHYSICS, CAMERA & LOCOMOTION MANIFEST (Three.js / R3F / Rapier)
+ * ============================================================================
+ *
+ * Core principle: Enforce a strict single-pass per-frame execution pipeline
+ * to prevent frame-pacing jitter, gimbal singularities, and chord-cutting lag.
+ *
+ * 1. Deterministic Frame Pipeline (Single useFrame Order):
+ *    - Step 1: Read input & update camera orientation (`camera.quaternion`) with
+ *      `'YXZ'` Euler order.
+ *    - Step 2: Apply Rapier physics (`setLinvel` / `setAngvel`) using shortest-arc
+ *      angle interpolation (`atan2(sin(diff), cos(diff))`) to avoid ±π wrap jumps.
+ *    - Step 3: Compute camera world position from the updated body/focus point.
+ *    - Step 4: Rotate the visual character mesh (`updateModelForwardCamera`)
+ *      last, guaranteeing the mesh always aligns with the latest camera angle.
+ *
+ * 2. Pole Singularity & Gimbal Lock Prevention:
+ *    - Clamp vertical pitch away from exact ±90° poles (`PITCH_MARGIN = 0.17`,
+ *      ~80.3° max tilt) and extract yaw directly from `Euler.setFromQuaternion`
+ *      rather than `camera.getWorldDirection` (which degenerates at vertical look).
+ *
+ * 3. Orbital Focus Smoothing vs. Direct Offset (No Chord-Cutting):
+ *    - In 3rd-person view, smooth ONLY the target focus point (`smoothedFocusPoint`),
+ *      then add the rotated orbital offset (`_tempOffset`) directly. Smoothing
+ *      the final camera position cuts across the arc during fast turns, causing
+ *      zoom-in clipping and perceived model stutter.
+ *    - Use low stiffness (`8`) for vehicles as a suspension damper, medium (`21–28`)
+ *      for pedestrians, and rigid copy (`copy`) for 1st-person vehicles so the
+ *      camera never lags inside the cabin at high speed.
+ *
+ * 4. Safe Camera Collision & Ground Clearance (Rapier Raycasting):
+ *    - Push `_tempTargetCam` above ground (`downRay`) BEFORE casting the wall-check
+ *      ray so low pitch angles never clip under terrain and trigger false wall hits.
+ *    - Start wall-check rays outside the player's collider (`START_OFFSET = 0.6`),
+ *      pass `EXCLUDE_SENSORS` (`8`), and smooth distance asymmetrically (fast
+ *      snap-in `25` on obstruction, gentle recovery `8` on release).
+ *
+ * 5. Zero-Allocation Frame Loop:
+ *    - Reuse module-level `Vector3`, `Euler`, and `Quaternion` instances inside
+ *      `useFrame` to eliminate per-frame Garbage Collection spikes.
+ * ============================================================================
+ */
