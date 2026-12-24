@@ -260,7 +260,8 @@ export const BaseCharacter = observer(
           isShooting: leftClick,
           isSitting: effectiveSitDown,
           isPreparingJump: characteristics.isPreparingJump,
-          is3DSceneLocked
+          is3DSceneLocked,
+          isAfk: false
         })
         lastPos.current = currentPos
         lastAimPitch.current = aimPitch

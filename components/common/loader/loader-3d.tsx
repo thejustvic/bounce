@@ -6,10 +6,12 @@ import type {Mesh} from 'three'
 
 export const Loader3D = ({
   text = 'LOADING...',
-  position = [0, 1, 0]
+  position = [0, 1, 0],
+  color = 'red'
 }: {
   text?: string
   position?: Vector3
+  color?: string
 }) => {
   const meshRef = useRef<Mesh>(null)
 
@@ -43,7 +45,7 @@ export const Loader3D = ({
             bevelSegments={1}
           >
             {text}
-            <meshStandardMaterial color="red" />
+            <meshStandardMaterial color={color} />
           </Text3D>
         </Center>
       </mesh>

@@ -1,8 +1,10 @@
 import {Loader} from '@/components/common/loader'
 import tw from '@/components/common/tw-styled-components'
 import {CoopEntities} from '@/components/coop/coop-entities'
+import {useCoopStore} from '@/components/coop/coop-store'
 import {Button} from '@/components/daisyui/button'
 import {useGlobalStore} from '@/components/global-provider/global-store'
+import {useAfkTracker} from '@/hooks/use-afk-tracker'
 import {BooleanHookState, useBoolean} from '@/hooks/use-boolean'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {getSearchParam} from '@/utils/nextjs-utils/getSearchParam'
@@ -143,6 +145,8 @@ export const BasicScene = observer(
     const [globalState] = useGlobalStore()
     const visualTab = getSearchParam('visual-tab')
     const isReady = useBoolean(false)
+
+    useAfkTracker(60_000)
 
     return (
       <TwWrapper $isVisualTab={Boolean(visualTab)}>
@@ -372,6 +376,9 @@ const ButtonsAboveCanvas = observer(() => {
         Enter {view} with movement controlled by the WASD keys and Spacebar.
       </TwEnterButton>
       <OpenVisualModalButton />
+      <TwRoomHud>
+        <RoomHud />
+      </TwRoomHud>
     </>
   ) : (
     <>
@@ -393,9 +400,24 @@ const ButtonsAboveCanvas = observer(() => {
         </>
       )}
       <GameModeInfo />
+      <TwRoomHud>
+        <RoomHud />
+      </TwRoomHud>
     </>
   )
 })
+
+const TwRoomHud = tw.div`
+  right-0
+  m-2
+  text-pretty
+  absolute
+  z-10
+  font-bold
+  text-xl
+  p-2
+  py-0
+`
 
 const GameModeInfo = observer(() => {
   const [globalState] = useGlobalStore()
@@ -412,5 +434,80 @@ const GameModeInfo = observer(() => {
         </TwEggs>
       )}
     </>
+  )
+})
+
+export const RoomHud = observer(() => {
+  const [, coopStore] = useCoopStore()
+  const {isConnected, totalCount, players, activeGames} = coopStore.roomSummary
+
+  if (!isConnected) {
+    return (
+      <div className="badge badge-warning gap-2">
+        <span className="loading loading-spinner loading-xs" />
+        сonnection...
+      </div>
+    )
+  }
+
+  return (
+    <div className="dropdown dropdown-end pointer-events-auto">
+      {/* Кнопка-плашка зверху */}
+      <div
+        tabIndex={0}
+        role="button"
+        className="btn btn-sm bg-base-100/80 backdrop-blur gap-2 flex items-center"
+      >
+        <span className="status status-success" />
+        <span>grove street: {totalCount}</span>
+      </div>
+
+      {/* Випадаючий список учасників */}
+      <div
+        tabIndex={0}
+        className="dropdown-content card card-compact p-2 bg-base-100/95 backdrop-blur z-50 mt-2 w-64 shadow-xl border border-base-300"
+      >
+        <div className="card-body gap-1 p-1">
+          <ul className="flex flex-col gap-1.5">
+            {players.map(player => {
+              // Перевіряємо, чи тримає гравець зараз якусь гру
+              const isPlayingBox = activeGames.some(
+                g => g.ownerId === player.userId
+              )
+
+              return (
+                <li
+                  key={player.userId}
+                  className="flex items-center justify-between text-sm py-1 px-2 rounded-lg bg-base-200/50"
+                >
+                  <div className="flex items-center gap-2 truncate">
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        !player.isSynced
+                          ? 'bg-warning animate-pulse'
+                          : player.isAfk
+                            ? 'bg-primary animate-pulse'
+                            : 'bg-success'
+                      }`}
+                    />
+                    <span className="truncate font-medium">
+                      {player.name}
+                      {player.isMe && ' (Ви)'}
+                    </span>
+                  </div>
+
+                  {/* Бейдж ролі / статусу */}
+                  {isPlayingBox && (
+                    <span className="badge badge-xs badge-primary">
+                      playing
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </div>
+    </div>
   )
 })

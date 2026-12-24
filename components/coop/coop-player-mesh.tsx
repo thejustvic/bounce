@@ -41,6 +41,7 @@ export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
   const groupRef = useRef<Group>(null)
   const nameTagGroupRef = useRef<Group>(null)
   const lockGroupRef = useRef<Group>(null)
+  const afkGroupRef = useRef<Group>(null)
   const {camera} = useThree()
 
   // set the initial position once during mounting to avoid jumps during re-renders
@@ -83,6 +84,11 @@ export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
     // toggling the visibility of a 3D menu badge without a React re-render
     if (lockGroupRef.current) {
       lockGroupRef.current.visible = live.is3DSceneLocked
+    }
+
+    // toggling the visibility of a 3D menu badge without a React re-render
+    if (afkGroupRef.current) {
+      afkGroupRef.current.visible = live.isAfk
     }
 
     targetPos.set(...live.position)
@@ -159,9 +165,13 @@ export const CoopPlayerMesh = ({player}: {player: CoopPlayer}) => {
         position={[0, getNameTagHeight(player.playerSize), 0]}
       >
         {/* 3D indicator when the player is afk */}
-        <group ref={lockGroupRef} position={[0, 0.5, 0]} visible={false}>
-          <Loader3D text="afk" position={[0, 0, 0]} />
+        <group ref={afkGroupRef} position={[0, 1, 0]} visible={false}>
+          <Loader3D text="afk" position={[0, 0, 0]} color={'purple'} />
         </group>
+        <group ref={lockGroupRef} position={[0, 0.5, 0]} visible={false}>
+          <Loader3D text="on pause" position={[0, 0, 0]} color={'red'} />
+        </group>
+
         <Center key={player.name}>
           <Text3D
             font={'/OpenSans_Regular.json'}

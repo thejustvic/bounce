@@ -1,3 +1,4 @@
+// oxlint-disable typescript/no-non-null-assertion
 'use client'
 
 import {CardVisualType, PlayerSizeType} from '@/components/cards/types'
@@ -67,6 +68,7 @@ export interface CoopPlayer {
   name: string
   playerSize: PlayerSizeType[number]
   isSynced?: boolean
+  isAfk?: boolean
 }
 
 // high-frequency data (20 Hz) and actions are stored in a standard Map, without MobX reactivity
@@ -83,10 +85,12 @@ export interface LivePlayerTransform {
   isSitting: boolean
   isPreparingJump: boolean
   is3DSceneLocked: boolean
+  isAfk: boolean
 }
 
 interface CoopState {
   isConnected: boolean
+  myIsAfk: boolean
   players: Record<string, CoopPlayer>
   tetrominoGames: Record<string, TetrominoSyncPayload>
 }
@@ -94,6 +98,7 @@ interface CoopState {
 export class CoopStore {
   state: CoopState = {
     isConnected: false,
+    myIsAfk: false,
     players: {},
     tetrominoGames: {}
   }
@@ -146,6 +151,7 @@ export class CoopStore {
       isSitting: false,
       isPreparingJump: false,
       is3DSceneLocked: true,
+      isAfk: false,
       playerSize: initialData.playerSize
     }
 
@@ -196,7 +202,8 @@ export class CoopStore {
                   isPreparingJump: existingLive?.isPreparingJump ?? false,
                   is3DSceneLocked:
                     existingLive?.is3DSceneLocked ??
-                    Boolean(p.is3DSceneLocked ?? true)
+                    Boolean(p.is3DSceneLocked ?? true),
+                  isAfk: existingLive?.isAfk ?? Boolean(p.isAfk ?? false)
                 })
 
                 // fallback timer in case the join packet is delayed
@@ -306,6 +313,7 @@ export class CoopStore {
           prev.verticalSpeed = payload.verticalSpeed ?? prev.verticalSpeed
           prev.isFlying = payload.isFlying ?? prev.isFlying
           prev.is3DSceneLocked = payload.is3DSceneLocked ?? prev.is3DSceneLocked
+          prev.isAfk = payload.isAfk ?? prev.isAfk
         } else {
           this.liveTransforms.set(payload.userId, {
             position: [...payload.position] as [number, number, number],
@@ -319,7 +327,8 @@ export class CoopStore {
             isShooting: false,
             isSitting: false,
             isPreparingJump: false,
-            is3DSceneLocked: payload.is3DSceneLocked ?? false
+            is3DSceneLocked: payload.is3DSceneLocked ?? false,
+            isAfk: payload.isAfk ?? false
           })
         }
 
@@ -352,7 +361,8 @@ export class CoopStore {
           isShooting: false,
           isSitting: false,
           isPreparingJump: false,
-          is3DSceneLocked: false
+          is3DSceneLocked: false,
+          isAfk: false
         }
 
         if (payload.isInteracting !== undefined) {
@@ -373,8 +383,20 @@ export class CoopStore {
         if (payload.is3DSceneLocked !== undefined) {
           current.is3DSceneLocked = payload.is3DSceneLocked
         }
+        if (payload.isAfk !== undefined) {
+          current.isAfk = payload.isAfk
+        }
 
         this.liveTransforms.set(payload.userId, current)
+
+        if (payload.isAfk !== undefined) {
+          runInAction(() => {
+            const player = this.state.players[payload.userId]
+            if (player) {
+              player.isAfk = payload.isAfk
+            }
+          })
+        }
       })
       .on('broadcast', {event: 'tetromino_move'}, ({payload}) => {
         const move = payload as TetrominoMovePayload
@@ -433,6 +455,7 @@ export class CoopStore {
             userId: this.myUserId,
             name: this.myName,
             is3DSceneLocked: true,
+            isAfk: false,
             position: initialData.position,
             aimPitch: 0,
             rotationY: 0,
@@ -457,7 +480,8 @@ export class CoopStore {
     isShooting,
     isSitting,
     isPreparingJump,
-    is3DSceneLocked
+    is3DSceneLocked,
+    isAfk
   }: {
     position: [number, number, number]
     aimPitch: number
@@ -472,6 +496,7 @@ export class CoopStore {
     isSitting: boolean
     isPreparingJump: boolean
     is3DSceneLocked: boolean
+    isAfk: boolean
   }): void => {
     this.lastSentState = {
       ...(this.lastSentState ?? {
@@ -479,7 +504,8 @@ export class CoopStore {
         isShooting: false,
         isSitting: false,
         isPreparingJump: false,
-        is3DSceneLocked: true
+        is3DSceneLocked: true,
+        isAfk: true
       }),
       position,
       aimPitch,
@@ -493,6 +519,7 @@ export class CoopStore {
       ...(isSitting !== undefined && {isSitting}),
       ...(isPreparingJump !== undefined && {isPreparingJump}),
       ...(is3DSceneLocked !== undefined && {is3DSceneLocked}),
+      ...(isAfk !== undefined && {isAfk}),
       playerSize
     }
     if (!this.state.isConnected) {
@@ -518,7 +545,8 @@ export class CoopStore {
         steer: round2(steer),
         speed: round2(speed),
         verticalSpeed: round2(verticalSpeed),
-        is3DSceneLocked
+        is3DSceneLocked,
+        isAfk
       }
     })
   }
@@ -530,7 +558,15 @@ export class CoopStore {
     isPreparingJump?: boolean
     isFlying?: boolean
     is3DSceneLocked?: boolean
+    isAfk?: boolean
   }): void => {
+    // Оновлюємо реактивний стан для власного RoomHud
+    if (action.isAfk !== undefined && this.state.myIsAfk !== action.isAfk) {
+      runInAction(() => {
+        this.state.myIsAfk = action.isAfk!
+      })
+    }
+
     if (this.lastSentState) {
       let changed = false
       for (const key in action) {
@@ -611,16 +647,16 @@ export class CoopStore {
     }
 
     const {releaseControl, ...rest} = data
+    const nextOwnerId = releaseControl ? null : this.myUserId
     const payload: TetrominoSyncPayload = {
       ...rest,
-      ownerId: releaseControl ? null : this.myUserId,
+      ownerId: nextOwnerId,
       ownerName: releaseControl ? null : this.myName,
       updatedAt: Date.now()
     }
 
-    // Завжди оновлюємо локальний кеш гри в CoopStore, але тригеримо MobX-реакцію
-    // тільки при зміні власника (PLAY / PAUSE), щоб зберегти 60 FPS!
-    if (existing?.ownerId !== payload.ownerId) {
+    // Обов'язково через runInAction при створенні запису або зміні власника
+    if (!existing || existing.ownerId !== nextOwnerId) {
       runInAction(() => {
         this.state.tetrominoGames[data.seedKey] = payload
       })
@@ -665,6 +701,42 @@ export class CoopStore {
     })
   }
 
+  get roomSummary() {
+    const otherPlayers = Object.values(this.state.players)
+
+    // Об'єднуємо поточного гравця та інших учасників
+    const allPlayers = [
+      {
+        userId: this.myUserId,
+        name: this.myName,
+        isMe: true,
+        isSynced: true,
+        isAfk: this.state.myIsAfk
+      },
+      ...otherPlayers.map(p => ({
+        userId: p.userId,
+        name: p.name,
+        isMe: false,
+        isSynced: p.isSynced ?? false,
+        isAfk: Boolean(p.isAfk)
+      }))
+    ]
+
+    // Визначаємо, хто зараз грає в коробку (якщо є активна гра)
+    const activeGames = Object.values(this.state.tetrominoGames).filter(
+      g => g.ownerId !== null
+    )
+
+    // console.log('tetrominoGames:', toJS(this.state.tetrominoGames))
+
+    return {
+      isConnected: this.state.isConnected,
+      totalCount: allPlayers.length,
+      players: allPlayers,
+      activeGames // містить ownerId та ownerName
+    }
+  }
+
   disconnect = (): void => {
     Object.values(this.syncTimers).forEach(clearTimeout)
     this.syncTimers = {}
@@ -673,6 +745,7 @@ export class CoopStore {
     this.channel = null
     runInAction(() => {
       this.state.isConnected = false
+      this.state.myIsAfk = false
       this.state.players = {}
       this.state.tetrominoGames = {}
     })

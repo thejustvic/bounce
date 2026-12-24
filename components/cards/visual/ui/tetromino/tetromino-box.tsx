@@ -164,11 +164,17 @@ export const TetrominoBox = observer(function TetrominoBox({
       syncedGame.ownerId === null &&
       (syncedGame.placedCats.length > 0 || syncedGame.score > 0)
 
+    const isRemotePause =
+      syncedGame.ownerId === null &&
+      syncedGame.isPaused &&
+      syncedGame.updatedAt > lastSoundTimestampRef.current
+
     if (
       !isControlledByOther &&
       !isInitialJoin &&
       !isRemoteGameOver &&
-      !isRemoteReset
+      !isRemoteReset &&
+      !isRemotePause
     ) {
       return
     }
