@@ -12,13 +12,18 @@ export interface Vector2 {
 interface JoystickProps {
   label: string
   onUpdate: (v: Vector2) => void
+  onTap?: () => void
+  onDoubleTap?: () => void
+  onDoubleTapHoldChange?: (isHolding: boolean) => void
   radius: number
 }
+
 const JoystickOuterStyles: CSSProperties = {
   zIndex: 9,
   touchAction: 'none',
   borderRadius: '50%',
   position: 'absolute',
+  pointerEvents: 'none',
   background: `
     radial-gradient(circle at 50% 50%,
       transparent 60%,        /* deep empty middle */
@@ -58,29 +63,40 @@ const topColor = `#0057B7`
 const middleColor = `#2E7D32`
 const bottomColor = `#FFDD00`
 
+// Кольори для активного стану Double-Tap & Hold (наприклад, біг / прискорення)
+const activeTopColor = `#00E5FF`
+const activeMiddleColor = `#00E676`
+const activeBottomColor = `#FFEA00`
+
+const getBallJointBackground = (isHolding: boolean) => {
+  const top = isHolding ? activeTopColor : topColor
+  const mid = isHolding ? activeMiddleColor : middleColor
+  const bot = isHolding ? activeBottomColor : bottomColor
+
+  return `
+    /* light reflection (gives gloss) */
+    radial-gradient(circle at 50% 10%, rgba(255, 255, 255, ${isHolding ? 0.45 : 0.25}) 0%, transparent 50%),
+
+    /* downward glow */
+    radial-gradient(circle at 50% 0%, ${top} 0%, transparent 65%),
+
+    /* center glow */
+    radial-gradient(circle at 50% 50%, ${mid} 0%, transparent 65%),
+
+    /* upward glow */
+    radial-gradient(circle at 50% 100%, ${bot} 0%, transparent 65%),
+
+    /* dark liner for volume */
+    radial-gradient(circle at 50% 50%, #222 0%, #050505 100%)
+  `
+}
+
 const BallJointStyles: CSSProperties = {
   position: 'absolute',
   top: '50%',
   left: '50%',
   transform: `translate(-50%, -50%) translateZ(20px)`,
   borderRadius: '50%',
-  // 3D ball effect through gradient
-  background: `
-    /* light reflection (gives gloss) */
-    radial-gradient(circle at 50% 10%, rgba(255, 255, 255, 0.25) 0%, transparent 50%),
-
-    /* downward glow (top) */
-    radial-gradient(circle at 50% 0%, ${topColor} 0%, transparent 65%),
-
-    /* center glow (middle) */
-    radial-gradient(circle at 50% 50%, ${middleColor} 0%, transparent 65%),
-
-    /* upward glow (bottom) */
-    radial-gradient(circle at 50% 100%, ${bottomColor} 0%, transparent 65%),
-
-    /* dark liner for volume */
-    radial-gradient(circle at 50% 50%, #222 0%, #050505 100%)
-  `,
   zIndex: -1, // located under ThumbGripStyles
   pointerEvents: 'none'
 }
@@ -101,7 +117,6 @@ const TwLabel = tw.label`
   place-items-center
   h-full
   text-white
-  opacity-30
   text-xs
   pointer-events-none
   select-none
@@ -118,16 +133,29 @@ const TwTiltThumbGrip = tw(Tilt)`
   place-items-center
 `
 
-const Joystick: React.FC<JoystickProps> = ({label, onUpdate, radius}) => {
-  const {pointerHandlers, stickPos, manualTiltAngle} = useJoystickHandlers({
-    label,
-    onUpdate,
-    radius
-  })
+const Joystick: React.FC<JoystickProps> = ({
+  label,
+  onUpdate,
+  onTap,
+  onDoubleTap,
+  onDoubleTapHoldChange,
+  radius
+}) => {
+  const {pointerHandlers, stickPos, manualTiltAngle, isDoubleTapHolding} =
+    useJoystickHandlers({
+      label,
+      onUpdate,
+      onTap,
+      onDoubleTap,
+      onDoubleTapHoldChange,
+      radius
+    })
 
   const distanceFromCenterToHandle = Math.sqrt(
     stickPos.x ** 2 + stickPos.y ** 2
   )
+
+  const isActive = distanceFromCenterToHandle > 2 || isDoubleTapHolding
 
   return (
     <>
@@ -136,9 +164,11 @@ const Joystick: React.FC<JoystickProps> = ({label, onUpdate, radius}) => {
           ...JoystickOuterStyles,
           width: `${radius * 2}px`,
           height: `${radius * 2}px`,
-          opacity: distanceFromCenterToHandle > 2 ? 0.7 : 0,
-          transition: 'opacity 0.5s ease',
-          pointerEvents: 'none'
+          opacity: isActive ? (isDoubleTapHolding ? 1 : 0.7) : 0,
+          boxShadow: isDoubleTapHolding
+            ? '0 0 18px rgba(0, 230, 118, 0.5)'
+            : 'none',
+          transition: 'opacity 0.3s ease, box-shadow 0.3s ease'
         }}
       />
       <div
@@ -161,10 +191,11 @@ const Joystick: React.FC<JoystickProps> = ({label, onUpdate, radius}) => {
             <div
               style={{
                 ...BallJointStyles,
+                background: getBallJointBackground(isDoubleTapHolding),
                 width: `${radius * 2.6}px`, // a little more so that there are no holes when tilted
                 height: `${radius * 2.6}px`,
-                opacity: distanceFromCenterToHandle > 2 ? 1 : 0.4,
-                transition: 'opacity 0.5s ease'
+                opacity: isActive ? 1 : 0.4,
+                transition: 'opacity 0.3s ease'
               }}
             />
           </Tilt>
@@ -185,15 +216,22 @@ const Joystick: React.FC<JoystickProps> = ({label, onUpdate, radius}) => {
                           /* outer shadow (separation from the surface) */
                           ${-stickPos.x * 0.2}px ${-stickPos.y * 0.2}px 15px rgba(0,0,0,0.7),
                           /* highlight at the very top of the rounding (outer edge) */
-                          inset 0px 8px 12px rgba(255,255,255,0.15),
+                          inset 0px 8px 12px rgba(255,255,255,${isDoubleTapHolding ? 0.35 : 0.15}),
                           /* deep "bowl" shadow (transition inward) */
                           inset 0px 0px 15px 5px rgba(0,0,0,0.8),
                           /* lower contour highlight for volume */
-                          inset 0px -4px 5px rgba(255,255,255,0.3)
+                          inset 0px -4px 5px rgba(255,255,255,${isDoubleTapHolding ? 0.5 : 0.3})
                         `
             }}
           >
-            <TwLabel>{label}</TwLabel>
+            <TwLabel
+              style={{
+                opacity: isDoubleTapHolding ? 0.85 : 0.3,
+                transition: 'opacity 0.2s ease'
+              }}
+            >
+              {label}
+            </TwLabel>
           </div>
         </TwTiltThumbGrip>
       </div>
@@ -204,7 +242,22 @@ const Joystick: React.FC<JoystickProps> = ({label, onUpdate, radius}) => {
 export const DualJoysticks: React.FC<{
   onMove: (v: Vector2) => void
   onLook: (v: Vector2) => void
-}> = ({onMove, onLook}) => {
+  onMoveTap?: () => void
+  onMoveDoubleTap?: () => void
+  onMoveHoldChange?: (isHolding: boolean) => void
+  onLookTap?: () => void
+  onLookDoubleTap?: () => void
+  onLookHoldChange?: (isHolding: boolean) => void
+}> = ({
+  onMove,
+  onLook,
+  onMoveTap,
+  onMoveDoubleTap,
+  onMoveHoldChange,
+  onLookTap,
+  onLookDoubleTap,
+  onLookHoldChange
+}) => {
   const [radius, setRadius] = useState(50)
 
   useEffect(() => {
@@ -231,14 +284,29 @@ export const DualJoysticks: React.FC<{
         justifyContent: 'space-around',
         zIndex: 1000,
         pointerEvents: 'none',
-        userSelect: 'none'
+        userSelect: 'none',
+        touchAction: 'none'
       }}
     >
       <div style={{pointerEvents: 'auto'}}>
-        <Joystick label="MOVE" onUpdate={onMove} radius={radius} />
+        <Joystick
+          label="MOVE"
+          onUpdate={onMove}
+          onTap={onMoveTap}
+          onDoubleTap={onMoveDoubleTap}
+          onDoubleTapHoldChange={onMoveHoldChange}
+          radius={radius}
+        />
       </div>
       <div style={{pointerEvents: 'auto'}}>
-        <Joystick label="LOOK" onUpdate={onLook} radius={radius} />
+        <Joystick
+          label="LOOK"
+          onUpdate={onLook}
+          onTap={onLookTap}
+          onDoubleTap={onLookDoubleTap}
+          onDoubleTapHoldChange={onLookHoldChange}
+          radius={radius}
+        />
       </div>
     </div>
   )

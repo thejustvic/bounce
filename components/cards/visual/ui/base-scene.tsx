@@ -146,10 +146,6 @@ export const BasicScene = observer(
 
     return (
       <TwWrapper $isVisualTab={Boolean(visualTab)}>
-        <div className={isReady.value ? '' : 'opacity-0 pointer-events-none'}>
-          <ButtonsAboveCanvas />
-          <JoysticksAboveCanvas moveData={moveData} lookData={lookData} />
-        </div>
         <div className="absolute inset-0">
           <Canvas>
             <Suspense fallback={null}>
@@ -165,6 +161,10 @@ export const BasicScene = observer(
             </Suspense>
           </Canvas>
           <DomCanvasLoader />
+        </div>
+        <div className={isReady.value ? '' : 'opacity-0 pointer-events-none'}>
+          <ButtonsAboveCanvas />
+          <JoysticksAboveCanvas moveData={moveData} lookData={lookData} />
         </div>
         {!isMobile && isReady.value && !globalState.is3DSceneLocked && (
           <CrosshairDot />
@@ -214,16 +214,54 @@ interface JoysticksProps {
   lookData: RefObject<Vector2>
 }
 
-const JoysticksAboveCanvas = ({moveData, lookData}: JoysticksProps) => {
-  if (!isMobile) {
-    return null
+const JoysticksAboveCanvas = observer(
+  ({moveData, lookData}: JoysticksProps) => {
+    const [globalState, globalStore] = useGlobalStore()
+    const changePlayerView = () => {
+      globalStore.setPlayerView(
+        globalState.playerView === 'first' ? 'third' : 'first'
+      )
+    }
+    if (!isMobile) {
+      return null
+    }
+    return (
+      <DualJoysticks
+        onMove={v => (moveData.current = v)}
+        onLook={v => (lookData.current = v)}
+        onLookTap={simulateSingleSpacebar}
+        onMoveDoubleTap={simulateDoubleSpacebar}
+        onLookDoubleTap={changePlayerView}
+      />
+    )
   }
-  return (
-    <DualJoysticks
-      onMove={v => (moveData.current = v)}
-      onLook={v => (lookData.current = v)}
-    />
-  )
+)
+
+const triggerSpacebarPress = () => {
+  const eventOptions: KeyboardEventInit = {
+    key: ' ',
+    code: 'Space',
+    keyCode: 32,
+    which: 32,
+    bubbles: true,
+    cancelable: true
+  }
+
+  document.dispatchEvent(new KeyboardEvent('keydown', eventOptions))
+  setTimeout(() => {
+    document.dispatchEvent(new KeyboardEvent('keyup', eventOptions))
+  }, 50)
+}
+
+export const simulateSingleSpacebar = () => {
+  triggerSpacebarPress()
+}
+
+export const simulateDoubleSpacebar = () => {
+  triggerSpacebarPress()
+  setTimeout(() => {
+    triggerSpacebarPress()
+  }, 100)
 }
 
 const TwEnterButton = tw(Button)`

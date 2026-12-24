@@ -138,7 +138,6 @@ export const useCharacterLogic = (
   const smoothedCarYaw = useRef(!isThirdPersonView ? Math.PI : 0)
 
   const driverLookOffset = useRef({yaw: 0, pitch: 0})
-  const _prevEuler = useMemo(() => new Euler(), [])
 
   const currentSpeed = useRef(0)
   const currentSteer = useRef(0)

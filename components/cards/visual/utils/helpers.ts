@@ -161,6 +161,11 @@ export const usePlayerControls = ({
     }
 
     const handleMouseDown = (e: MouseEvent): void => {
+      // Якщо клікнули не напряму по тегу <canvas> (наприклад, по джойстику або кнопці UI) — ігноруємо
+      if ((e.target as HTMLElement)?.tagName !== 'CANVAS') {
+        return
+      }
+
       if (is3DSceneLocked) {
         return
       }
@@ -176,6 +181,10 @@ export const usePlayerControls = ({
     }
 
     const handleMouseUp = (e: MouseEvent): void => {
+      // Якщо клікнули не напряму по тегу <canvas> (наприклад, по джойстику або кнопці UI) — ігноруємо
+      if ((e.target as HTMLElement)?.tagName !== 'CANVAS') {
+        return
+      }
       if (is3DSceneLocked) {
         return
       }
