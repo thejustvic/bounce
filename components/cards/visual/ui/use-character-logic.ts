@@ -10,7 +10,7 @@ import {updateModelForwardCamera} from '../components/update-model-forward-camer
 import {usePlayerControls} from '../utils/helpers'
 import {useCarEngineSound} from './use-car-engine-sound'
 
-const CAMERA_AUTO_CENTER_DELAY = 2.0 // time in seconds until alignment begins
+const CAMERA_AUTO_CENTER_DELAY = 1.0 // time in seconds until alignment begins
 const CAMERA_AUTO_CENTER_SPEED = 2.0 // alignment turn speed (1.0 = very smooth, 4.0 = fast)
 const CAMERA_DEFAULT_PITCH_CAR = -0.25 // high view from above (~14°)
 
@@ -65,6 +65,7 @@ interface CharacterLogicProps {
     headPoint: HeadPointType
     jumpForce: number
     playerSize: PlayerSizeType[number]
+    isPlayerAutoCenterCamera: boolean
   }
 }
 
@@ -101,7 +102,8 @@ export const useCharacterLogic = (
     speed,
     headPoint,
     jumpForce,
-    playerSize
+    playerSize,
+    isPlayerAutoCenterCamera
   } = characteristics
   const isVehicle = playerSize === 'car' || playerSize === 'sleigh'
   const {updateEngineSound} = useCarEngineSound(
@@ -132,6 +134,7 @@ export const useCharacterLogic = (
   const smoothedFocusPoint = useRef(new Vector3())
   const isFocusInitialized = useRef(false)
   const currentCamDist = useRef<number | null>(null)
+  const lockedReverseYaw = useRef<number | null>(null)
 
   // Math.PI for that the movement and first-person logic immediately know that the vehicle is facing forward
   const carYaw = useRef(!isThirdPersonView ? Math.PI : 0)
@@ -304,27 +307,86 @@ export const useCharacterLogic = (
           Math.min(angleView, _tempEuler.x)
         )
 
-        const isDriving = Math.abs(currentSpeed.current) > 0.5
-        if (hasMouseInput || !isDriving) {
+        const forwardInput = isMobile
+          ? moveData.current.y
+          : Number(controls.forward) - Number(controls.backward)
+        const sideInput = isMobile
+          ? moveData.current.x
+          : Number(controls.right) - Number(controls.left)
+
+        const isMovingPedestrian =
+          !isVehicle &&
+          isThirdPersonView &&
+          isPlayerAutoCenterCamera &&
+          (Math.abs(forwardInput) > 0.1 || Math.abs(sideInput) > 0.1)
+
+        const isDriving = isVehicle && Math.abs(currentSpeed.current) > 0.5
+        const shouldAutoCenter = isDriving || isMovingPedestrian
+
+        if (hasMouseInput || !shouldAutoCenter) {
           cameraIdleTimer.current = 0
+          lockedReverseYaw.current = null
         } else {
           cameraIdleTimer.current += delta
         }
 
         if (
-          isVehicle &&
-          isDriving &&
+          shouldAutoCenter &&
           cameraIdleTimer.current >= CAMERA_AUTO_CENTER_DELAY
         ) {
           const smoothAlign = 1 - Math.exp(-CAMERA_AUTO_CENTER_SPEED * delta)
-          const targetCamYaw = carYaw.current + Math.PI
-          const diffYaw = Math.atan2(
-            Math.sin(targetCamYaw - _tempEuler.y),
-            Math.cos(targetCamYaw - _tempEuler.y)
-          )
-          _tempEuler.y += diffYaw * smoothAlign
-          _tempEuler.x +=
-            (CAMERA_DEFAULT_PITCH_CAR - _tempEuler.x) * smoothAlign
+
+          if (isVehicle) {
+            const targetCamYaw = carYaw.current + Math.PI
+            const diffYaw = Math.atan2(
+              Math.sin(targetCamYaw - _tempEuler.y),
+              Math.cos(targetCamYaw - _tempEuler.y)
+            )
+            _tempEuler.y += diffYaw * smoothAlign
+            _tempEuler.x +=
+              (CAMERA_DEFAULT_PITCH_CAR - _tempEuler.x) * smoothAlign
+          } else {
+            // Якщо почали йти назад — фіксуємо кут на 180° один раз, щоб камера облетіла персонажа
+            if (forwardInput < -0.2 && lockedReverseYaw.current === null) {
+              lockedReverseYaw.current = _tempEuler.y + Math.PI
+            } else if (forwardInput > 0.1) {
+              // Щойно перейшли на рух вперед — повертаємося до звичайного стеження за швидкістю
+              lockedReverseYaw.current = null
+            }
+
+            if (lockedReverseYaw.current !== null) {
+              const diffYaw = Math.atan2(
+                Math.sin(lockedReverseYaw.current - _tempEuler.y),
+                Math.cos(lockedReverseYaw.current - _tempEuler.y)
+              )
+              _tempEuler.y += diffYaw * smoothAlign
+
+              // Коли камера майже довернула на 180°, знімаємо фіксацію
+              if (Math.abs(diffYaw) < 0.05) {
+                lockedReverseYaw.current = null
+              }
+            } else {
+              const vel = body.linvel()
+              const horizSpeed = Math.hypot(vel.x, vel.z)
+
+              if (horizSpeed > 0.2) {
+                const moveWorldYaw = Math.atan2(vel.x, vel.z)
+                const targetCamYaw = moveWorldYaw + Math.PI
+
+                const diffYaw = Math.atan2(
+                  Math.sin(targetCamYaw - _tempEuler.y),
+                  Math.cos(targetCamYaw - _tempEuler.y)
+                )
+
+                const sideFactor = forwardInput > 0.2 ? 1.0 : 0.45
+                _tempEuler.y += diffYaw * smoothAlign * sideFactor
+              }
+            }
+
+            const defaultPedestrianPitch = isMobile ? -0.1 : 0.05
+            _tempEuler.x +=
+              (defaultPedestrianPitch - _tempEuler.x) * smoothAlign
+          }
         }
 
         camera.quaternion.setFromEuler(_tempEuler)

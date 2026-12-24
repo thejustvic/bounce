@@ -289,9 +289,8 @@ const TwExit = tw.div`
   text-neutral-400
 `
 
-const TwChangeView = tw.div`
+const TwChangeViewParameter = tw.div`
   absolute
-  mt-10
   ml-2
   z-10
   text-neutral-400
@@ -359,6 +358,10 @@ const ButtonsAboveCanvas = observer(() => {
   const [state] = useGlobalStore()
 
   const view = `${state.playerView}-person view`
+  const isVehicle = state.playerSize === 'car' || state.playerSize === 'sleigh'
+  const autoCenterCameraText = state.playerAutoCenterCamera
+    ? 'Press B to disable automatic camera centering.'
+    : 'Press B to enable automatic camera centering.'
 
   if (isMobile) {
     return <GameModeInfo />
@@ -373,7 +376,22 @@ const ButtonsAboveCanvas = observer(() => {
   ) : (
     <>
       <TwExit>Press ESC to exit {view}.</TwExit>
-      <TwChangeView>Press V to change view.</TwChangeView>
+      {!isVehicle ? (
+        <>
+          <TwChangeViewParameter className="mt-10">
+            {autoCenterCameraText}
+          </TwChangeViewParameter>
+          <TwChangeViewParameter className="mt-17">
+            Press V to change view.
+          </TwChangeViewParameter>
+        </>
+      ) : (
+        <>
+          <TwChangeViewParameter className="mt-10">
+            Press V to change view.
+          </TwChangeViewParameter>
+        </>
+      )}
       <GameModeInfo />
     </>
   )

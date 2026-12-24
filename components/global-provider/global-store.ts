@@ -43,6 +43,7 @@ interface State {
   selectedVisualMode: CardVisualType[number] | undefined
   playerSize: PlayerSizeType[number]
   playerView: PlayerViewType[number]
+  playerAutoCenterCamera: boolean
   isVisualModalFromRightDrawerOpen?: boolean
   eggsTotalCount: number
   eggsLeftToCollect: number
@@ -79,6 +80,7 @@ export class GlobalStore {
     selectedVisualMode: undefined,
     playerSize: 'human',
     playerView: isMobile ? 'first' : 'third',
+    playerAutoCenterCamera: true,
     isVisualModalFromRightDrawerOpen: false,
     eggsTotalCount: 0,
     eggsLeftToCollect: 0,
@@ -260,6 +262,10 @@ export class GlobalStore {
 
   setShadowMapSize = (size: number): void => {
     this.state.shadowMapSize = size
+  }
+
+  setPlayerAutoCenterCamera = (value: boolean): void => {
+    this.state.playerAutoCenterCamera = value
   }
 }
 

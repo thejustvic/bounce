@@ -57,6 +57,7 @@ export const BaseCharacter = observer(
     const is3DSceneLocked = globalState.is3DSceneLocked
     const playerSize = globalState.playerSize
     const isThirdPersonView = globalState.playerView === 'third'
+    const isPlayerAutoCenterCamera = globalState.playerAutoCenterCamera
 
     const initialRotation = useMemo<[number, number, number]>(
       () => [
@@ -128,7 +129,8 @@ export const BaseCharacter = observer(
           isThirdPersonView
         }),
         jumpForce: getJumpForce(playerSize),
-        playerSize
+        playerSize,
+        isPlayerAutoCenterCamera
       }
     })
 

@@ -99,6 +99,15 @@ const usePersonViewToggle = () => {
             globalState.playerView === 'first' ? 'third' : 'first'
           )
         }
+        if (e.code === 'KeyB') {
+          if (globalState.is3DSceneLocked) {
+            return
+          }
+          globalStore.setPlayerAutoCenterCamera(
+            (globalState.playerAutoCenterCamera =
+              !globalState.playerAutoCenterCamera)
+          )
+        }
       }
     },
     id,
