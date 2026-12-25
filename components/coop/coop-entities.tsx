@@ -1,5 +1,6 @@
 import {useCoopStore} from '@/components/coop/coop-store'
 import {observer} from 'mobx-react-lite'
+import {Suspense} from 'react'
 import {CoopPlayerMesh} from './coop-player-mesh'
 
 export const CoopEntities = observer(() => {
@@ -10,7 +11,9 @@ export const CoopEntities = observer(() => {
       {Object.values(coopState.players)
         .filter(player => player.isSynced)
         .map(player => (
-          <CoopPlayerMesh key={player.userId} player={player} />
+          <Suspense key={player.userId} fallback={null}>
+            <CoopPlayerMesh player={player} />
+          </Suspense>
         ))}
     </>
   )

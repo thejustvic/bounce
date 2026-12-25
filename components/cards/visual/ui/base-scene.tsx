@@ -375,7 +375,7 @@ const ButtonsAboveCanvas = observer(() => {
           <GameModeInfo />
           <RoomHud />
         </TwRoomHud>
-        <CoopDebugPanel />
+        {/* <CoopDebugPanel /> */}
       </>
     )
   }
@@ -388,7 +388,7 @@ const ButtonsAboveCanvas = observer(() => {
       <TwRoomHud>
         <RoomHud />
       </TwRoomHud>
-      <CoopDebugPanel />
+      {/* <CoopDebugPanel /> */}
     </>
   ) : (
     <>
@@ -413,7 +413,7 @@ const ButtonsAboveCanvas = observer(() => {
       <TwRoomHud>
         <RoomHud />
       </TwRoomHud>
-      <CoopDebugPanel />
+      {/* <CoopDebugPanel /> */}
     </>
   )
 })
