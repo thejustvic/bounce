@@ -11,6 +11,16 @@ import {getPlayerStartPosition} from '../cards/visual/utils/helpers'
 const round2 = (n: number) => Math.round(n * 100) / 100
 const round3 = (n: number) => Math.round(n * 1000) / 1000
 
+export interface CoopDebugInfo {
+  roomId: string | null
+  userId: string
+  status: string
+  channelState: string | null
+  error: string | null
+  reconnectAttempts: number
+  updatedAt: string
+}
+
 // 1. Легкий пакет руху фігури (без board і placedCats — ~80 байтів)
 export interface TetrominoMovePayload {
   seedKey: string
@@ -94,6 +104,7 @@ interface CoopState {
   myIsAfk: boolean
   players: Record<string, CoopPlayer>
   tetrominoGames: Record<string, TetrominoSyncPayload>
+  debugInfo: CoopDebugInfo
 }
 
 interface ConnectArgs {
@@ -111,7 +122,16 @@ export class CoopStore {
     isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
     myIsAfk: false,
     players: {},
-    tetrominoGames: {}
+    tetrominoGames: {},
+    debugInfo: {
+      roomId: null,
+      userId: '',
+      status: 'IDLE',
+      channelState: null,
+      error: null,
+      reconnectAttempts: 0,
+      updatedAt: new Date().toISOString()
+    }
   }
 
   // a standard Map outside of 'makeAutoObservable' — 0 re-renders when coordinates and actions are updated
@@ -139,6 +159,7 @@ export class CoopStore {
   constructor(userId: string, userName: string) {
     this.myUserId = userId
     this.myName = userName
+    this.state.debugInfo.userId = userId
     makeAutoObservable(this, {
       liveTransforms: false
     })
@@ -745,7 +766,19 @@ export class CoopStore {
           this.broadcastRawTetrominoState(game)
         }
       })
-      .subscribe(async status => {
+      .subscribe(async (status, err) => {
+        runInAction(() => {
+          this.state.debugInfo = {
+            roomId,
+            userId: this.myUserId,
+            status,
+            channelState: this.channel?.state ?? null,
+            error: err ? `${err.name}: ${err.message}` : null,
+            reconnectAttempts: this.reconnectAttempts,
+            updatedAt: new Date().toISOString()
+          }
+        })
+
         if (status === 'SUBSCRIBED') {
           this.reconnectAttempts = 0
           if (this.connectWatchdogTimer) {

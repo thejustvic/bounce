@@ -19,7 +19,8 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useRef
+  useRef,
+  useState
 } from 'react'
 import {isMobile} from 'react-device-detect'
 import {Lighting} from '../components/lights'
@@ -374,6 +375,7 @@ const ButtonsAboveCanvas = observer(() => {
           <GameModeInfo />
           <RoomHud />
         </TwRoomHud>
+        <CoopDebugPanel />
       </>
     )
   }
@@ -386,6 +388,7 @@ const ButtonsAboveCanvas = observer(() => {
       <TwRoomHud>
         <RoomHud />
       </TwRoomHud>
+      <CoopDebugPanel />
     </>
   ) : (
     <>
@@ -410,6 +413,7 @@ const ButtonsAboveCanvas = observer(() => {
       <TwRoomHud>
         <RoomHud />
       </TwRoomHud>
+      <CoopDebugPanel />
     </>
   )
 })
@@ -474,7 +478,9 @@ export const RoomHud = observer(() => {
         role="button"
         className="btn btn-sm bg-base-100/80 backdrop-blur gap-2 flex items-center"
       >
-        <span className="status status-success" />
+        <span
+          className={`${coopState.isConnected ? 'status status-success' : 'status status-error'}`}
+        />
         <span>grove street: {totalCount}</span>
       </div>
 
@@ -524,6 +530,70 @@ export const RoomHud = observer(() => {
           </ul>
         </div>
       </div>
+    </div>
+  )
+})
+
+export const CoopDebugPanel = observer(function CoopDebugPanel() {
+  const [coopState] = useCoopStore()
+  const [isOpen, setIsOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const diagnosticPayload = {
+    isConnected: coopState.isConnected,
+    isOnline: coopState.isOnline,
+    ...coopState.debugInfo,
+    playersCount: Object.keys(coopState.players).length,
+    playerIds: Object.keys(coopState.players),
+    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'ssr'
+  }
+
+  const jsonString = JSON.stringify(diagnosticPayload, null, 2)
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(jsonString)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+
+  return (
+    <div
+      className="
+  p-1
+  mt-2
+  text-pretty
+  absolute
+  z-10
+  font-bold
+  py-0 top-10 right-3 font-mono text-xs"
+    >
+      <button
+        type="button"
+        onClick={() => setIsOpen(prev => !prev)}
+        className="rounded border border-white/20 bg-black/70 px-2.5 py-1 text-white/80 backdrop-blur-sm hover:bg-black/90"
+      >
+        {isOpen ? '✕ Close Debug' : `⚙ Net: ${coopState.debugInfo.status}`}
+      </button>
+
+      {isOpen && (
+        <div className="mt-2 max-w-[90vw] rounded-lg border border-white/20 bg-black/85 p-3 text-emerald-300 shadow-xl backdrop-blur-md sm:max-w-md">
+          <div className="mb-2 flex items-center justify-between border-b border-white/10 pb-1.5">
+            <span className="font-semibold text-white">
+              Realtime Diagnostics
+            </span>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="rounded bg-white/10 px-2 py-0.5 text-[11px] text-white hover:bg-white/20"
+            >
+              {copied ? 'Copied!' : 'Copy JSON'}
+            </button>
+          </div>
+          <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all text-[11px] leading-relaxed">
+            {jsonString}
+          </pre>
+        </div>
+      )}
     </div>
   )
 })
