@@ -535,7 +535,7 @@ export const RoomHud = observer(() => {
 })
 
 export const CoopDebugPanel = observer(function CoopDebugPanel() {
-  const [coopState] = useCoopStore()
+  const [coopState, coopStore] = useCoopStore()
   const [isOpen, setIsOpen] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -543,8 +543,14 @@ export const CoopDebugPanel = observer(function CoopDebugPanel() {
     isConnected: coopState.isConnected,
     isOnline: coopState.isOnline,
     ...coopState.debugInfo,
-    playersCount: Object.keys(coopState.players).length,
-    playerIds: Object.keys(coopState.players),
+    totalPlayersInRoom: coopStore.roomSummary.totalCount,
+    remotePlayersCount: Object.keys(coopState.players).length,
+    players: coopStore.roomSummary.players.map(p => ({
+      id: p.userId,
+      name: p.name,
+      isMe: p.isMe,
+      isSynced: p.isSynced
+    })),
     userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'ssr'
   }
 
