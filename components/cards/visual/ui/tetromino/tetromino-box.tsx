@@ -70,7 +70,7 @@ export const TetrominoBox = observer(function TetrominoBox({
   const createCatId = () =>
     `cat-${countRef.current++}-${Math.random().toString(36).slice(2, 6)}`
 
-  // 2. А для генератора фігур змішуємо seedKey + унікальний токен завантаження сторінки,
+  // для генератора фігур змішуємо seedKey + унікальний токен завантаження сторінки,
   // щоб при кожному перезавантаженні (F5) або RESET випадала нова послідовність:
   const rng = useMemo(() => {
     const sessionSalt =
@@ -112,37 +112,46 @@ export const TetrominoBox = observer(function TetrominoBox({
     pivotX: number
     pivotY: number
   }>(() => ({
-    id: 'cat-0',
+    id: `cat-0-${Math.random().toString(36).slice(2, 6)}`,
     type: nextType(),
     rotation: 0,
     pivotX: 5,
     pivotY: BOARD_HEIGHT - 1
   }))
 
-  const placedCatsRef = useRef(placedCats)
-  placedCatsRef.current = placedCats
-
-  useEffect(() => {
-    if (!coopStore.state.isConnected) {
-      return
-    }
-
-    coopStore.requestTetrominoState(seedKey)
-
-    // Контрольний повторний запит через 600 мс, якщо канал Supabase ще прогрівався при вході
-    const retryTimer = setTimeout(() => {
-      if (!hasInitialSyncedRef.current) {
-        coopStore.requestTetrominoState(seedKey)
-      }
-    }, 600)
-
-    return () => clearTimeout(retryTimer)
-  }, [coopState.isConnected, seedKey, coopStore])
-
   const hasInitialSyncedRef = useRef(false)
+
+  // збирає всі актуальні стани в один ref для безпечного доступу з useFrame та keydown
+  const gameStateRef = useRef({
+    placedCats,
+    active,
+    board,
+    nextPieceType,
+    score,
+    bestScore,
+    speedMultiplier,
+    showGhost,
+    isPaused,
+    isGameOver
+  })
+
+  // оновлює посилання на кожному рендері (це синхронно і безкоштовно)
+  gameStateRef.current = {
+    placedCats,
+    active,
+    board,
+    nextPieceType,
+    score,
+    bestScore,
+    speedMultiplier,
+    showGhost,
+    isPaused,
+    isGameOver
+  }
 
   // 1. Якщо ми НЕ активний гравець (спостерігаємо або коробка вільна, але на паузі) —
   // синхронізуємо локальний стан із даними, що прийшли по мережі від активного гравця
+  // 1. Синхронізація локального стану з даними, що прийшли по мережі
   useEffect(() => {
     if (!syncedGame) {
       return
@@ -152,6 +161,12 @@ export const TetrominoBox = observer(function TetrominoBox({
     const isControlledByOther =
       syncedGame.ownerId !== null &&
       syncedGame.ownerId !== coopStore.currentUserId
+
+    // Якщо коробкою керує інший гравець — примусово переходимо в режим спостерігача
+    if (isControlledByOther && !isPaused) {
+      setIsPaused(true)
+      onActiveChange?.(false)
+    }
 
     const isRemoteGameOver =
       syncedGame.ownerId === null && syncedGame.isGameOver
@@ -164,10 +179,12 @@ export const TetrominoBox = observer(function TetrominoBox({
       syncedGame.ownerId === null &&
       (syncedGame.placedCats.length > 0 || syncedGame.score > 0)
 
+    // Приймаємо віддалену паузу, тільки якщо ми самі зараз НЕ граємо
     const isRemotePause =
       syncedGame.ownerId === null &&
       syncedGame.isPaused &&
-      syncedGame.updatedAt > lastSoundTimestampRef.current
+      isPaused &&
+      syncedGame.active?.id !== gameStateRef.current.active.id // перевіряє, що пакет паузи прийшов не від нас
 
     if (
       !isControlledByOther &&
@@ -202,12 +219,7 @@ export const TetrominoBox = observer(function TetrominoBox({
     setShowGhost(syncedGame.showGhost)
     setIsGameOver(syncedGame.isGameOver)
 
-    // Якщо інший гравець зараз грає — локально ми в режимі спостерігача (isPaused = true)
-    if (syncedGame.ownerId) {
-      setIsPaused(true)
-    }
-
-    // Відтворюємо звуки дій активного гравця для глядачів
+    // Відтворюємо звуки дій активного гравця для глядачів (тільки коли є soundEvent)
     if (
       syncedGame.soundEvent &&
       syncedGame.updatedAt > lastSoundTimestampRef.current
@@ -221,13 +233,14 @@ export const TetrominoBox = observer(function TetrominoBox({
         catSound.playMeow(syncedGame.meowLines ?? 1)
       }
     }
-  }, [syncedGame, syncedGame?.updatedAt, coopStore.currentUserId, isGameOver])
-
-  const activeRef = useRef(active)
-  activeRef.current = active
-
-  const boardRef = useRef(board)
-  boardRef.current = board
+  }, [
+    syncedGame,
+    syncedGame?.updatedAt,
+    coopStore.currentUserId,
+    isGameOver,
+    isPaused,
+    onActiveChange
+  ])
 
   // Чи має поточний гравець активне керування коробкою (isActive === true)
   const isController = !isPaused && !isLockedByOther
@@ -253,17 +266,18 @@ export const TetrominoBox = observer(function TetrominoBox({
     if (isLockedByOther) {
       return
     }
+    const snap = gameStateRef.current
     coopStore.sendTetrominoState({
       seedKey,
-      placedCats: overrides?.placedCats ?? placedCats,
-      active: overrides?.active ?? activeRef.current,
-      nextPieceType: overrides?.nextPieceType ?? nextPieceType,
-      score: overrides?.score ?? score,
-      bestScore: overrides?.bestScore ?? bestScore,
-      speedMultiplier: overrides?.speedMultiplier ?? speedMultiplier,
-      showGhost: overrides?.showGhost ?? showGhost,
-      isPaused: overrides?.isPaused ?? isPaused,
-      isGameOver: overrides?.isGameOver ?? isGameOver,
+      placedCats: overrides?.placedCats ?? snap.placedCats,
+      active: overrides?.active ?? snap.active,
+      nextPieceType: overrides?.nextPieceType ?? snap.nextPieceType,
+      score: overrides?.score ?? snap.score,
+      bestScore: overrides?.bestScore ?? snap.bestScore,
+      speedMultiplier: overrides?.speedMultiplier ?? snap.speedMultiplier,
+      showGhost: overrides?.showGhost ?? snap.showGhost,
+      isPaused: overrides?.isPaused ?? snap.isPaused,
+      isGameOver: overrides?.isGameOver ?? snap.isGameOver,
       soundEvent: overrides?.soundEvent ?? null,
       meowLines: overrides?.meowLines,
       releaseControl: overrides?.releaseControl,
@@ -271,35 +285,56 @@ export const TetrominoBox = observer(function TetrominoBox({
     })
   }
 
-  // Гравітація падіння котиків — працює ТІЛЬКИ у гравця з isActive === true
-  useFrame((_, delta) => {
-    if (!isController || globalState.is3DSceneLocked) {
+  // Якщо ми активний гравець і щойно відновилося підключення після обриву —
+  // відправляємо актуальний стан дошки іншим гравцям у кімнаті
+  useEffect(() => {
+    if (coopState.isConnected && isController) {
+      broadcastSnapshot({
+        placedCats: gameStateRef.current.placedCats,
+        active: gameStateRef.current.active
+      })
+    }
+  }, [coopState.isConnected, isController])
+
+  // при повторному підключенні (isConnected перейшов із false в true) завжди актуалізує стан дошки, якщо ви не є поточним контролером
+  useEffect(() => {
+    if (!coopState.isConnected || isController) {
       return
     }
 
-    dropTimerRef.current += delta * speedMultiplier
-    if (dropTimerRef.current >= 1.5) {
-      dropTimerRef.current = 0
-      const curr = activeRef.current
-      const currentBoard = boardRef.current
+    coopStore.requestTetrominoState(seedKey)
 
-      if (
-        isValidMove(
-          currentBoard,
-          curr.type,
-          curr.rotation,
-          curr.pivotX,
-          curr.pivotY - 1
-        )
-      ) {
-        const nextActive = {...curr, pivotY: curr.pivotY - 1}
-        setActive(nextActive)
-        coopStore.sendTetrominoMove({seedKey, active: nextActive})
-      } else {
-        lockAndSpawnNext(curr, currentBoard)
+    const retryTimer = setTimeout(() => {
+      if (!isController) {
+        coopStore.requestTetrominoState(seedKey)
       }
+    }, 600)
+
+    return () => clearTimeout(retryTimer)
+  }, [coopState.isConnected, seedKey, coopStore, isController])
+
+  const forcePause = () => {
+    if (gameStateRef.current.isPaused || isLockedByOther) {
+      return
     }
-  })
+    setIsPaused(true)
+    onActiveChange?.(false)
+
+    broadcastSnapshot({
+      placedCats: gameStateRef.current.placedCats,
+      active: gameStateRef.current.active,
+      isPaused: true,
+      releaseControl: true,
+      lastPressedKey: 'KeyP'
+    })
+  }
+
+  // при відкритті меню або переході в AFK коробка автоматично стає на паузу і звільняється для інших
+  useEffect(() => {
+    if (isController && (globalState.is3DSceneLocked || coopState.myIsAfk)) {
+      forcePause()
+    }
+  }, [isController, globalState.is3DSceneLocked, coopState.myIsAfk])
 
   // Слухач клавіші [P] — активує або ставить на паузу (якщо коробка не зайнята іншим)
   useEffect(() => {
@@ -315,7 +350,7 @@ export const TetrominoBox = observer(function TetrominoBox({
 
     window.addEventListener('keydown', onKeyDownPause)
     return () => window.removeEventListener('keydown', onKeyDownPause)
-  }, [globalState.is3DSceneLocked, isLockedByOther, isPaused])
+  }, [globalState.is3DSceneLocked, isLockedByOther])
 
   // Слухач ігрових клавіш (I / J / K / L / M) — активний ТІЛЬКИ коли isController === true
   useEffect(() => {
@@ -348,13 +383,44 @@ export const TetrominoBox = observer(function TetrominoBox({
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isController, globalState.is3DSceneLocked, board])
+  }, [isController, globalState.is3DSceneLocked])
+
+  // Гравітація падіння котиків — працює ТІЛЬКИ у гравця з isActive === true
+  useFrame((_, delta) => {
+    if (!isController || globalState.is3DSceneLocked) {
+      return
+    }
+
+    dropTimerRef.current += delta * speedMultiplier
+    if (dropTimerRef.current >= 1.5) {
+      dropTimerRef.current = 0
+      const curr = gameStateRef.current.active
+      const currentBoard = gameStateRef.current.board
+
+      if (
+        isValidMove(
+          currentBoard,
+          curr.type,
+          curr.rotation,
+          curr.pivotX,
+          curr.pivotY - 1
+        )
+      ) {
+        const nextActive = {...curr, pivotY: curr.pivotY - 1}
+        setActive(nextActive)
+        coopStore.sendTetrominoMove({seedKey, active: nextActive})
+      } else {
+        lockAndSpawnNext(curr, currentBoard)
+      }
+    }
+  })
 
   const lockAndSpawnNext = (
     curr: typeof active,
     currentBoard: (string | null)[][],
     pressedKey: string | null = null
   ) => {
+    const snap = gameStateRef.current // завжди свіжі дані, навіть при швидкому спамі KeyM
     const nextBoard = currentBoard.map(row => [...row])
     const cells = getOccupiedCells(
       curr.type,
@@ -387,9 +453,9 @@ export const TetrominoBox = observer(function TetrominoBox({
     }
 
     let finalBoard = nextBoard
-    let finalPlacedCats = [...placedCats, newCat]
-    let finalScore = score
-    let finalBestScore = bestScore
+    let finalPlacedCats = [...snap.placedCats, newCat]
+    let finalScore = snap.score
+    let finalBestScore = snap.bestScore
     let soundEvent: 'drop' | 'meow' = 'drop'
 
     if (fullRowIndices.length > 0) {
@@ -401,13 +467,13 @@ export const TetrominoBox = observer(function TetrominoBox({
       )
       finalBoard = [...survivingRows, ...emptyTopRows]
 
-      finalScore = score + fullRowIndices.length * 100
-      if (finalScore > bestScore) {
+      finalScore = snap.score + fullRowIndices.length * 100
+      if (finalScore > snap.bestScore) {
         finalBestScore = finalScore
         localStorage.setItem(STORAGE_KEY, String(finalBestScore))
       }
 
-      finalPlacedCats = [...placedCats, newCat]
+      finalPlacedCats = [...snap.placedCats, newCat]
         .map(cat => {
           const updatedCells: [number, number][] = cat.cells
             .filter(([, row]) => !fullSet.has(row))
@@ -441,7 +507,7 @@ export const TetrominoBox = observer(function TetrominoBox({
     setScore(finalScore)
     setBestScore(finalBestScore)
 
-    const spawnType = nextPieceType
+    const spawnType = snap.nextPieceType
     const upcomingType = nextType()
     setNextPieceType(upcomingType)
 
@@ -513,10 +579,10 @@ export const TetrominoBox = observer(function TetrominoBox({
     if (!isController || globalState.is3DSceneLocked) {
       return
     }
-    const curr = activeRef.current
+    const curr = gameStateRef.current.active
     if (
       isValidMove(
-        boardRef.current,
+        gameStateRef.current.board,
         curr.type,
         curr.rotation,
         curr.pivotX - 1,
@@ -537,10 +603,10 @@ export const TetrominoBox = observer(function TetrominoBox({
     if (!isController || globalState.is3DSceneLocked) {
       return
     }
-    const curr = activeRef.current
+    const curr = gameStateRef.current.active
     if (
       isValidMove(
-        boardRef.current,
+        gameStateRef.current.board,
         curr.type,
         curr.rotation,
         curr.pivotX + 1,
@@ -561,10 +627,10 @@ export const TetrominoBox = observer(function TetrominoBox({
     if (!isController || globalState.is3DSceneLocked) {
       return
     }
-    const curr = activeRef.current
+    const curr = gameStateRef.current.active
     if (
       isValidMove(
-        boardRef.current,
+        gameStateRef.current.board,
         curr.type,
         curr.rotation,
         curr.pivotX,
@@ -586,9 +652,9 @@ export const TetrominoBox = observer(function TetrominoBox({
     if (!isController || globalState.is3DSceneLocked) {
       return
     }
-    const curr = activeRef.current
+    const curr = gameStateRef.current.active
     const kicked = tryRotateWithKick(
-      boardRef.current,
+      gameStateRef.current.board,
       curr.type,
       curr.rotation,
       1,
@@ -612,8 +678,8 @@ export const TetrominoBox = observer(function TetrominoBox({
     if (!isController || globalState.is3DSceneLocked) {
       return
     }
-    const curr = activeRef.current
-    const currentBoard = boardRef.current
+    const curr = gameStateRef.current.active
+    const currentBoard = gameStateRef.current.board
     let dropY = curr.pivotY
     while (
       isValidMove(
@@ -633,18 +699,19 @@ export const TetrominoBox = observer(function TetrominoBox({
     if (globalState.is3DSceneLocked || isLockedByOther) {
       return
     }
-    if (isPaused && !coopStore.canClaimTetromino(seedKey)) {
+    const currentPaused = gameStateRef.current.isPaused
+    if (currentPaused && !coopStore.canClaimTetromino(seedKey)) {
       return
     }
 
-    const nextPaused = !isPaused
+    const nextPaused = !currentPaused
     const nextIsActive = !nextPaused
     setIsPaused(nextPaused)
     onActiveChange?.(nextIsActive)
 
     broadcastSnapshot({
-      placedCats: placedCatsRef.current,
-      active: activeRef.current,
+      placedCats: gameStateRef.current.placedCats,
+      active: gameStateRef.current.active,
       isPaused: nextPaused,
       releaseControl: nextPaused,
       lastPressedKey: 'KeyP'
