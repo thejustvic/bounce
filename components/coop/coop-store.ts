@@ -90,14 +90,25 @@ export interface LivePlayerTransform {
 
 interface CoopState {
   isConnected: boolean
+  isOnline: boolean
   myIsAfk: boolean
   players: Record<string, CoopPlayer>
   tetrominoGames: Record<string, TetrominoSyncPayload>
 }
 
+interface ConnectArgs {
+  roomId: string
+  initialData: {
+    position: [number, number, number]
+    playerSize: PlayerSizeType[number]
+    selectedVisualMode: CardVisualType[number] | undefined
+  }
+}
+
 export class CoopStore {
   state: CoopState = {
     isConnected: false,
+    isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
     myIsAfk: false,
     players: {},
     tetrominoGames: {}
@@ -111,6 +122,13 @@ export class CoopStore {
   private myUserId: string
   private myName: string
   private syncTimers: Record<string, ReturnType<typeof setTimeout>> = {}
+
+  private syncRetryTimers: ReturnType<typeof setTimeout>[] = []
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  private reconnectAttempts = 0
+  private lastConnectArgs: ConnectArgs | null = null
+  private connectWatchdogTimer: ReturnType<typeof setTimeout> | null = null
+  private heartbeatInterval: ReturnType<typeof setInterval> | null = null
 
   private lastSentState:
     | (LivePlayerTransform & {
@@ -126,6 +144,146 @@ export class CoopStore {
     })
   }
 
+  private clearSyncRetryTimers = (): void => {
+    this.syncRetryTimers.forEach(clearTimeout)
+    this.syncRetryTimers = []
+  }
+
+  private scheduleSyncRetries = (): void => {
+    this.clearSyncRetryTimers()
+
+    const delays = [800, 2500, 5000]
+    delays.forEach(delay => {
+      const timer = setTimeout(() => {
+        if (!this.state.isConnected || !this.channel) {
+          return
+        }
+
+        const hasUnsyncedPlayers = Object.values(this.state.players).some(
+          p => !p.isSynced
+        )
+
+        // Якщо ви випали з мережі на 5 секунд, а за цей час інший гравець почав грати в коробку або поставив новий рекорд, після реконекту scheduleSyncRetries() відправить request_room_sync (який оновить координати гравців), але не запитає стан дошки.
+        if (delay === 800) {
+          Object.keys(this.state.tetrominoGames).forEach(seedKey => {
+            this.requestTetrominoState(seedKey)
+          })
+        }
+
+        if (
+          hasUnsyncedPlayers ||
+          Object.keys(this.state.players).length === 0
+        ) {
+          this.channel.send({
+            type: 'broadcast',
+            event: 'request_room_sync',
+            payload: {requesterId: this.myUserId}
+          })
+        }
+      }, delay)
+
+      this.syncRetryTimers.push(timer)
+    })
+  }
+
+  private broadcastMyCurrentState = (): void => {
+    if (!this.lastSentState || !this.state.isConnected) {
+      return
+    }
+    const {
+      position,
+      aimPitch,
+      rotationY,
+      playerSize,
+      isFlying,
+      steer,
+      speed,
+      verticalSpeed,
+      ...actions
+    } = this.lastSentState
+
+    this.sendTransform({
+      position,
+      aimPitch,
+      rotationY,
+      playerSize,
+      isFlying,
+      steer,
+      speed,
+      verticalSpeed,
+      ...actions
+    })
+    this.sendAction(actions)
+  }
+
+  private handleOffline = (): void => {
+    if (this.connectWatchdogTimer) {
+      clearTimeout(this.connectWatchdogTimer)
+      this.connectWatchdogTimer = null
+    }
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval)
+      this.heartbeatInterval = null
+    }
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
+    this.clearSyncRetryTimers()
+
+    runInAction(() => {
+      this.state.isOnline = false
+      this.state.isConnected = false
+    })
+  }
+
+  private handleOnline = (): void => {
+    runInAction(() => {
+      this.state.isOnline = true
+    })
+
+    if (this.lastConnectArgs) {
+      if (this.reconnectTimer) {
+        clearTimeout(this.reconnectTimer)
+        this.reconnectTimer = null
+      }
+      this.reconnectAttempts = 0
+
+      if (this.channel) {
+        this.supabase.removeChannel(this.channel)
+        this.channel = null
+      }
+
+      this.connect(
+        this.lastConnectArgs.roomId,
+        this.lastConnectArgs.initialData
+      )
+    }
+  }
+
+  private triggerReconnect = (): void => {
+    if (!this.lastConnectArgs || !this.state.isOnline || this.reconnectTimer) {
+      return
+    }
+
+    const delay = Math.min(1500 * Math.pow(1.5, this.reconnectAttempts), 10000)
+    this.reconnectAttempts++
+
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null
+      if (this.lastConnectArgs && this.state.isOnline) {
+        if (this.channel) {
+          this.supabase.removeChannel(this.channel)
+          this.channel = null
+        }
+        this.connect(
+          this.lastConnectArgs.roomId,
+          this.lastConnectArgs.initialData
+        )
+      }
+    }, delay)
+  }
+
   connect = (
     roomId: string,
     initialData: {
@@ -134,6 +292,21 @@ export class CoopStore {
       selectedVisualMode: CardVisualType[number] | undefined
     }
   ): (() => void) => {
+    this.lastConnectArgs = {roomId, initialData}
+
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
+    this.clearSyncRetryTimers()
+
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.handleOnline)
+      window.removeEventListener('offline', this.handleOffline)
+      window.addEventListener('online', this.handleOnline)
+      window.addEventListener('offline', this.handleOffline)
+    }
+
     this.lastSentState = {
       position: getPlayerStartPosition(
         initialData.selectedVisualMode,
@@ -151,13 +324,47 @@ export class CoopStore {
       isSitting: false,
       isPreparingJump: false,
       is3DSceneLocked: true,
-      isAfk: false,
+      isAfk: this.state.myIsAfk,
       playerSize: initialData.playerSize
     }
+
+    if (this.channel) {
+      this.supabase.removeChannel(this.channel)
+      this.channel = null
+    }
+
+    // Якщо стався «тихий» обрив і triggerReconnect() перезапустив connect(), у this.state.players могли залишитися «привиди» гравців, які вийшли з кімнати саме під час вашого розриву
+    this.liveTransforms.clear()
 
     this.channel = this.supabase.channel(`coop:${roomId}`, {
       config: {presence: {key: this.myUserId}}
     })
+
+    // 1. Страховка, якщо .subscribe() завис і не відповів за 7 секунд
+    if (this.connectWatchdogTimer) {
+      clearTimeout(this.connectWatchdogTimer)
+    }
+    this.connectWatchdogTimer = setTimeout(() => {
+      if (!this.state.isConnected && this.state.isOnline) {
+        this.triggerReconnect()
+      }
+    }, 7000)
+
+    // 2. Перевірка реального стану сокета раз на 10 секунд («тихий» обрив)
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval)
+    }
+    this.heartbeatInterval = setInterval(() => {
+      if (!this.state.isOnline || !this.lastConnectArgs) {
+        return
+      }
+      if (this.channel?.state !== 'joined') {
+        runInAction(() => {
+          this.state.isConnected = false
+        })
+        this.triggerReconnect()
+      }
+    }, 10000)
 
     this.channel
       .on('presence', {event: 'sync'}, () => {
@@ -181,7 +388,8 @@ export class CoopStore {
                   userId: p.userId,
                   name: p.name,
                   playerSize: p.playerSize,
-                  isSynced: false
+                  isSynced: false,
+                  isAfk: Boolean(p.isAfk ?? false)
                 }
 
                 // initialize the initial coordinates in liveTransforms
@@ -256,31 +464,7 @@ export class CoopStore {
           p => p.userId !== this.myUserId
         )
         if (someoneElseJoined) {
-          if (this.lastSentState) {
-            const {
-              position,
-              aimPitch,
-              rotationY,
-              playerSize,
-              isFlying,
-              steer,
-              speed,
-              verticalSpeed,
-              ...actions
-            } = this.lastSentState
-            this.sendTransform({
-              position,
-              aimPitch,
-              rotationY,
-              playerSize,
-              isFlying,
-              steer,
-              speed,
-              verticalSpeed,
-              ...actions
-            })
-            this.sendAction(actions)
-          }
+          this.broadcastMyCurrentState()
           // Визначаємо, чи є поточний клієнт "черговим" для синхронізації ігор на паузі
           const allOnlineIds = [
             this.myUserId,
@@ -298,6 +482,15 @@ export class CoopStore {
             }
           })
         }
+      })
+      .on('broadcast', {event: 'request_room_sync'}, ({payload}) => {
+        if (payload?.requesterId === this.myUserId) {
+          return
+        }
+        const jitter = Math.floor(Math.random() * 150)
+        setTimeout(() => {
+          this.broadcastMyCurrentState()
+        }, jitter)
       })
       .on('broadcast', {event: 'player_move'}, ({payload}) => {
         // write high-frequency data directly to a Map without triggering React re-renders
@@ -336,7 +529,9 @@ export class CoopStore {
         const player = this.state.players[payload.userId]
         if (
           player &&
-          (player.playerSize !== payload.playerSize || !player.isSynced)
+          (player.playerSize !== payload.playerSize ||
+            !player.isSynced ||
+            (payload.isAfk !== undefined && player.isAfk !== payload.isAfk))
         ) {
           if (this.syncTimers[payload.userId]) {
             clearTimeout(this.syncTimers[payload.userId])
@@ -345,6 +540,9 @@ export class CoopStore {
           runInAction(() => {
             player.playerSize = payload.playerSize
             player.isSynced = true
+            if (payload.isAfk !== undefined) {
+              player.isAfk = payload.isAfk
+            }
           })
         }
       })
@@ -448,6 +646,11 @@ export class CoopStore {
       })
       .subscribe(async status => {
         if (status === 'SUBSCRIBED') {
+          this.reconnectAttempts = 0
+          if (this.connectWatchdogTimer) {
+            clearTimeout(this.connectWatchdogTimer)
+            this.connectWatchdogTimer = null
+          }
           runInAction(() => {
             this.state.isConnected = true
           })
@@ -455,15 +658,25 @@ export class CoopStore {
             userId: this.myUserId,
             name: this.myName,
             is3DSceneLocked: true,
-            isAfk: false,
+            isAfk: this.state.myIsAfk,
             position: initialData.position,
             aimPitch: 0,
             rotationY: 0,
             playerSize: initialData.playerSize
           })
+          this.scheduleSyncRetries()
+        } else if (
+          status === 'CHANNEL_ERROR' ||
+          status === 'TIMED_OUT' ||
+          status === 'CLOSED'
+        ) {
+          this.clearSyncRetryTimers()
+          runInAction(() => {
+            this.state.isConnected = false
+          })
+          this.triggerReconnect()
         }
       })
-
     return () => this.disconnect()
   }
 
@@ -491,13 +704,14 @@ export class CoopStore {
     steer: number
     speed: number
     verticalSpeed: number
-    isInteracting: boolean
-    isShooting: boolean
-    isSitting: boolean
-    isPreparingJump: boolean
-    is3DSceneLocked: boolean
-    isAfk: boolean
+    isInteracting?: boolean
+    isShooting?: boolean
+    isSitting?: boolean
+    isPreparingJump?: boolean
+    is3DSceneLocked?: boolean
+    isAfk?: boolean
   }): void => {
+    const resolvedAfk = isAfk ?? this.state.myIsAfk
     this.lastSentState = {
       ...(this.lastSentState ?? {
         isInteracting: false,
@@ -505,7 +719,7 @@ export class CoopStore {
         isSitting: false,
         isPreparingJump: false,
         is3DSceneLocked: true,
-        isAfk: true
+        isAfk: resolvedAfk
       }),
       position,
       aimPitch,
@@ -519,7 +733,7 @@ export class CoopStore {
       ...(isSitting !== undefined && {isSitting}),
       ...(isPreparingJump !== undefined && {isPreparingJump}),
       ...(is3DSceneLocked !== undefined && {is3DSceneLocked}),
-      ...(isAfk !== undefined && {isAfk}),
+      isAfk: resolvedAfk,
       playerSize
     }
     if (!this.state.isConnected) {
@@ -546,7 +760,7 @@ export class CoopStore {
         speed: round2(speed),
         verticalSpeed: round2(verticalSpeed),
         is3DSceneLocked,
-        isAfk
+        isAfk: resolvedAfk
       }
     })
   }
@@ -727,22 +941,40 @@ export class CoopStore {
       g => g.ownerId !== null
     )
 
-    // console.log('tetrominoGames:', toJS(this.state.tetrominoGames))
-
     return {
       isConnected: this.state.isConnected,
+      isOnline: this.state.isOnline,
       totalCount: allPlayers.length,
       players: allPlayers,
-      activeGames // містить ownerId та ownerName
+      activeGames
     }
   }
-
   disconnect = (): void => {
+    this.lastConnectArgs = null
+    if (this.connectWatchdogTimer) {
+      clearTimeout(this.connectWatchdogTimer)
+      this.connectWatchdogTimer = null
+    }
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval)
+      this.heartbeatInterval = null
+    }
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
+    this.clearSyncRetryTimers()
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.handleOnline)
+      window.removeEventListener('offline', this.handleOffline)
+    }
     Object.values(this.syncTimers).forEach(clearTimeout)
     this.syncTimers = {}
     this.liveTransforms.clear()
-    this.channel?.unsubscribe()
-    this.channel = null
+    if (this.channel) {
+      this.supabase.removeChannel(this.channel)
+      this.channel = null
+    }
     runInAction(() => {
       this.state.isConnected = false
       this.state.myIsAfk = false

@@ -438,8 +438,17 @@ const GameModeInfo = observer(() => {
 })
 
 export const RoomHud = observer(() => {
-  const [, coopStore] = useCoopStore()
+  const [coopState, coopStore] = useCoopStore()
   const {isConnected, totalCount, players, activeGames} = coopStore.roomSummary
+
+  if (!coopState.isOnline) {
+    return (
+      <div className="badge badge-error gap-2">
+        <span className="w-2 h-2 rounded-full bg-error-content" />
+        no network
+      </div>
+    )
+  }
 
   if (!isConnected) {
     return (
@@ -492,7 +501,7 @@ export const RoomHud = observer(() => {
                     />
                     <span className="truncate font-medium">
                       {player.name}
-                      {player.isMe && ' (Ви)'}
+                      {player.isMe && ' (you)'}
                     </span>
                   </div>
 
