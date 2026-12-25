@@ -149,7 +149,7 @@ export class CoopStore {
     this.syncRetryTimers = []
   }
 
-  private scheduleSyncRetries = (): void => {
+  private scheduleSyncRetries = (force = false): void => {
     this.clearSyncRetryTimers()
 
     const delays = [800, 2500, 5000]
@@ -163,14 +163,8 @@ export class CoopStore {
           p => !p.isSynced
         )
 
-        // Якщо ви випали з мережі на 5 секунд, а за цей час інший гравець почав грати в коробку або поставив новий рекорд, після реконекту scheduleSyncRetries() відправить request_room_sync (який оновить координати гравців), але не запитає стан дошки.
-        if (delay === 800) {
-          Object.keys(this.state.tetrominoGames).forEach(seedKey => {
-            this.requestTetrominoState(seedKey)
-          })
-        }
-
         if (
+          force ||
           hasUnsyncedPlayers ||
           Object.keys(this.state.players).length === 0
         ) {
@@ -217,24 +211,12 @@ export class CoopStore {
   }
 
   private handleOffline = (): void => {
-    if (this.connectWatchdogTimer) {
-      clearTimeout(this.connectWatchdogTimer)
-      this.connectWatchdogTimer = null
-    }
-    if (this.heartbeatInterval) {
-      clearInterval(this.heartbeatInterval)
-      this.heartbeatInterval = null
-    }
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer)
-      this.reconnectTimer = null
-    }
-    this.clearSyncRetryTimers()
-
+    this.clearAllTimers()
     runInAction(() => {
       this.state.isOnline = false
       this.state.isConnected = false
     })
+    this.releaseRemoteTetrominoLocks()
   }
 
   private handleOnline = (): void => {
@@ -243,10 +225,7 @@ export class CoopStore {
     })
 
     if (this.lastConnectArgs) {
-      if (this.reconnectTimer) {
-        clearTimeout(this.reconnectTimer)
-        this.reconnectTimer = null
-      }
+      this.clearAllTimers()
       this.reconnectAttempts = 0
 
       if (this.channel) {
@@ -284,6 +263,106 @@ export class CoopStore {
     }, delay)
   }
 
+  private releaseRemoteTetrominoLocks = (): void => {
+    runInAction(() => {
+      for (const key in this.state.tetrominoGames) {
+        const game = this.state.tetrominoGames[key]
+        if (game.ownerId && game.ownerId !== this.myUserId) {
+          this.state.tetrominoGames[key] = {
+            ...game,
+            ownerId: null,
+            ownerName: null,
+            isPaused: true
+          }
+        }
+      }
+    })
+  }
+
+  private broadcastOwnedOrFallbackTetrominoes = (): void => {
+    const allOnlineIds = [
+      this.myUserId,
+      ...Object.keys(this.state.players)
+    ].sort()
+    const isFallbackHost = allOnlineIds[0] === this.myUserId
+
+    Object.values(this.state.tetrominoGames).forEach(game => {
+      const shouldSend =
+        game.ownerId === this.myUserId ||
+        (game.ownerId === null && isFallbackHost)
+
+      if (shouldSend) {
+        this.broadcastRawTetrominoState(game)
+      }
+    })
+  }
+
+  private handleVisibilityChange = (): void => {
+    if (
+      document.visibilityState === 'visible' &&
+      this.lastConnectArgs &&
+      this.state.isOnline
+    ) {
+      if (this.channel?.state !== 'joined') {
+        runInAction(() => {
+          this.state.isConnected = false
+        })
+        this.releaseRemoteTetrominoLocks()
+        this.reconnectAttempts = 0 // скидаємо затримку, бо користувач щойно повернувся
+        this.triggerReconnect()
+      } else {
+        // Сокет живий, але за час сну могли пропустити події — оновлюємо стан
+        this.scheduleSyncRetries(true)
+      }
+    }
+  }
+
+  private handlePageHide = (event: PageTransitionEvent): void => {
+    // Миттєво повідомляємо сервер, що гравець вийшов, щоб не чекати таймауту сокета
+    if (this.channel) {
+      void this.channel.untrack()
+    }
+
+    // Якщо сторінка НЕ зберігається в кеш браузера (закриття вкладки), робимо повний disconnect
+    if (!event.persisted) {
+      this.disconnect()
+    } else {
+      // Якщо сторінка йде в bfcache (навігація на iOS), ставимо на паузу без втрати lastConnectArgs
+      this.clearAllTimers()
+      runInAction(() => {
+        this.state.isConnected = false
+      })
+      this.releaseRemoteTetrominoLocks()
+    }
+  }
+
+  private handlePageShow = (event: PageTransitionEvent): void => {
+    // Якщо сторінка відновилася з bfcache — перепідключаємося до кімнати
+    if (event.persisted && this.lastConnectArgs && this.state.isOnline) {
+      this.reconnectAttempts = 0
+      this.connect(
+        this.lastConnectArgs.roomId,
+        this.lastConnectArgs.initialData
+      )
+    }
+  }
+
+  private clearAllTimers = (): void => {
+    if (this.connectWatchdogTimer) {
+      clearTimeout(this.connectWatchdogTimer)
+      this.connectWatchdogTimer = null
+    }
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval)
+      this.heartbeatInterval = null
+    }
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
+    this.clearSyncRetryTimers()
+  }
+
   connect = (
     roomId: string,
     initialData: {
@@ -294,17 +373,26 @@ export class CoopStore {
   ): (() => void) => {
     this.lastConnectArgs = {roomId, initialData}
 
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer)
-      this.reconnectTimer = null
-    }
-    this.clearSyncRetryTimers()
+    this.clearAllTimers()
 
     if (typeof window !== 'undefined') {
       window.removeEventListener('online', this.handleOnline)
       window.removeEventListener('offline', this.handleOffline)
+      window.removeEventListener('pagehide', this.handlePageHide)
+      window.removeEventListener('pageshow', this.handlePageShow)
+
       window.addEventListener('online', this.handleOnline)
       window.addEventListener('offline', this.handleOffline)
+      window.addEventListener('pagehide', this.handlePageHide)
+      window.addEventListener('pageshow', this.handlePageShow)
+    }
+
+    if (typeof document !== 'undefined') {
+      document.removeEventListener(
+        'visibilitychange',
+        this.handleVisibilityChange
+      )
+      document.addEventListener('visibilitychange', this.handleVisibilityChange)
     }
 
     this.lastSentState = {
@@ -362,6 +450,7 @@ export class CoopStore {
         runInAction(() => {
           this.state.isConnected = false
         })
+        this.releaseRemoteTetrominoLocks()
         this.triggerReconnect()
       }
     }, 10000)
@@ -437,9 +526,12 @@ export class CoopStore {
               game.ownerId !== this.myUserId &&
               !active[game.ownerId]
             ) {
-              game.ownerId = null
-              game.ownerName = null
-              game.isPaused = true
+              this.state.tetrominoGames[key] = {
+                ...game,
+                ownerId: null,
+                ownerName: null,
+                isPaused: true
+              }
             }
           }
 
@@ -465,22 +557,7 @@ export class CoopStore {
         )
         if (someoneElseJoined) {
           this.broadcastMyCurrentState()
-          // Визначаємо, чи є поточний клієнт "черговим" для синхронізації ігор на паузі
-          const allOnlineIds = [
-            this.myUserId,
-            ...Object.keys(this.state.players)
-          ].sort()
-          const isFallbackHost = allOnlineIds[0] === this.myUserId
-
-          Object.values(this.state.tetrominoGames).forEach(game => {
-            const shouldSend =
-              game.ownerId === this.myUserId ||
-              (game.ownerId === null && isFallbackHost)
-
-            if (shouldSend) {
-              this.broadcastRawTetrominoState(game)
-            }
-          })
+          this.broadcastOwnedOrFallbackTetrominoes()
         }
       })
       .on('broadcast', {event: 'request_room_sync'}, ({payload}) => {
@@ -490,6 +567,7 @@ export class CoopStore {
         const jitter = Math.floor(Math.random() * 150)
         setTimeout(() => {
           this.broadcastMyCurrentState()
+          this.broadcastOwnedOrFallbackTetrominoes()
         }, jitter)
       })
       .on('broadcast', {event: 'player_move'}, ({payload}) => {
@@ -603,30 +681,53 @@ export class CoopStore {
         }
         runInAction(() => {
           const game = this.state.tetrominoGames[move.seedKey]
-          if (game && move.updatedAt >= game.updatedAt) {
+          // Приймаємо рух тільки від поточного власника коробки і для тієї ж активної фігури
+          if (
+            game &&
+            game.ownerId === move.ownerId &&
+            game.active.id === move.active.id
+          ) {
             this.state.tetrominoGames[move.seedKey] = {
               ...game,
               active: move.active,
               soundEvent: move.soundEvent ?? null,
               lastPressedKey: move.lastPressedKey ?? null,
-              updatedAt: move.updatedAt
+              updatedAt: Date.now() // фіксуємо локальний час отримання
             }
           }
         })
       })
       .on('broadcast', {event: 'tetromino_sync'}, ({payload}) => {
         const incoming = payload as TetrominoSyncPayload
-        if (!incoming?.seedKey) {
+        if (!incoming?.seedKey || incoming.ownerId === this.myUserId) {
           return
         }
-        // Не перезаписуємо власний стан своїм же луна-пакетом
-        if (incoming.ownerId === this.myUserId) {
-          return
-        }
-        // завжди приймайте вхідний знімок (якщо він прийшов не від нас самих)
+
+        let shouldReassertOwnership: TetrominoSyncPayload | null = null
+
         runInAction(() => {
-          this.state.tetrominoGames[incoming.seedKey] = incoming
+          const current = this.state.tetrominoGames[incoming.seedKey]
+          if (
+            current &&
+            current.ownerId === this.myUserId &&
+            incoming.ownerId !== null
+          ) {
+            // Якщо ми вже тримаємо коробку, а хтось намагається її перехопити —
+            // вирішуємо конфлікт детерміновано за userId, без залежності від годинника
+            if (this.myUserId < incoming.ownerId) {
+              shouldReassertOwnership = current
+              return
+            }
+          }
+          this.state.tetrominoGames[incoming.seedKey] = {
+            ...incoming,
+            updatedAt: Date.now()
+          }
         })
+
+        if (shouldReassertOwnership) {
+          this.broadcastRawTetrominoState(shouldReassertOwnership)
+        }
       })
       .on('broadcast', {event: 'tetromino_request'}, ({payload}) => {
         const req = payload as {seedKey: string; requesterId: string}
@@ -674,6 +775,7 @@ export class CoopStore {
           runInAction(() => {
             this.state.isConnected = false
           })
+          this.releaseRemoteTetrominoLocks()
           this.triggerReconnect()
         }
       })
@@ -951,23 +1053,20 @@ export class CoopStore {
   }
   disconnect = (): void => {
     this.lastConnectArgs = null
-    if (this.connectWatchdogTimer) {
-      clearTimeout(this.connectWatchdogTimer)
-      this.connectWatchdogTimer = null
-    }
-    if (this.heartbeatInterval) {
-      clearInterval(this.heartbeatInterval)
-      this.heartbeatInterval = null
-    }
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer)
-      this.reconnectTimer = null
-    }
-    this.clearSyncRetryTimers()
+    this.clearAllTimers()
     if (typeof window !== 'undefined') {
       window.removeEventListener('online', this.handleOnline)
       window.removeEventListener('offline', this.handleOffline)
+      window.removeEventListener('pagehide', this.handlePageHide)
+      window.removeEventListener('pageshow', this.handlePageShow)
     }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener(
+        'visibilitychange',
+        this.handleVisibilityChange
+      )
+    }
+
     Object.values(this.syncTimers).forEach(clearTimeout)
     this.syncTimers = {}
     this.liveTransforms.clear()
