@@ -368,7 +368,14 @@ const ButtonsAboveCanvas = observer(() => {
     : 'Press B to enable automatic camera centering.'
 
   if (isMobile) {
-    return <GameModeInfo />
+    return (
+      <>
+        <TwRoomHud>
+          <GameModeInfo />
+          <RoomHud />
+        </TwRoomHud>
+      </>
+    )
   }
   return state.is3DSceneLocked ? (
     <>
