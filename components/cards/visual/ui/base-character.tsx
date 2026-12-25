@@ -6,6 +6,7 @@ import type {RapierRigidBody} from '@react-three/rapier'
 import {CapsuleCollider, RigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
 import {RefObject, useEffect, useMemo, useRef} from 'react'
+import {isMobile} from 'react-device-detect'
 import {Euler, MathUtils, Quaternion} from 'three'
 import {PlayerSizeType} from '../../types'
 import {BunnyModel} from '../components/bunny-model'
@@ -234,15 +235,19 @@ export const BaseCharacter = observer(
             ).toFixed(2)
           )
         : 0
+
+      const isLocallyPaused = !isMobile && is3DSceneLocked
+
       const moved =
-        Math.abs(t.x - lastPos.current[0]) > 0.01 ||
-        Math.abs(t.y - lastPos.current[1]) > 0.01 ||
-        Math.abs(t.z - lastPos.current[2]) > 0.01 ||
-        Math.abs(aimPitch - lastAimPitch.current) > 0.05 || // з порогом 0.05 рад, щоб не спамити пакетами при мікротремтінні миші
-        Math.abs(rotY - lastRotY.current) > 0.02 ||
-        Math.abs(currentSteer - lastSteer.current) > 0.03 ||
-        Math.abs(currentSpeed) > 0.1 ||
-        Math.abs(vel.y) > 0.1
+        !isLocallyPaused &&
+        (Math.abs(t.x - lastPos.current[0]) > 0.01 ||
+          Math.abs(t.y - lastPos.current[1]) > 0.01 ||
+          Math.abs(t.z - lastPos.current[2]) > 0.01 ||
+          Math.abs(aimPitch - lastAimPitch.current) > 0.05 || // з порогом 0.05 рад, щоб не спамити пакетами при мікротремтінні миші
+          Math.abs(rotY - lastRotY.current) > 0.02 ||
+          Math.abs(currentSteer - lastSteer.current) > 0.03 ||
+          Math.abs(currentSpeed) > 0.1 ||
+          Math.abs(vel.y) > 0.1)
 
       if (moved || wasMovingRef.current) {
         wasMovingRef.current = moved
