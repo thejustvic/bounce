@@ -33,10 +33,6 @@ const vertexShader = /* glsl */ `
   varying vec2 vDetailUv;
   varying float vTrackDepth;
 
-  float getBaseHeight(float borderMask) {
-    return mix(-0.015, uLayerHeight, borderMask);
-  }
-
   float sampleSnowHeight(vec2 worldXZ, float borderMask) {
     vec2 uv = (worldXZ - (uTrackCenter - uTrackAreaSize * 0.5)) / uTrackAreaSize;
     vec2 edgeDist = smoothstep(0.0, 0.04, uv) * (1.0 - smoothstep(0.96, 1.0, uv));
@@ -44,13 +40,14 @@ const vertexShader = /* glsl */ `
 
     float d = 0.0;
     float rim = 0.0;
-    if (inBounds > 0.001) {
-      d = texture2D(uTrackMap, uv).r * inBounds;
+    if (inBounds > 0.001 && borderMask > 0.001) {
+      // borderMask плавно зводить вм'ятини до нуля біля країв вікна, щоб стик з кільцем був непомітним
+      d = texture2D(uTrackMap, uv).r * inBounds * borderMask;
       // Піднятий валик снігу навколо краю вм'ятини
       rim = smoothstep(0.05, 0.35, d) * (1.0 - smoothstep(0.35, 0.85, d)) * 0.35;
     }
 
-    return getBaseHeight(borderMask) + (-d + rim) * uMaxDepth;
+    return uLayerHeight + (-d + rim) * uMaxDepth;
   }
 
   void main() {
@@ -74,10 +71,10 @@ const vertexShader = /* glsl */ `
     float hD = sampleSnowHeight(csmWorldPos.xz - vec2(0.0, eps), borderMask);
     float hU = sampleSnowHeight(csmWorldPos.xz + vec2(0.0, eps), borderMask);
 
-    csm_Normal = normalize(vec3(hL - hR, hU - hD, 2.0 * eps));
+    csm_Normal = normalize(vec3(hL - hR, hD - hU, 2.0 * eps));
 
     // Глибина вм'ятини відносно базового рівня снігу (для затінення дна у fragmentShader)
-    float rawIndent = getBaseHeight(borderMask) - h;
+    float rawIndent = uLayerHeight - h;
     vTrackDepth = clamp(rawIndent / max(uMaxDepth, 0.0001), 0.0, 1.0);
   }
 `
@@ -101,9 +98,10 @@ const fragmentShader = /* glsl */ `
 
 export const Snowland = () => {
   const materialRef = useRef<any>(null)
+  const baseMeshRef = useRef<Mesh>(null)
   const detailMeshRef = useRef<Mesh>(null)
 
-  //ref для зафіксованого центру:
+  // ref для зафіксованого центру:
   const snappedCenterRef = useRef({x: 0, z: 0})
   const smoothWindowRef = useRef({x: 0, z: 0})
   const isInitializedRef = useRef(false)
@@ -122,7 +120,7 @@ export const Snowland = () => {
   const {baseTextures, detailTextures} = useMemo(() => {
     snowDiff.colorSpace = 'srgb'
 
-    // 1. Налаштовуємо основні текстури для великого кола (діаметр 1000 м)
+    // 1. Налаштовуємо основні текстури для великого кільця (діаметр 1000 м)
     const base = [snowDiff, snowRough, snowDisp, sandNormal, snowAO]
     base.forEach(t => {
       t.wrapS = t.wrapT = RepeatWrapping
@@ -130,13 +128,14 @@ export const Snowland = () => {
       t.needsUpdate = true
     })
 
-    // 2. Робимо легкі клони для квадрата 40x40 м (той самий GPU-буфер, але інший repeat)
-    // 40 м / 20 м = 2 повторення, щоб масштаб сніжинок збігався 1-в-1
+    // 2. Робимо легкі клони для квадрата (той самий GPU-буфер, але інший repeat)
+    // TRACK_AREA_SIZE / 20 м, щоб масштаб сніжинок збігався 1-в-1 з фоновим кільцем
+    const detailRepeat = TRACK_AREA_SIZE / 20
     const cloneWithRepeat = (tex: Texture, repeatCount: number) => {
       const cloned = tex.clone()
       cloned.wrapS = cloned.wrapT = RepeatWrapping
       cloned.repeat.set(repeatCount, repeatCount)
-      cloned.needsUpdate = true // <-- критично важливий рядок
+      cloned.needsUpdate = true
       return cloned
     }
 
@@ -148,10 +147,10 @@ export const Snowland = () => {
         aoMap: snowAO
       },
       detailTextures: {
-        map: cloneWithRepeat(snowDiff, 2),
-        roughnessMap: cloneWithRepeat(snowRough, 2),
-        normalMap: cloneWithRepeat(sandNormal, 2),
-        aoMap: cloneWithRepeat(snowAO, 2)
+        map: cloneWithRepeat(snowDiff, detailRepeat),
+        roughnessMap: cloneWithRepeat(snowRough, detailRepeat),
+        normalMap: cloneWithRepeat(sandNormal, detailRepeat),
+        aoMap: cloneWithRepeat(snowAO, detailRepeat)
       }
     }
   }, [snowDiff, snowRough, snowDisp, sandNormal, snowAO])
@@ -192,8 +191,8 @@ export const Snowland = () => {
       isInitializedRef.current = true
     }
 
-    // 2. Сітка перестрибує лише при віддаленні > 5 м (край вікна залишається всередині сітки, ривка не видно!)
-    const recenterThreshold = 5.0
+    // 2. Сітка перестрибує лише при віддаленні > 5 м
+    const recenterThreshold = step * 24 // ~4.68 м, кратно кроку вершин!
     if (
       Math.abs(camera.position.x - snappedCenterRef.current.x) >
         recenterThreshold ||
@@ -221,24 +220,41 @@ export const Snowland = () => {
     const snapX = snappedCenterRef.current.x
     const snapZ = snappedCenterRef.current.z
 
-    // Передаємо у менеджер слідів САМЕ snapX, snapZ (а не плаваючі координати камери!)
+    // Передаємо у менеджер слідів САМЕ snapX, snapZ
     snowTracksManager.updateTexture(snapX, snapZ, nowSec)
 
     if (materialRef.current) {
-      materialRef.current.uniforms.uTrackCenter.value.set(snapX, snapZ)
+      // Беремо координати, для яких текстура РЕАЛЬНО була намальована востаннє!
+      materialRef.current.uniforms.uTrackCenter.value.set(
+        snowTracksManager.center.x,
+        snowTracksManager.center.z
+      )
       materialRef.current.uniforms.uVisibleCenter.value.set(
         smoothWindowRef.current.x,
         smoothWindowRef.current.z
       )
     }
 
-    // Рухаємо високополігональний квадрат слідом за камерою з прив'язкою до кроку сітки (щоб вершини не "пливли")
-    if (detailMeshRef.current) {
-      detailMeshRef.current.position.set(snapX, 0.003, snapZ)
+    // Рухаємо фонове кільце слідом за центром, щоб отвір завжди був під зоною слідів
+    if (baseMeshRef.current) {
+      baseMeshRef.current.position.set(snapX, SNOW_LAYER_HEIGHT - 0.002, snapZ)
 
-      const tileWorldSize = TRACK_AREA_SIZE / 2
-      const offsetX = snapX / tileWorldSize
-      const offsetY = -snapZ / tileWorldSize
+      const baseTileSize = 1000 / 50 // 20 метрів на 1 тайл
+      const baseOffsetX = snapX / baseTileSize
+      const baseOffsetY = -snapZ / baseTileSize
+
+      Object.values(baseTextures).forEach(tex => {
+        tex.offset.set(baseOffsetX, baseOffsetY)
+      })
+    }
+
+    // Рухаємо високополігональний квадрат слідом за камерою з прив'язкою до кроку сітки
+    if (detailMeshRef.current) {
+      detailMeshRef.current.position.set(snapX, 0.002, snapZ)
+
+      const detailTileSize = 20 // 20 метрів на 1 тайл (збігається з baseTileSize)
+      const offsetX = snapX / detailTileSize
+      const offsetY = -snapZ / detailTileSize
 
       Object.values(detailTextures).forEach(tex => {
         tex.offset.set(offsetX, offsetY)
@@ -248,28 +264,34 @@ export const Snowland = () => {
 
   return (
     <RigidBody type="fixed" colliders={false}>
-      {/* 0.2 піднімає кролика якраз до правильної висоти сніжних слідів */}
+      {/* Верхня границя колайдера на Y = 0.20 (на 0.15 м нижче поверхні снігу 0.35) */}
       <CuboidCollider args={[500, 0.2, 500]} position={[0, 0, 0]} />
 
-      {/* 1. Зовнішня фонова рівнина снігу (радіус 500) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <circleGeometry args={[500, 128, 16]} />
+      {/* 1. Зовнішня фонова рівнина снігу на тій самій висоті (0.35), з отвором R=16 м під сліди */}
+      <mesh
+        ref={baseMeshRef}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, SNOW_LAYER_HEIGHT - 0.002, 0]}
+        receiveShadow
+      >
+        <ringGeometry args={[16, 500, 128, 16]} />
         <meshStandardMaterial
           {...baseTextures}
           metalness={0}
-          roughness={1}
+          roughness={2}
           normalScale={new Vector2(1, 1)}
           aoMapIntensity={1.5}
           color="#e8f8fc"
         />
       </mesh>
-      {/* 2. Високополігональна зона 40x40 м навколо гравця для справжнього 3D-продавлювання */}
+
+      {/* 2. Високополігональна зона навколо гравця для справжнього 3D-продавлювання */}
       <mesh
         ref={detailMeshRef}
+        frustumCulled={false}
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0.002, 0]}
         receiveShadow
-        castShadow
       >
         <planeGeometry args={[TRACK_AREA_SIZE, TRACK_AREA_SIZE, 256, 256]} />
         <CustomShaderMaterial
@@ -280,7 +302,7 @@ export const Snowland = () => {
           fragmentShader={fragmentShader}
           uniforms={uniforms}
           metalness={0}
-          roughness={1}
+          roughness={2}
           normalScale={new Vector2(1, 1)}
           aoMapIntensity={1.5}
           color="#e8f8fc"

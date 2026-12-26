@@ -9,7 +9,7 @@ export interface SnowTrackPoint {
 }
 
 // Налаштування зони покриття навколо гравця (40x40 метрів)
-export const TRACK_AREA_SIZE = 40
+export const TRACK_AREA_SIZE = 50
 export const TRACK_TEX_SIZE = 256 // 256x256 пікселів (~15 см на піксель)
 
 class SnowTracksManager {
