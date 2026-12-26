@@ -313,7 +313,19 @@ export const getPlayerStartPosition = (
   playerSize: PlayerSizeType[number],
   userId?: string
 ): [number, number, number] => {
-  const spawnHeight = playerSize === 'sleigh' ? 0.8 : 0
+  const bunnyInWinter = 0.2
+  const humanInWinter = 0.4
+  const carInWinter = 0.2
+  const spawnHeight =
+    playerSize === 'sleigh'
+      ? 0.8
+      : playerSize === 'bunny' && selectedVisualMode === 'winter'
+        ? bunnyInWinter
+        : playerSize === 'human' && selectedVisualMode === 'winter'
+          ? humanInWinter
+          : playerSize === 'car' && selectedVisualMode === 'winter'
+            ? carInWinter
+            : 0
   const baseZ = selectedVisualMode === 'summer' ? 100 : 121
 
   if (!userId) {

@@ -13,14 +13,22 @@ import {
   LoopOnce,
   MathUtils,
   MeshStandardMaterial,
-  SkinnedMesh
+  Quaternion,
+  SkinnedMesh,
+  Vector3
 } from 'three'
 import {GLTF, SkeletonUtils} from 'three-stdlib'
 import {ModelCharacteristics} from '../ui/use-character-logic'
 import {usePlayerControls} from '../utils/helpers'
+import {snowTracksManager} from '../winter/snow-tracks-store'
 import {ActionNameBunny, getNextActionBunny} from './model-helpers'
 
+// Допоміжні вектори поза компонентом (щоб не навантажувати GC)
 const _aimEuler = new Euler()
+const _footPosL = new Vector3()
+const _footPosR = new Vector3()
+const _worldQuat = new Quaternion()
+const _worldEuler = new Euler()
 
 const LOWER_AND_ROOT_BONES_BUNNY = new Set([
   'Root',
@@ -63,6 +71,11 @@ export const BunnyModel = ({
   isRemote = false
 }: BunnyModelProps) => {
   const group = useRef<Group>(null)
+
+  // рефи для відстеження торкання землі
+  const wasFootLDown = useRef(false)
+  const wasFootRDown = useRef(false)
+
   const {scene, animations} = useGLTF('/models/bunny.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
@@ -228,6 +241,36 @@ export const BunnyModel = ({
 
     if (shoulderRAimPivotRef.current) {
       shoulderRAimPivotRef.current.rotation.x = -pitch * 0.4 // 40% бере на себе плече з морквиною
+    }
+
+    // зчитуємо у кісток FootL та FootR реальні світові координати під час бігу чи ходьби та фіксуємо дотик до снігу.
+    const footL = nodes.Root.getObjectByName('FootL')
+    const footR = nodes.Root.getObjectByName('FootR')
+    if (footL && footR && group.current) {
+      footL.getWorldPosition(_footPosL)
+      footR.getWorldPosition(_footPosR)
+
+      group.current.getWorldQuaternion(_worldQuat)
+      _worldEuler.setFromQuaternion(_worldQuat, 'YXZ')
+      const bodyRotY = _worldEuler.y
+
+      // Поріг висоти лапи над землею (у вас поверхня снігу на y = 0)
+      // Якщо в дебазі сліди з'являються занадто рідко або часто — підкрутіть 0.25
+      const groundThreshold = 0.25
+
+      const isLDown = _footPosL.y <= groundThreshold
+      const isRDown = _footPosR.y <= groundThreshold
+
+      // Залишаємо слід у момент торкання снігу або під час ковзання/бігу
+      if (isLDown && !wasFootLDown.current) {
+        snowTracksManager.addTrack(_footPosL.x, _footPosL.z, bodyRotY, 0.2)
+      }
+      if (isRDown && !wasFootRDown.current) {
+        snowTracksManager.addTrack(_footPosR.x, _footPosR.z, bodyRotY, 0.2)
+      }
+
+      wasFootLDown.current = isLDown
+      wasFootRDown.current = isRDown
     }
   })
 
