@@ -65,7 +65,7 @@ class SnowTracksManager {
     this.data.fill(0)
 
     const halfArea = TRACK_AREA_SIZE * 0.5
-    const lifeTime = 25 // скільки секунд слід тане / замітається снігом
+    const lifeTime = 125 // скільки секунд слід тане / замітається снігом
 
     // Видаляємо старі сліди
     this.tracks = this.tracks.filter(t => nowSec - t.birthTime < lifeTime)

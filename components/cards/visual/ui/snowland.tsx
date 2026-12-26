@@ -2,6 +2,7 @@ import {useFrame, useLoader} from '@react-three/fiber'
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
 import {useEffect, useMemo, useRef} from 'react'
 import {
+  MathUtils,
   Mesh,
   MeshStandardMaterial,
   RepeatWrapping,
@@ -17,11 +18,14 @@ import {
 } from '../winter/snow-tracks-store'
 
 const SNOW_LAYER_HEIGHT = 0.35 // висота пухкого шару снігу (має бути > uMaxDepth)
+const VISIBLE_WINDOW_SIZE = 36
 
 const vertexShader = /* glsl */ `
   uniform sampler2D uTrackMap;
-  uniform vec2 uTrackCenter;
-  uniform float uTrackAreaSize;
+  uniform vec2 uTrackCenter;     // жорстко прив'язаний центр сітки (без тремтіння!)
+  uniform vec2 uVisibleCenter;   // плавно рухомий через lerp центр видимого вікна
+  uniform float uTrackAreaSize;  // 50.0 м (повний розмір сітки)
+  uniform float uVisibleSize;    // 36.0 м (розмір плавного вікна всередині сітки)
   uniform float uTexelSize;
   uniform float uMaxDepth;
   uniform float uLayerHeight;
@@ -30,15 +34,12 @@ const vertexShader = /* glsl */ `
   varying float vTrackDepth;
 
   float getBaseHeight(float borderMask) {
-    // На краях квадрата (borderMask = 0) висота опускається на -0.015 (пірнає під фонове коло y = 0),
-    // а всередині (borderMask = 1) піднімається до uLayerHeight (наприклад, 0.16)
-    // краї квадрата 40×40 м опускайте на -0.13
-    return mix(-0.13, uLayerHeight, borderMask);
+    return mix(-0.015, uLayerHeight, borderMask);
   }
 
   float sampleSnowHeight(vec2 worldXZ, float borderMask) {
     vec2 uv = (worldXZ - (uTrackCenter - uTrackAreaSize * 0.5)) / uTrackAreaSize;
-    vec2 edgeDist = smoothstep(0.0, 0.08, uv) * (1.0 - smoothstep(0.92, 1.0, uv));
+    vec2 edgeDist = smoothstep(0.0, 0.04, uv) * (1.0 - smoothstep(0.96, 1.0, uv));
     float inBounds = edgeDist.x * edgeDist.y;
 
     float d = 0.0;
@@ -54,12 +55,13 @@ const vertexShader = /* glsl */ `
 
   void main() {
     vDetailUv = uv;
+    vec4 csmWorldPos = modelMatrix * vec4(position, 1.0);
 
-    // Маска плавного сходу висоти біля країв квадрата 40x40 м
-    vec2 borderFade = smoothstep(0.0, 0.15, uv) * (1.0 - smoothstep(0.85, 1.0, uv));
+    // Обчислюємо UV плавного вікна відносно світових координат і плавного центру uVisibleCenter
+    vec2 winUv = (csmWorldPos.xz - (uVisibleCenter - uVisibleSize * 0.5)) / uVisibleSize;
+    vec2 borderFade = smoothstep(0.0, 0.18, winUv) * (1.0 - smoothstep(0.82, 1.0, winUv));
     float borderMask = borderFade.x * borderFade.y;
 
-    vec4 csmWorldPos = modelMatrix * vec4(position, 1.0);
     float h = sampleSnowHeight(csmWorldPos.xz, borderMask);
 
     // Реальне зміщення вершини по висоті (локальна вісь Z після повороту площини на -PI/2)
@@ -103,6 +105,8 @@ export const Snowland = () => {
 
   //ref для зафіксованого центру:
   const snappedCenterRef = useRef({x: 0, z: 0})
+  const smoothWindowRef = useRef({x: 0, z: 0})
+  const isInitializedRef = useRef(false)
 
   const [snowAO, snowDiff, snowDisp, sandNormal, snowRough] = useLoader(
     TextureLoader,
@@ -156,10 +160,12 @@ export const Snowland = () => {
     () => ({
       uTrackMap: {value: snowTracksManager.texture},
       uTrackCenter: {value: new Vector2(0, 0)},
+      uVisibleCenter: {value: new Vector2(0, 0)},
       uTrackAreaSize: {value: TRACK_AREA_SIZE},
+      uVisibleSize: {value: VISIBLE_WINDOW_SIZE},
       uTexelSize: {value: 1 / TRACK_TEX_SIZE},
-      uMaxDepth: {value: 0.25}, // глибина вм'ятини 25 см
-      uLayerHeight: {value: SNOW_LAYER_HEIGHT} // товщина пухкого снігу 35 см
+      uMaxDepth: {value: 0.25},
+      uLayerHeight: {value: SNOW_LAYER_HEIGHT}
     }),
     []
   )
@@ -170,22 +176,47 @@ export const Snowland = () => {
     }
   }, [detailTextures])
 
-  useFrame(({camera}) => {
+  useFrame(({camera}, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.1)
     const nowSec = performance.now() * 0.001
 
     // Прив'язуємо координати до жорсткого кроку сітки, щоб вершини не ковзали по пікселях текстури
     const step = TRACK_AREA_SIZE / 256
 
-    // Поріг зміщення камери (10 метрів), поки камера в межах цього кола — сітка 100% нерухома!
-    const recenterThreshold = 10.0
+    // 1. Ініціалізація на першому кадрі
+    if (!isInitializedRef.current) {
+      snappedCenterRef.current.x = Math.round(camera.position.x / step) * step
+      snappedCenterRef.current.z = Math.round(camera.position.z / step) * step
+      smoothWindowRef.current.x = camera.position.x
+      smoothWindowRef.current.z = camera.position.z
+      isInitializedRef.current = true
+    }
 
-    const distX = Math.abs(camera.position.x - snappedCenterRef.current.x)
-    const distZ = Math.abs(camera.position.z - snappedCenterRef.current.z)
-
-    if (distX > recenterThreshold || distZ > recenterThreshold) {
+    // 2. Сітка перестрибує лише при віддаленні > 5 м (край вікна залишається всередині сітки, ривка не видно!)
+    const recenterThreshold = 5.0
+    if (
+      Math.abs(camera.position.x - snappedCenterRef.current.x) >
+        recenterThreshold ||
+      Math.abs(camera.position.z - snappedCenterRef.current.z) >
+        recenterThreshold
+    ) {
       snappedCenterRef.current.x = Math.round(camera.position.x / step) * step
       snappedCenterRef.current.z = Math.round(camera.position.z / step) * step
     }
+
+    // 3. Видиме вікно їде за камерою ідеально плавно через damp (lerp)
+    smoothWindowRef.current.x = MathUtils.damp(
+      smoothWindowRef.current.x,
+      camera.position.x,
+      5,
+      delta
+    )
+    smoothWindowRef.current.z = MathUtils.damp(
+      smoothWindowRef.current.z,
+      camera.position.z,
+      5,
+      delta
+    )
 
     const snapX = snappedCenterRef.current.x
     const snapZ = snappedCenterRef.current.z
@@ -195,6 +226,10 @@ export const Snowland = () => {
 
     if (materialRef.current) {
       materialRef.current.uniforms.uTrackCenter.value.set(snapX, snapZ)
+      materialRef.current.uniforms.uVisibleCenter.value.set(
+        smoothWindowRef.current.x,
+        smoothWindowRef.current.z
+      )
     }
 
     // Рухаємо високополігональний квадрат слідом за камерою з прив'язкою до кроку сітки (щоб вершини не "пливли")
