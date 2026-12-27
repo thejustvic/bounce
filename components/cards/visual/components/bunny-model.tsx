@@ -29,6 +29,7 @@ const _footPosL = new Vector3()
 const _footPosR = new Vector3()
 const _worldQuat = new Quaternion()
 const _worldEuler = new Euler()
+const _footOffset = new Vector3()
 
 const LOWER_AND_ROOT_BONES_BUNNY = new Set([
   'Root',
@@ -110,6 +111,8 @@ export const BunnyModel = ({
 
   const abdomenAimPivotRef = useRef<Group | null>(null)
   const shoulderRAimPivotRef = useRef<Group | null>(null)
+  const footLRef = useRef<Bone | null>(null)
+  const footRRef = useRef<Bone | null>(null)
 
   // 2. Вставляємо проміжні вузли-обгортки (Pivot) для безпечного процедурного наведення
   useLayoutEffect(() => {
@@ -131,6 +134,9 @@ export const BunnyModel = ({
       pivot.add(shoulderR)
       shoulderRAimPivotRef.current = pivot
     }
+
+    footLRef.current = (nodes.Root.getObjectByName('FootL') as Bone) ?? null
+    footRRef.current = (nodes.Root.getObjectByName('FootR') as Bone) ?? null
   }, [nodes.Root])
 
   // 3. Базовий шар анімацій (ноги та пересування) без примусового .reset() під час fadeOut
@@ -244,9 +250,15 @@ export const BunnyModel = ({
     }
 
     // зчитуємо у кісток FootL та FootR реальні світові координати під час бігу чи ходьби та фіксуємо дотик до снігу.
-    const footL = nodes.Root.getObjectByName('FootL')
-    const footR = nodes.Root.getObjectByName('FootR')
+    const footL = footLRef.current
+    const footR = footRRef.current
+
     if (footL && footR && group.current) {
+      // Оновлюємо світові матриці скелета перед зчитуванням (важливо для точного кадру!)
+      // Оновлюємо матриці лише вздовж ланцюжка предків для обох лап (без обходу всього скелета)
+      footL.updateWorldMatrix(true, false)
+      footR.updateWorldMatrix(true, false)
+
       footL.getWorldPosition(_footPosL)
       footR.getWorldPosition(_footPosR)
 
@@ -254,19 +266,22 @@ export const BunnyModel = ({
       _worldEuler.setFromQuaternion(_worldQuat, 'YXZ')
       const bodyRotY = _worldEuler.y
 
-      // Поріг висоти лапи над землею (у вас поверхня снігу на y = 0)
-      // Якщо в дебазі сліди з'являються занадто рідко або часто — підкрутіть 0.25
+      // Зміщуємо точку відбитка від щиколотки вперед на центр стопи (~8 см)
+      _footOffset.set(0, 0, 0.08).applyQuaternion(_worldQuat)
+      _footPosL.add(_footOffset)
+      _footPosR.add(_footOffset)
+
       const groundThreshold = 0.25
 
       const isLDown = _footPosL.y <= groundThreshold
       const isRDown = _footPosR.y <= groundThreshold
 
-      // Залишаємо слід у момент торкання снігу або під час ковзання/бігу
+      // Передаємо -bodyRotY, щоб 2D-овал у площині XZ розвертався в той самий бік, що й 3D-модель
       if (isLDown && !wasFootLDown.current) {
-        snowTracksManager.addTrack(_footPosL.x, _footPosL.z, bodyRotY, 0.2)
+        snowTracksManager.addTrack(_footPosL.x, _footPosL.z, -bodyRotY, 0.2)
       }
       if (isRDown && !wasFootRDown.current) {
-        snowTracksManager.addTrack(_footPosR.x, _footPosR.z, bodyRotY, 0.2)
+        snowTracksManager.addTrack(_footPosR.x, _footPosR.z, -bodyRotY, 0.2)
       }
 
       wasFootLDown.current = isLDown
