@@ -7,7 +7,6 @@ const SAMPLES_PER_TURN = 18
 const TOTAL_POINTS = TURNS * SAMPLES_PER_TURN
 const SEGMENTS = TOTAL_POINTS - 1
 
-// Оригінальна палітра з вашого SlinkyBAnimation
 const PALETTE = [
   {r: 0, g: 87, b: 183}, // #0057b7
   {r: 46, g: 125, b: 50}, // #2e7d32
@@ -40,18 +39,51 @@ function easeInOutCubic(x: number): number {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
 }
 
-export function SlinkyRollingAnimation() {
+export interface SlinkyRollingAnimationProps {
+  /** Множник швидкості: 1 = стандарт, 0.5 = повільніше, 2 = швидше */
+  speed?: number
+  /** Базова тривалість одного кроку в мс (за замовчуванням 1800 мс) */
+  stepDuration?: number
+  /** Тривалість паузи між кроками від 0 до 0.45 (за замовчуванням 0.05) */
+  pauseRatio?: number
+  /** Напрямок перекочування: вправо або вліво */
+  direction?: 'right' | 'left'
+  /** Класи для керування розмірами та позиціонуванням контейнера */
+  className?: string
+}
+
+export function SlinkyRollingAnimation({
+  speed = 1,
+  stepDuration = 1800,
+  pauseRatio = 0.05,
+  direction = 'right',
+  className = 'h-44 w-48'
+}: SlinkyRollingAnimationProps) {
   const linesRef = useRef<(SVGLineElement | null)[]>([])
   const shadowRef = useRef<SVGEllipseElement | null>(null)
 
+  const configRef = useRef({speed, stepDuration, pauseRatio})
+  configRef.current = {speed, stepDuration, pauseRatio}
+
   useEffect(() => {
     let frameId: number
-    const startTime = performance.now()
-    const cycleDuration = 3600
+    let lastTime = performance.now()
+    let accumulatedProgress = 0
 
     const animate = (now: number) => {
-      const elapsed = (now - startTime) % cycleDuration
-      const progress = elapsed / cycleDuration
+      const dt = now - lastTime
+      lastTime = now
+
+      const {
+        speed: currentSpeed,
+        stepDuration: currentStepDuration,
+        pauseRatio: currentPause
+      } = configRef.current
+
+      const fullCycleMs =
+        (currentStepDuration * 2) / Math.max(0.05, currentSpeed)
+      accumulatedProgress = (accumulatedProgress + dt / fullCycleMs) % 1
+      const progress = accumulatedProgress
 
       const pts: {x: number; y: number; zOrder: number}[] = new Array(
         TOTAL_POINTS
@@ -78,8 +110,9 @@ export function SlinkyRollingAnimation() {
       const archRadiusX = stepSpan / 2
       const archRadiusY = 36
 
+      const clampedPause = Math.max(0, Math.min(0.45, currentPause))
       const moveWindow = 0.45
-      const maxDelay = 1 - moveWindow - 0.05
+      const maxDelay = Math.max(0.05, 1 - moveWindow - clampedPause)
 
       for (let p = 0; p < TOTAL_POINTS; p++) {
         const wireRatio = p / (TOTAL_POINTS - 1)
@@ -109,8 +142,6 @@ export function SlinkyRollingAnimation() {
 
         centerY -= currentStackHeight * Math.abs(Math.cos(arcAngle))
 
-        // Крок 1: поворот від 0 до PI (180°)
-        // Крок 2: поворот від PI до 2*PI (360°), щоб на фініші циклу кут збігався з 0°
         const ringTilt = isStep1 ? arcAngle : Math.PI + arcAngle
 
         const localX = Math.cos(spiralAngle) * coilRadiusX
@@ -121,7 +152,6 @@ export function SlinkyRollingAnimation() {
         const rotatedY =
           localX * Math.sin(ringTilt) + localZ * Math.cos(ringTilt)
 
-        // Враховуємо реальну орієнтацію передньої дуги після повороту ringTilt
         const frontFace = Math.sin(spiralAngle) * Math.cos(ringTilt)
         const zOrder = -centerY + frontFace * 2
 
@@ -176,37 +206,43 @@ export function SlinkyRollingAnimation() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none select-none h-44 w-48"
+      className={`pointer-events-none select-none ${className}`}
     >
       <svg
         viewBox="0 0 100 100"
         className="h-full w-full overflow-visible drop-shadow-[0_8px_16px_rgba(46,125,50,0.35)]"
       >
-        <ellipse
-          ref={shadowRef}
-          cx="43"
-          cy="82"
-          rx="30"
-          ry="4"
-          fill="#0057b7"
-          opacity="0.14"
-        />
-
-        {Array.from({length: SEGMENTS}).map((_, i) => (
-          <line
-            key={i}
-            ref={el => {
-              linesRef.current[i] = el
-            }}
-            x1="26"
-            y1="78"
-            x2="26"
-            y2="78"
-            stroke={SEGMENT_COLORS[i]}
-            strokeWidth="2.5"
-            strokeLinecap="round"
+        <g
+          transform={
+            direction === 'left' ? 'translate(86, 0) scale(-1, 1)' : undefined
+          }
+        >
+          <ellipse
+            ref={shadowRef}
+            cx="43"
+            cy="82"
+            rx="30"
+            ry="4"
+            fill="#0057b7"
+            opacity="0.14"
           />
-        ))}
+
+          {Array.from({length: SEGMENTS}).map((_, i) => (
+            <line
+              key={i}
+              ref={el => {
+                linesRef.current[i] = el
+              }}
+              x1="26"
+              y1="78"
+              x2="26"
+              y2="78"
+              stroke={SEGMENT_COLORS[i]}
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+          ))}
+        </g>
       </svg>
     </div>
   )

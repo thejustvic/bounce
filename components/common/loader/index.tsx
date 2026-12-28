@@ -1,11 +1,5 @@
-import tw from '@/components/common/tw-styled-components'
-import {SlinkyRollingAnimation} from './slinky-clock-animation'
-
-const TwLoader = tw.div`
-  h-16
-  w-16
-  p-2
-`
+import {twMerge} from 'tailwind-merge'
+import {SlinkyRollingAnimation} from './slinky-rolling-animation'
 
 interface Props {
   className?: string
@@ -13,8 +7,11 @@ interface Props {
 
 export const Loader = ({className}: Props) => {
   return (
-    <TwLoader className={className ?? 'text-violet-400'}>
-      <SlinkyRollingAnimation />
-    </TwLoader>
+    <SlinkyRollingAnimation
+      className={twMerge('h-16 w-16 p-2', className)}
+      speed={1.4}
+      stepDuration={2800}
+      pauseRatio={0}
+    />
   )
 }
