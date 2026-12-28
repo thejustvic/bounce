@@ -22,18 +22,19 @@ const VISIBLE_WINDOW_SIZE = 36
 
 const vertexShader = /* glsl */ `
   uniform sampler2D uTrackMap;
-  uniform vec2 uTrackCenter;     // жорстко прив'язаний центр сітки (без тремтіння!)
-  uniform vec2 uVisibleCenter;   // плавно рухомий через lerp центр видимого вікна
-  uniform float uTrackAreaSize;  // 50.0 м (повний розмір сітки)
-  uniform float uVisibleSize;    // 36.0 м (розмір плавного вікна всередині сітки)
+  uniform vec2 uTrackCenter;
+  uniform vec2 uVisibleCenter;
+  uniform float uTrackAreaSize;
+  uniform float uVisibleSize;
   uniform float uTexelSize;
   uniform float uMaxDepth;
   uniform float uLayerHeight;
 
   varying vec2 vDetailUv;
-  varying float vTrackDepth;
+  varying vec2 vWorldXZ;
+  varying float vBorderMask;
 
-  float sampleSnowHeight(vec2 worldXZ, float borderMask) {
+    float sampleSmoothHeight(vec2 worldXZ, float borderMask) {
     vec2 uv = (worldXZ - (uTrackCenter - uTrackAreaSize * 0.5)) / uTrackAreaSize;
     vec2 edgeDist = smoothstep(0.0, 0.04, uv) * (1.0 - smoothstep(0.96, 1.0, uv));
     float inBounds = edgeDist.x * edgeDist.y;
@@ -41,8 +42,17 @@ const vertexShader = /* glsl */ `
     float d = 0.0;
     float rim = 0.0;
     if (inBounds > 0.001 && borderMask > 0.001) {
-      // borderMask плавно зводить вм'ятини до нуля біля країв вікна, щоб стик з кільцем був непомітним
-      d = texture2D(uTrackMap, uv).r * inBounds * borderMask;
+      // Легке згладжування без втрати глибини в центрі (вага центру 4.0 замість 2.0)
+      vec2 off = vec2(uTexelSize * 1.1);
+      float c  = texture2D(uTrackMap, uv).r;
+      float l  = texture2D(uTrackMap, uv - vec2(off.x, 0.0)).r;
+      float r  = texture2D(uTrackMap, uv + vec2(off.x, 0.0)).r;
+      float dn = texture2D(uTrackMap, uv - vec2(0.0, off.y)).r;
+      float up = texture2D(uTrackMap, uv + vec2(0.0, off.y)).r;
+
+      d = (c * 4.0 + l + r + dn + up) / 8.0;
+      d *= inBounds * borderMask;
+
       // Піднятий валик снігу навколо краю вм'ятини
       rim = smoothstep(0.05, 0.35, d) * (1.0 - smoothstep(0.35, 0.85, d)) * 0.35;
     }
@@ -53,45 +63,60 @@ const vertexShader = /* glsl */ `
   void main() {
     vDetailUv = uv;
     vec4 csmWorldPos = modelMatrix * vec4(position, 1.0);
+    vWorldXZ = csmWorldPos.xz;
 
-    // Обчислюємо UV плавного вікна відносно світових координат і плавного центру uVisibleCenter
     vec2 winUv = (csmWorldPos.xz - (uVisibleCenter - uVisibleSize * 0.5)) / uVisibleSize;
     vec2 borderFade = smoothstep(0.0, 0.18, winUv) * (1.0 - smoothstep(0.82, 1.0, winUv));
-    float borderMask = borderFade.x * borderFade.y;
+    vBorderMask = borderFade.x * borderFade.y;
 
-    float h = sampleSnowHeight(csmWorldPos.xz, borderMask);
-
-    // Реальне зміщення вершини по висоті (локальна вісь Z після повороту площини на -PI/2)
+    float h = sampleSmoothHeight(csmWorldPos.xz, vBorderMask);
     csm_Position.z += h;
 
-    // Перераховуємо 3D-нормаль поверхні за сусідніми висотами
-    float eps = uTrackAreaSize * uTexelSize;
-    float hL = sampleSnowHeight(csmWorldPos.xz - vec2(eps, 0.0), borderMask);
-    float hR = sampleSnowHeight(csmWorldPos.xz + vec2(eps, 0.0), borderMask);
-    float hD = sampleSnowHeight(csmWorldPos.xz - vec2(0.0, eps), borderMask);
-    float hU = sampleSnowHeight(csmWorldPos.xz + vec2(0.0, eps), borderMask);
+    // Крок вибірки широкий (для гладкості), але дільник Z менший (1.1 замість 2.5) — повертає глибокі тіні на стінках!
+    float baseEps = uTrackAreaSize * uTexelSize;
+    float eps = baseEps * 2.2;
+    float hL = sampleSmoothHeight(csmWorldPos.xz - vec2(eps, 0.0), vBorderMask);
+    float hR = sampleSmoothHeight(csmWorldPos.xz + vec2(eps, 0.0), vBorderMask);
+    float hD = sampleSmoothHeight(csmWorldPos.xz - vec2(0.0, eps), vBorderMask);
+    float hU = sampleSmoothHeight(csmWorldPos.xz + vec2(0.0, eps), vBorderMask);
 
-    csm_Normal = normalize(vec3(hL - hR, hD - hU, 2.0 * eps));
-
-    // Глибина вм'ятини відносно базового рівня снігу (для затінення дна у fragmentShader)
-    float rawIndent = uLayerHeight - h;
-    vTrackDepth = clamp(rawIndent / max(uMaxDepth, 0.0001), 0.0, 1.0);
+    csm_Normal = normalize(vec3(hL - hR, hD - hU, 2.0 * baseEps * 1.1));
   }
 `
 
 const fragmentShader = /* glsl */ `
+  uniform sampler2D uTrackMap;
+  uniform vec2 uTrackCenter;
+  uniform float uTrackAreaSize;
+  uniform float uTexelSize;
+
   varying vec2 vDetailUv;
-  varying float vTrackDepth;
+  varying vec2 vWorldXZ;
+  varying float vBorderMask;
 
   void main() {
-    if (vTrackDepth > 0.001) {
-      vec3 pressedSnowTint = vec3(0.68, 0.80, 0.94);
-      csm_DiffuseColor.rgb = mix(
-        csm_DiffuseColor.rgb,
-        csm_DiffuseColor.rgb * pressedSnowTint,
-        vTrackDepth * 0.7
-      );
-      csm_Roughness = mix(csm_Roughness, 0.4, vTrackDepth * 0.7);
+    vec2 trackUv = (vWorldXZ - (uTrackCenter - uTrackAreaSize * 0.5)) / uTrackAreaSize;
+    vec2 edgeDist = smoothstep(0.0, 0.04, trackUv) * (1.0 - smoothstep(0.96, 1.0, trackUv));
+    float inBounds = edgeDist.x * edgeDist.y * vBorderMask;
+
+    if (inBounds > 0.001) {
+      // Попіксельна глибина (ідеально рівна завдяки LinearFilter!)
+      float d = texture2D(uTrackMap, trackUv).r * inBounds;
+
+      if (d > 0.005) {
+        // М'який об'ємний бортик та затемнення всередині колії на рівні пікселів
+        float rim = smoothstep(0.05, 0.35, d) * (1.0 - smoothstep(0.35, 0.75, d));
+        vec3 pressedSnowTint = vec3(0.65, 0.78, 0.93);
+
+        // Затемнюємо дно колії і злегка висвітлюємо край бортика
+        csm_DiffuseColor.rgb = mix(
+          csm_DiffuseColor.rgb,
+          csm_DiffuseColor.rgb * pressedSnowTint,
+          smoothstep(0.1, 0.85, d) * 0.75
+        );
+        csm_DiffuseColor.rgb += vec3(0.04) * rim;
+        csm_Roughness = mix(csm_Roughness, 0.45, d * 0.7);
+      }
     }
   }
 `
