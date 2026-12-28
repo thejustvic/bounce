@@ -178,29 +178,33 @@ const AvatarDropdownMobile = observer(() => {
   }
 
   return (
-    <Dropdown placements={['end']} hover>
-      <UserImage src={user.user_metadata?.avatar_url} />
-      <TwDropdownMenu>
-        <div className="flex gap-1 items-center">
-          <NavbarTeamSelect />
-          <NavbarOpenTeamButton />
-        </div>
-        {cardId && (
-          <div className="flex flex-col">
-            <LabelShowRightMenu />
-            <LabelAlwaysShowVisualTabFullscreen />
+    <Dropdown className="pointer-events-auto" placements={['end']}>
+      <div tabIndex={0} role="button">
+        <UserImage src={user.user_metadata?.avatar_url} />
+      </div>
+      <div tabIndex={0}>
+        <TwDropdownMenu>
+          <div className="flex gap-1 items-center">
+            <NavbarTeamSelect />
+            <NavbarOpenTeamButton />
           </div>
-        )}
-        <Button
-          soft
-          color="info"
-          onClick={handleLogout}
-          disable={state.logging.logout}
-          loading={state.logging.logout}
-        >
-          Logout
-        </Button>
-      </TwDropdownMenu>
+          {cardId && (
+            <div className="flex flex-col">
+              <LabelShowRightMenu />
+              <LabelAlwaysShowVisualTabFullscreen />
+            </div>
+          )}
+          <Button
+            soft
+            color="info"
+            onClick={handleLogout}
+            disable={state.logging.logout}
+            loading={state.logging.logout}
+          >
+            Logout
+          </Button>
+        </TwDropdownMenu>
+      </div>
     </Dropdown>
   )
 })
