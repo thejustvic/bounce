@@ -13,6 +13,7 @@ import {
 } from 'three'
 import {GLTF, SkeletonUtils} from 'three-stdlib'
 import {ModelCharacteristics} from '../ui/use-character-logic'
+import {snowTracksManager} from '../winter/snow-tracks-store'
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -62,6 +63,14 @@ export const CarModel = ({
   const upVector = useMemo(() => new Vector3(0, 1, 0), [])
   const localNormal = useMemo(() => new Vector3(), [])
   const targetSlopeQuat = useMemo(() => new Quaternion(), [])
+
+  const _wheelWorldPos = useMemo(() => new Vector3(), [])
+  const _wheelPrevPositions = useRef<(Vector3 | null)[]>([
+    null,
+    null,
+    null,
+    null
+  ])
 
   const {scene} = useGLTF('/models/car.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
@@ -260,6 +269,59 @@ export const CarModel = ({
       const responsiveness = bothGrounded ? 10 : 1.2
       const slopeSmoothness = 1 - Math.exp(-responsiveness * delta)
       group.current.quaternion.slerp(targetSlopeQuat, slopeSmoothness)
+
+      // ---> ДОДАЄМО ЛОГІКУ СЛІДІВ ТУТ (всередині if (group.current)) <---
+      group.current.updateWorldMatrix(true, false)
+
+      const wheels = [
+        {ref: wheelFL_Group, isGrounded: Boolean(frontHit)},
+        {ref: wheelFR_Group, isGrounded: Boolean(frontHit)},
+        {ref: wheelRL_Group, isGrounded: Boolean(rearHit)},
+        {ref: wheelRR_Group, isGrounded: Boolean(rearHit)}
+      ]
+
+      wheels.forEach((wheel, index) => {
+        const wheelObj = wheel.ref.current
+        if (!wheelObj) {
+          return
+        }
+
+        if (!wheel.isGrounded) {
+          _wheelPrevPositions.current[index] = null
+          return
+        }
+
+        wheelObj.updateWorldMatrix(true, false)
+        wheelObj.getWorldPosition(_wheelWorldPos)
+
+        // Використовуємо 0.55 як надійний поріг висоти для рівної дороги (Y ~ 0.46)
+        if (_wheelWorldPos.y > 0.55) {
+          _wheelPrevPositions.current[index] = null
+          return
+        }
+
+        const prev = _wheelPrevPositions.current[index]
+        if (!prev) {
+          _wheelPrevPositions.current[index] = _wheelWorldPos.clone()
+          return
+        }
+
+        const dist = Math.hypot(
+          _wheelWorldPos.x - prev.x,
+          _wheelWorldPos.z - prev.z
+        )
+
+        if (dist >= 0.25) {
+          snowTracksManager.addTireSegment(
+            prev.x,
+            prev.z,
+            _wheelWorldPos.x,
+            _wheelWorldPos.z,
+            0.2
+          )
+          prev.copy(_wheelWorldPos)
+        }
+      })
     }
 
     // smooth body tilt—forward/backward (pitch) and side-to-side (roll)
