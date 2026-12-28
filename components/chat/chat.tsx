@@ -37,7 +37,7 @@ const Messages = observer(() => {
     return <TwState>{state.chat.error.message}</TwState>
   }
 
-  if (state.chat.loading) {
+  if (!state.chat.loading) {
     return (
       <TwState>
         <Loader />

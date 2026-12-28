@@ -1,5 +1,5 @@
 import tw from '@/components/common/tw-styled-components'
-import IconLoader from './loader.svg'
+import {SlinkyRollingAnimation} from './slinky-clock-animation'
 
 const TwLoader = tw.div`
   h-16
@@ -14,7 +14,7 @@ interface Props {
 export const Loader = ({className}: Props) => {
   return (
     <TwLoader className={className ?? 'text-violet-400'}>
-      <IconLoader />
+      <SlinkyRollingAnimation />
     </TwLoader>
   )
 }
