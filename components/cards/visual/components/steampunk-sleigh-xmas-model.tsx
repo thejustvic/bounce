@@ -104,59 +104,56 @@ export const SteampunkSleighXmasModel = ({
   })
 
   return (
-    <group dispose={null}>
-      {/* internal group for animating tilts and levitation */}
-      <group ref={bodyGroup}>
-        <group rotation={[0, Math.PI / 2, 0]}>
-          <mesh
-            castShadow
-            receiveShadow
-            geometry={nodes.Object_2.geometry}
-            material={materials.Sleigh_NoLight1}
-            rotation={[-Math.PI / 2, 0, 0]}
-            scale={0.435}
-          />
-          <mesh
-            castShadow
-            receiveShadow
-            geometry={nodes.Object_3.geometry}
-            material={materials.Sleigh_NoLight2}
-            rotation={[-Math.PI / 2, 0, 0]}
-            scale={0.435}
-          />
-          <mesh
-            castShadow
-            receiveShadow
-            geometry={nodes.Object_4.geometry}
-            material={materials.Sleigh_NoLight3}
-            rotation={[-Math.PI / 2, 0, 0]}
-            scale={0.435}
-          />
-          <mesh
-            castShadow
-            receiveShadow
-            geometry={nodes.Object_5.geometry}
-            material={materials.Sleigh_Sleigh}
-            rotation={[-Math.PI / 2, 0, 0]}
-            scale={0.435}
-          />
-          <mesh
-            castShadow
-            receiveShadow
-            geometry={nodes.Object_6.geometry}
-            material={materials.Sleigh_Tech1}
-            rotation={[-Math.PI / 2, 0, 0]}
-            scale={0.435}
-          />
-          <mesh
-            castShadow
-            receiveShadow
-            geometry={nodes.Object_7.geometry}
-            material={materials.Sleigh_Tech2}
-            rotation={[-Math.PI / 2, 0, 0]}
-            scale={0.435}
-          />
-        </group>
+    <group ref={bodyGroup}>
+      <group rotation={[0, Math.PI / 2, 0]}>
+        <mesh
+          castShadow
+          receiveShadow
+          geometry={nodes.Object_2.geometry}
+          material={materials.Sleigh_NoLight1}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={0.435}
+        />
+        <mesh
+          castShadow
+          receiveShadow
+          geometry={nodes.Object_3.geometry}
+          material={materials.Sleigh_NoLight2}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={0.435}
+        />
+        <mesh
+          castShadow
+          receiveShadow
+          geometry={nodes.Object_4.geometry}
+          material={materials.Sleigh_NoLight3}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={0.435}
+        />
+        <mesh
+          castShadow
+          receiveShadow
+          geometry={nodes.Object_5.geometry}
+          material={materials.Sleigh_Sleigh}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={0.435}
+        />
+        <mesh
+          castShadow
+          receiveShadow
+          geometry={nodes.Object_6.geometry}
+          material={materials.Sleigh_Tech1}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={0.435}
+        />
+        <mesh
+          castShadow
+          receiveShadow
+          geometry={nodes.Object_7.geometry}
+          material={materials.Sleigh_Tech2}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={0.435}
+        />
       </group>
     </group>
   )
