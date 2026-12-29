@@ -5,7 +5,7 @@
 **Interactive seasonal 3D worlds with live chat and real-time multiplayer (EN / UA)**
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-bouncevik.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://bouncevik.vercel.app)
-[![GitHub Last Commit](https://img.shields.io/github/last-commit/thejustvic/bounce?style=for-the-badge&color=2ea44f&logo=github)](https://https://github.com)
+[![GitHub Last Commit](https://img.shields.io/github/last-commit/thejustvic/bounce?style=for-the-badge&color=2ea44f&logo=github)](https://github.com)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![Three.js](https://img.shields.io/badge/Three.js_%2F_R3F-000000?style=for-the-badge&logo=threedotjs&logoColor=white)](https://docs.pmnd.rs/react-three-fiber)
