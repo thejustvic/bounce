@@ -88,9 +88,9 @@ export const CardInfo = observer(() => {
           </TwLoadingWrapper>
         ) : (
           <>
-            {cardsState.cards.error?.message && (
+            {cardsState.cards.error && (
               <TwErrorWrapper>
-                <TwError>{cardsState.cards.error?.message}</TwError>
+                <TwError>{cardsState.cards.error.message}</TwError>
               </TwErrorWrapper>
             )}
             <SimpleScrollbar>
