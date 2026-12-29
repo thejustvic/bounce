@@ -171,7 +171,8 @@ export const BaseCharacter = observer(
         isSitting: effectiveSitDown,
         isPreparingJump: characteristics.isPreparingJump,
         isFlying: characteristics.isFlying,
-        is3DSceneLocked
+        is3DSceneLocked,
+        playerSize
       })
     }, [
       coopState.isConnected,
@@ -181,7 +182,8 @@ export const BaseCharacter = observer(
       effectiveSitDown,
       characteristics.isPreparingJump,
       characteristics.isFlying,
-      is3DSceneLocked
+      is3DSceneLocked,
+      playerSize
     ])
 
     useFrame(({clock}) => {

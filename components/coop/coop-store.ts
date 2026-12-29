@@ -686,11 +686,16 @@ export class CoopStore {
 
         this.liveTransforms.set(payload.userId, current)
 
-        if (payload.isAfk !== undefined) {
+        if (payload.isAfk !== undefined || payload.playerSize !== undefined) {
           runInAction(() => {
             const player = this.state.players[payload.userId]
             if (player) {
-              player.isAfk = payload.isAfk
+              if (payload.isAfk !== undefined) {
+                player.isAfk = payload.isAfk
+              }
+              if (payload.playerSize !== undefined) {
+                player.playerSize = payload.playerSize
+              }
             }
           })
         }
@@ -791,12 +796,12 @@ export class CoopStore {
           await this.channel?.track({
             userId: this.myUserId,
             name: this.myName,
-            is3DSceneLocked: true,
+            is3DSceneLocked: this.lastSentState?.is3DSceneLocked ?? true,
             isAfk: this.state.myIsAfk,
-            position: initialData.position,
-            aimPitch: 0,
-            rotationY: 0,
-            playerSize: initialData.playerSize
+            position: this.lastSentState?.position ?? initialData.position,
+            aimPitch: this.lastSentState?.aimPitch ?? 0,
+            rotationY: this.lastSentState?.rotationY ?? 0,
+            playerSize: this.lastSentState?.playerSize ?? initialData.playerSize
           })
           this.scheduleSyncRetries()
         } else if (
@@ -908,6 +913,7 @@ export class CoopStore {
     isFlying?: boolean
     is3DSceneLocked?: boolean
     isAfk?: boolean
+    playerSize?: PlayerSizeType[number]
   }): void => {
     // Оновлюємо реактивний стан для власного RoomHud
     if (action.isAfk !== undefined && this.state.myIsAfk !== action.isAfk) {
@@ -916,15 +922,63 @@ export class CoopStore {
       })
     }
 
+    let sizeChanged = false
     if (this.lastSentState) {
+      const state = this.lastSentState
       let changed = false
-      for (const key in action) {
-        const k = key as keyof typeof action
-        if (action[k] !== undefined && this.lastSentState[k] !== action[k]) {
-          this.lastSentState[k] = action[k]
-          changed = true
-        }
+
+      if (
+        action.isInteracting !== undefined &&
+        state.isInteracting !== action.isInteracting
+      ) {
+        state.isInteracting = action.isInteracting
+        changed = true
       }
+      if (
+        action.isShooting !== undefined &&
+        state.isShooting !== action.isShooting
+      ) {
+        state.isShooting = action.isShooting
+        changed = true
+      }
+      if (
+        action.isSitting !== undefined &&
+        state.isSitting !== action.isSitting
+      ) {
+        state.isSitting = action.isSitting
+        changed = true
+      }
+      if (
+        action.isPreparingJump !== undefined &&
+        state.isPreparingJump !== action.isPreparingJump
+      ) {
+        state.isPreparingJump = action.isPreparingJump
+        changed = true
+      }
+      if (action.isFlying !== undefined && state.isFlying !== action.isFlying) {
+        state.isFlying = action.isFlying
+        changed = true
+      }
+      if (
+        action.is3DSceneLocked !== undefined &&
+        state.is3DSceneLocked !== action.is3DSceneLocked
+      ) {
+        state.is3DSceneLocked = action.is3DSceneLocked
+        changed = true
+      }
+      if (action.isAfk !== undefined && state.isAfk !== action.isAfk) {
+        state.isAfk = action.isAfk
+        changed = true
+      }
+      if (
+        action.playerSize !== undefined &&
+        state.playerSize !== action.playerSize
+      ) {
+        state.playerSize = action.playerSize
+        changed = true
+        sizeChanged = true
+      }
+
       if (!changed) {
         return
       }
@@ -937,6 +991,20 @@ export class CoopStore {
       event: 'player_action',
       payload: {userId: this.myUserId, ...action}
     })
+
+    // Оновлюємо presence при зміні моделі, щоб нові учасники кімнати бачили актуальний розмір
+    if (sizeChanged && this.lastSentState) {
+      void this.channel?.track({
+        userId: this.myUserId,
+        name: this.myName,
+        is3DSceneLocked: this.lastSentState.is3DSceneLocked,
+        isAfk: this.state.myIsAfk,
+        position: this.lastSentState.position,
+        aimPitch: this.lastSentState.aimPitch,
+        rotationY: this.lastSentState.rotationY,
+        playerSize: this.lastSentState.playerSize
+      })
+    }
   }
 
   get currentUserId(): string {
