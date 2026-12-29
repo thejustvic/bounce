@@ -3,7 +3,7 @@ import {RoundedBox, Text} from '@react-three/drei'
 import {type ThreeEvent, useFrame} from '@react-three/fiber'
 import {RapierRigidBody} from '@react-three/rapier'
 import {observer} from 'mobx-react-lite'
-import {RefObject, useRef} from 'react'
+import {RefObject, Suspense, useRef} from 'react'
 import {type Group, Quaternion, Vector3} from 'three'
 import {GlobalStore, useGlobalStore} from '../global-provider/global-store'
 import {getSearchCard} from './get-search-card'
@@ -37,11 +37,13 @@ export const CardVisual = observer(() => {
         rigidBodyRef={rigidBodyRef}
         selectedVisualMode={globalState.selectedVisualMode}
       />
-      <BaseCharacter
-        moveData={moveData}
-        lookData={lookData}
-        rigidBodyRef={rigidBodyRef}
-      />
+      <Suspense fallback={null}>
+        <BaseCharacter
+          moveData={moveData}
+          lookData={lookData}
+          rigidBodyRef={rigidBodyRef}
+        />
+      </Suspense>
       <SmoothFollowMenu
         height={getMenuHeight(globalState.playerSize)}
         isOpen={globalState.diegeticPlayerMenu}
