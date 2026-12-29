@@ -2,23 +2,13 @@ import {useCardHandlers} from '@/components/cards/cards-handlers'
 import {getSearchCard} from '@/components/cards/get-search-card'
 import tw from '@/components/common/tw-styled-components'
 import {observer} from 'mobx-react-lite'
-import {useCardsStore} from '../cards-store'
 import {CardBgImages} from '../types'
 import {CardInfoShowData} from './card-info-show-data'
 import {useCardInfoStore} from './card-info-store'
 
-export const CardInfoCover = observer(() => {
-  const [state] = useCardsStore()
-
-  return (
-    <CardInfoShowData
-      loading={state.cards.loading}
-      error={state.cards.error?.message}
-      data={<CoverData />}
-      prefix={'cover'}
-    />
-  )
-})
+export const CardInfoCover = () => {
+  return <CardInfoShowData data={<CoverData />} prefix={'cover'} />
+}
 
 const TwRadio = tw.div`
   flex

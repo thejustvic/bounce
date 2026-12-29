@@ -1,4 +1,5 @@
 import {useCardHandlers} from '@/components/cards/cards-handlers'
+import {Loader} from '@/components/common/loader'
 import tw from '@/components/common/tw-styled-components'
 import {Textarea} from '@/components/daisyui/textarea'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
@@ -6,8 +7,16 @@ import {useInput} from '@/hooks/use-input'
 import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'
 import {useCardsStore} from '../cards-store'
-import {CardInfoShowData, TwLoading} from './card-info-show-data'
+import {CardInfoShowData} from './card-info-show-data'
 import {useCardInfoStore} from './card-info-store'
+
+const TwLoading = tw(Loader)`
+  p-0
+  flex
+  items-start
+  w-36
+  h-36
+`
 
 const TwLoadingTextarea = tw(TwLoading)`
   absolute
@@ -18,17 +27,9 @@ const TwLoadingTextarea = tw(TwLoading)`
   left-1/2
 `
 
-export const CardInfoText = observer(() => {
-  const [state] = useCardsStore()
-  return (
-    <CardInfoShowData
-      loading={state.cards.loading}
-      error={state.cards.error?.message}
-      data={<TextData />}
-      prefix={'content'}
-    />
-  )
-})
+export const CardInfoText = () => {
+  return <CardInfoShowData data={<TextData />} prefix={'content'} />
+}
 
 const TextData = observer(() => {
   const {updateCard} = useCardHandlers()

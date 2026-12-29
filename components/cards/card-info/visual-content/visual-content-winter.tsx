@@ -3,7 +3,6 @@ import {useGlobalStore} from '@/components/global-provider/global-store'
 import {IconCircle, IconCircleCheck} from '@tabler/icons-react'
 import {observer} from 'mobx-react-lite'
 import {useCardHandlers} from '../../cards-handlers'
-import {useCardsStore} from '../../cards-store'
 import {getSearchCard} from '../../get-search-card'
 import {CardInfoShowData} from '../card-info-show-data'
 import {useCardInfoStore} from '../card-info-store'
@@ -54,14 +53,10 @@ const WinterContent = () => {
   )
 }
 
-const ChooseBaubleColor = observer(() => {
-  const [state] = useCardsStore()
-
+const ChooseBaubleColor = () => {
   return (
     <div className="mt-4 flex flex-col gap-2">
       <CardInfoShowData
-        loading={state.cards.loading}
-        error={state.cards.error?.message}
         data={
           <ChooseColorData
             colorCompleted="bauble_color_completed"
@@ -72,8 +67,6 @@ const ChooseBaubleColor = observer(() => {
         className="items-center"
       />
       <CardInfoShowData
-        loading={state.cards.loading}
-        error={state.cards.error?.message}
         data={
           <ChooseColorData
             colorCompleted="bauble_text_color_completed"
@@ -85,4 +78,4 @@ const ChooseBaubleColor = observer(() => {
       />
     </div>
   )
-})
+}

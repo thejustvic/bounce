@@ -7,7 +7,6 @@ import {observer} from 'mobx-react-lite'
 import {useId} from 'react'
 import {useCardChecklistStore} from '../../card-checklist/card-checklist-store'
 import {useCardHandlers} from '../../cards-handlers'
-import {useCardsStore} from '../../cards-store'
 import {getSearchCard} from '../../get-search-card'
 import {GameModeType, PlayerSizeType, PlayerViewType} from '../../types'
 import {pluralize} from '../../visual/utils/helpers'
@@ -60,18 +59,15 @@ const SpringContent = () => {
   )
 }
 
-const ChooseGameMode = observer(() => {
-  const [state] = useCardsStore()
+const ChooseGameMode = () => {
   return (
     <CardInfoShowData
-      loading={state.cards.loading}
-      error={state.cards.error?.message}
       data={<GameMode />}
       prefix={'game mode'}
       className="items-center"
     />
   )
-})
+}
 
 interface IGameModes {
   key: GameModeType[number]
@@ -145,31 +141,25 @@ const Range = observer(() => {
   )
 })
 
-export const ChoosePlayerSize = observer(() => {
-  const [state] = useCardsStore()
+export const ChoosePlayerSize = () => {
   return (
     <CardInfoShowData
-      loading={state.cards.loading}
-      error={state.cards.error?.message}
       data={<PlayerSize />}
       prefix={'user size'}
       className="items-center"
     />
   )
-})
+}
 
-export const ChoosePlayerView = observer(() => {
-  const [state] = useCardsStore()
+export const ChoosePlayerView = () => {
   return (
     <CardInfoShowData
-      loading={state.cards.loading}
-      error={state.cards.error?.message}
       data={<PlayerView />}
       prefix={'user view'}
       className="items-center"
     />
   )
-})
+}
 
 const TwRadio = tw.div`
   flex
@@ -250,14 +240,10 @@ const PlayerView = observer(() => {
   )
 })
 
-const ChooseTulipColor = observer(() => {
-  const [state] = useCardsStore()
-
+const ChooseTulipColor = () => {
   return (
     <div className="flex mt-4 gap-2 flex-col">
       <CardInfoShowData
-        loading={state.cards.loading}
-        error={state.cards.error?.message}
         data={
           <ChooseColorData
             colorCompleted="tulip_color_completed"
@@ -268,8 +254,6 @@ const ChooseTulipColor = observer(() => {
         className="items-center"
       />
       <CardInfoShowData
-        loading={state.cards.loading}
-        error={state.cards.error?.message}
         data={
           <ChooseColorData
             colorCompleted="tulip_plate_color_completed"
@@ -280,8 +264,6 @@ const ChooseTulipColor = observer(() => {
         className="items-center"
       />
       <CardInfoShowData
-        loading={state.cards.loading}
-        error={state.cards.error?.message}
         data={
           <ChooseColorData
             colorCompleted="tulip_plate_text_color_completed"
@@ -293,4 +275,4 @@ const ChooseTulipColor = observer(() => {
       />
     </div>
   )
-})
+}

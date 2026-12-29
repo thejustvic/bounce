@@ -101,8 +101,8 @@ const PhysicsContent = ({
 
 const getMenuHeight = (playerSize: PlayerSizeType[number]) => {
   const human = 2
-  const bunny = 1
-  const car = 1
+  const bunny = 1.1
+  const car = 1.1
   const sleigh = 2
   switch (playerSize) {
     case 'human': {
