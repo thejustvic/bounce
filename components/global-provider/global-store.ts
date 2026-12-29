@@ -50,6 +50,7 @@ interface State {
   is3DSceneLocked: boolean
   isAllCompletedInScene: boolean
   shadowMapSize: number
+  inPlayerMenu: boolean
 }
 
 export class GlobalStore {
@@ -86,7 +87,8 @@ export class GlobalStore {
     eggsLeftToCollect: 0,
     is3DSceneLocked: isMobile ? false : true,
     isAllCompletedInScene: false,
-    shadowMapSize: 4096
+    shadowMapSize: 4096,
+    inPlayerMenu: false
   }
 
   constructor(serverTheme: Theme | undefined) {
@@ -266,6 +268,10 @@ export class GlobalStore {
 
   setPlayerAutoCenterCamera = (value: boolean): void => {
     this.state.playerAutoCenterCamera = value
+  }
+
+  setInPlayerMenu = (value: boolean): void => {
+    this.state.inPlayerMenu = value
   }
 }
 

@@ -108,6 +108,14 @@ const usePersonViewToggle = () => {
               !globalState.playerAutoCenterCamera)
           )
         }
+        if (e.code === 'KeyN') {
+          if (globalState.is3DSceneLocked) {
+            return
+          }
+          globalStore.setInPlayerMenu(
+            (globalState.inPlayerMenu = !globalState.inPlayerMenu)
+          )
+        }
       }
     },
     id,

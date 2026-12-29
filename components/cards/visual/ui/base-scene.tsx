@@ -1,4 +1,4 @@
-import {Loader} from '@/components/common/loader'
+import {SlinkyRollingAnimation} from '@/components/common/loader/slinky-rolling-animation'
 import tw from '@/components/common/tw-styled-components'
 import {CoopEntities} from '@/components/coop/coop-entities'
 import {useCoopStore} from '@/components/coop/coop-store'
@@ -207,7 +207,12 @@ const DomCanvasLoader = () => {
   return (
     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
       <TwCanvasLoader>
-        <Loader />
+        <SlinkyRollingAnimation
+          progress={progress}
+          minSpeed={0.5}
+          maxSpeed={2.5}
+          className="h-32 w-36"
+        />
         <span>{progress.toFixed(0)}%</span>
       </TwCanvasLoader>
     </div>

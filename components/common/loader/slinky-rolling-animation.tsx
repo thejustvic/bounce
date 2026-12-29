@@ -40,8 +40,14 @@ function easeInOutCubic(x: number): number {
 }
 
 export interface SlinkyRollingAnimationProps {
-  /** Множник швидкості: 1 = стандарт, 0.5 = повільніше, 2 = швидше */
+  /** Фіксований множник швидкості (використовується, якщо не передано progress) */
   speed?: number
+  /** Прогрес завантаження від 0 до 100 — автоматично прискорює рух від minSpeed до maxSpeed */
+  progress?: number
+  /** Швидкість на старті завантаження при progress = 0 (за замовчуванням 0.6) */
+  minSpeed?: number
+  /** Максимальна швидкість при progress = 100 (за замовчуванням 2.4) */
+  maxSpeed?: number
   /** Базова тривалість одного кроку в мс (за замовчуванням 1800 мс) */
   stepDuration?: number
   /** Тривалість паузи між кроками від 0 до 0.45 (за замовчуванням 0.05) */
@@ -54,6 +60,9 @@ export interface SlinkyRollingAnimationProps {
 
 export function SlinkyRollingAnimation({
   speed = 1,
+  progress,
+  minSpeed = 0.6,
+  maxSpeed = 2.4,
   stepDuration = 1800,
   pauseRatio = 0.05,
   direction = 'right',
@@ -62,28 +71,60 @@ export function SlinkyRollingAnimation({
   const linesRef = useRef<(SVGLineElement | null)[]>([])
   const shadowRef = useRef<SVGEllipseElement | null>(null)
 
-  const configRef = useRef({speed, stepDuration, pauseRatio})
-  configRef.current = {speed, stepDuration, pauseRatio}
+  const configRef = useRef({
+    speed,
+    progress,
+    minSpeed,
+    maxSpeed,
+    stepDuration,
+    pauseRatio
+  })
+  configRef.current = {
+    speed,
+    progress,
+    minSpeed,
+    maxSpeed,
+    stepDuration,
+    pauseRatio
+  }
 
   useEffect(() => {
     let frameId: number
     let lastTime = performance.now()
     let accumulatedProgress = 0
+    let smoothedSpeed =
+      typeof configRef.current.progress === 'number'
+        ? configRef.current.minSpeed
+        : configRef.current.speed
 
     const animate = (now: number) => {
-      const dt = now - lastTime
+      const dt = Math.min(now - lastTime, 100) // Захист від стрибків при перемиканні вкладок
       lastTime = now
 
       const {
-        speed: currentSpeed,
+        speed: baseSpeed,
+        progress: loadProgress,
+        minSpeed: minS,
+        maxSpeed: maxS,
         stepDuration: currentStepDuration,
         pauseRatio: currentPause
       } = configRef.current
 
+      // Обчислюємо цільову швидкість: або з прогресу завантаження, або з фіксованого speed
+      let targetSpeed = baseSpeed
+      if (typeof loadProgress === 'number') {
+        const clampedLoad = Math.max(0, Math.min(100, loadProgress)) / 100
+        // Легке прискорення під кінець завантаження
+        targetSpeed = minS + (maxS - minS) * Math.pow(clampedLoad, 1.2)
+      }
+
+      // Плавна інерція швидкості (lerp), щоб розгін був природним без ривків
+      smoothedSpeed += (targetSpeed - smoothedSpeed) * 0.08
+
       const fullCycleMs =
-        (currentStepDuration * 2) / Math.max(0.05, currentSpeed)
+        (currentStepDuration * 2) / Math.max(0.05, smoothedSpeed)
       accumulatedProgress = (accumulatedProgress + dt / fullCycleMs) % 1
-      const progress = accumulatedProgress
+      const animProgress = accumulatedProgress
 
       const pts: {x: number; y: number; zOrder: number}[] = new Array(
         TOTAL_POINTS
@@ -95,8 +136,10 @@ export function SlinkyRollingAnimation({
       const coilRadiusX = 14.5
       const coilRadiusY = 4.2
 
-      const isStep1 = progress < 0.5
-      const phaseProgress = isStep1 ? progress * 2 : (progress - 0.5) * 2
+      const isStep1 = animProgress < 0.5
+      const phaseProgress = isStep1
+        ? animProgress * 2
+        : (animProgress - 0.5) * 2
 
       const smoothProgress =
         (isStep1

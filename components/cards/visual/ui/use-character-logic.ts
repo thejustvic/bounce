@@ -153,6 +153,7 @@ export const useCharacterLogic = (
   const wasStopped = useRef(true) // was the car parked before this?
 
   const isCameraInitialized = useRef(false)
+  const prevIsVehicle = useRef(isVehicle)
 
   useLayoutEffect(() => {
     if (isCameraInitialized.current) {
@@ -182,6 +183,85 @@ export const useCharacterLogic = (
       smoothedCarYaw.current = startYaw
     }
   }, [camera, isThirdPersonView, isVehicle, playerSize, lastCamQuat])
+
+  useLayoutEffect(() => {
+    const body = rigidBodyRef.current
+    if (!body) {
+      return
+    }
+
+    // 1. Перехід: ЛЮДИНА -> АВТО (садимо в напрямку погляду)
+    if (!prevIsVehicle.current && isVehicle) {
+      // Визначаємо куди дивиться людина (з модельки або з камери)
+      let targetYaw = 0
+      if (modelGroupRef.current) {
+        _tempEuler.setFromQuaternion(modelGroupRef.current.quaternion, 'YXZ')
+        targetYaw = _tempEuler.y
+      } else {
+        _tempEuler.setFromQuaternion(camera.quaternion, 'YXZ')
+        targetYaw = _tempEuler.y + Math.PI
+      }
+
+      // Повертаємо фізичне тіло авто в цей бік
+      _tempQuat.setFromAxisAngle(_upAxis, targetYaw)
+      body.setRotation(
+        {x: _tempQuat.x, y: _tempQuat.y, z: _tempQuat.z, w: _tempQuat.w},
+        true
+      )
+      body.setAngvel({x: 0, y: 0, z: 0}, true)
+
+      // Скидаємо локальний поворот внутрішньої групи, оскільки тепер крутиться сам RigidBody
+      if (modelGroupRef.current) {
+        modelGroupRef.current.quaternion.set(0, 0, 0, 1)
+      }
+
+      // Синхронізуємо змінні керування авто та скидаємо стару швидкість/кермо
+      carYaw.current = targetYaw
+      smoothedCarYaw.current = targetYaw
+      currentSpeed.current = 0
+      currentSteer.current = 0
+      driverLookOffset.current = {yaw: 0, pitch: 0}
+
+      // У 3-й особі вирівнюємо камеру позаду авто
+      if (isThirdPersonView) {
+        _tempEuler.setFromQuaternion(camera.quaternion, 'YXZ')
+        _tempEuler.y = targetYaw + Math.PI
+        camera.quaternion.setFromEuler(_tempEuler)
+        lastCamQuat.copy(camera.quaternion)
+      }
+    }
+
+    // 2. Перехід: АВТО -> ЛЮДИНА (виходимо у напрямку носа авто)
+    if (prevIsVehicle.current && !isVehicle) {
+      // Зчитуємо фактичний світовий кут авто
+      const rot = body.rotation()
+      _tempQuat.set(rot.x, rot.y, rot.z, rot.w)
+      _tempEulerCar.setFromQuaternion(_tempQuat, 'YXZ')
+      const lastVehicleYaw = _tempEulerCar.y
+
+      // Скидаємо обертання та швидкість RigidBody в нуль
+      body.setRotation({x: 0, y: 0, z: 0, w: 1}, true)
+      body.setAngvel({x: 0, y: 0, z: 0}, true)
+
+      // Передаємо колишній кут авто візуальній модельці людини
+      if (modelGroupRef.current) {
+        modelGroupRef.current.quaternion.setFromAxisAngle(
+          _upAxis,
+          lastVehicleYaw
+        )
+      }
+
+      // У 1-й особі розвертаємо камеру вперед по ходу руху
+      if (!isThirdPersonView) {
+        _tempEuler.setFromQuaternion(camera.quaternion, 'YXZ')
+        _tempEuler.y = lastVehicleYaw + Math.PI
+        camera.quaternion.setFromEuler(_tempEuler)
+        lastCamQuat.copy(camera.quaternion)
+      }
+    }
+
+    prevIsVehicle.current = isVehicle
+  }, [isVehicle, isThirdPersonView, rigidBodyRef, camera, lastCamQuat])
 
   // cache vectors so they don't have to be created 60 times per second
   const v = useMemo(

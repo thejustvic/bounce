@@ -96,7 +96,6 @@ export const BaseCharacter = observer(
 
     const isVehicle = playerSize === 'car' || playerSize === 'sleigh'
     const effectiveSitDown = playerSize === 'human' ? sitDown : false
-
     const speed = effectiveSitDown
       ? isVehicle
         ? 12
@@ -108,10 +107,33 @@ export const BaseCharacter = observer(
         : isVehicle
           ? 12
           : runSpeed
-
     const smoothnessFactor = isThirdPersonView
       ? thirdPersonViewSmoothnessFactor
       : firstPersonViewSmoothnessFactor
+
+    // скидання lastRotY.current для коопу при перемиканні, щоб у інших гравців не залишився старий кут
+    useEffect(() => {
+      if (!rigidBodyRef.current) {
+        return
+      }
+      const r = rigidBodyRef.current.rotation()
+      _quat.set(r.x, r.y, r.z, r.w)
+      _euler.setFromQuaternion(_quat, 'YXZ')
+      lastRotY.current = _euler.y
+    }, [isVehicle, rigidBodyRef])
+
+    // Скидання обертання RigidBody в нульовий кватерніон при перемиканні з транспорту на пішохода
+    useEffect(() => {
+      const body = rigidBodyRef.current
+      if (!body) {
+        return
+      }
+      if (!isVehicle) {
+        // Скидаємо обертання та кутову швидкість фізичного тіла при поверненні до пішохода
+        body.setRotation({x: 0, y: 0, z: 0, w: 1}, true)
+        body.setAngvel({x: 0, y: 0, z: 0}, true)
+      }
+    }, [isVehicle, rigidBodyRef])
 
     const characteristics = useCharacterLogic({
       rigidBodyRef,
