@@ -232,6 +232,11 @@ const JoysticksAboveCanvas = observer(
         globalState.playerView === 'first' ? 'third' : 'first'
       )
     }
+    const toggleDiegeticPlayerMenu = () => {
+      globalStore.setDiegeticPlayerMenu(
+        (globalState.diegeticPlayerMenu = !globalState.diegeticPlayerMenu)
+      )
+    }
     if (!isMobile) {
       return null
     }
@@ -239,6 +244,7 @@ const JoysticksAboveCanvas = observer(
       <DualJoysticks
         onMove={v => (moveData.current = v)}
         onLook={v => (lookData.current = v)}
+        onMoveTap={toggleDiegeticPlayerMenu}
         onLookTap={simulateSingleSpacebar}
         onMoveDoubleTap={simulateDoubleSpacebar}
         onLookDoubleTap={changePlayerView}

@@ -44,13 +44,13 @@ export const CardVisual = observer(() => {
       />
       <SmoothFollowMenu
         height={getMenuHeight(globalState.playerSize)}
-        isOpen={globalState.inPlayerMenu}
+        isOpen={globalState.diegeticPlayerMenu}
         playerRef={rigidBodyRef}
       >
         <DiegeticPlayerMenu
           setPlayerSize={size => {
             globalStore.setPlayerSize(size)
-            globalStore.setInPlayerMenu(false)
+            globalStore.setDiegeticPlayerMenu(false)
           }}
         />
       </SmoothFollowMenu>

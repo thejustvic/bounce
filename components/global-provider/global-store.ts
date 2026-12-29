@@ -50,7 +50,7 @@ interface State {
   is3DSceneLocked: boolean
   isAllCompletedInScene: boolean
   shadowMapSize: number
-  inPlayerMenu: boolean
+  diegeticPlayerMenu: boolean
 }
 
 export class GlobalStore {
@@ -88,7 +88,7 @@ export class GlobalStore {
     is3DSceneLocked: isMobile ? false : true,
     isAllCompletedInScene: false,
     shadowMapSize: 4096,
-    inPlayerMenu: false
+    diegeticPlayerMenu: false
   }
 
   constructor(serverTheme: Theme | undefined) {
@@ -270,8 +270,8 @@ export class GlobalStore {
     this.state.playerAutoCenterCamera = value
   }
 
-  setInPlayerMenu = (value: boolean): void => {
-    this.state.inPlayerMenu = value
+  setDiegeticPlayerMenu = (value: boolean): void => {
+    this.state.diegeticPlayerMenu = value
   }
 }
 

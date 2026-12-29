@@ -112,8 +112,8 @@ const usePersonViewToggle = () => {
           if (globalState.is3DSceneLocked) {
             return
           }
-          globalStore.setInPlayerMenu(
-            (globalState.inPlayerMenu = !globalState.inPlayerMenu)
+          globalStore.setDiegeticPlayerMenu(
+            (globalState.diegeticPlayerMenu = !globalState.diegeticPlayerMenu)
           )
         }
       }
