@@ -12,14 +12,21 @@ import {
   Group,
   MathUtils,
   MeshStandardMaterial,
-  SkinnedMesh
+  Quaternion,
+  SkinnedMesh,
+  Vector3
 } from 'three'
 import {GLTF, SkeletonUtils} from 'three-stdlib'
 import {ModelCharacteristics} from '../ui/use-character-logic'
 import {usePlayerControls} from '../utils/helpers'
+import {snowTracksManager} from '../winter/snow-tracks-store'
 import {ActionNameHuman, getNextActionHuman} from './model-helpers'
 
 const _aimEuler = new Euler()
+const _footPosL = new Vector3()
+const _footPosR = new Vector3()
+const _worldQuat = new Quaternion()
+const _worldEuler = new Euler()
 
 const LOWER_AND_ROOT_BONES = new Set([
   'root',
@@ -64,6 +71,13 @@ export const HumanModel = ({
   isRemote = false
 }: HumanModelProps) => {
   const group = useRef<Group>(null)
+
+  // Рефи для відстеження торкання та кісток
+  const wasFootLDown = useRef(false)
+  const wasFootRDown = useRef(false)
+  const footLRef = useRef<Bone | null>(null)
+  const footRRef = useRef<Bone | null>(null)
+
   const {scene, animations} = useGLTF('/models/one.glb')
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene])
   const {nodes, materials} = useGraph(clone) as unknown as GLTFResult
@@ -119,6 +133,10 @@ export const HumanModel = ({
       pivot.add(clavicleL)
       clavicleAimPivotRef.current = pivot
     }
+
+    // Зберігаємо кістки стоп (ball_l / ball_r вже розташовані на підошві по центру стопи)
+    footLRef.current = (nodes.root.getObjectByName('ball_l') as Bone) ?? null
+    footRRef.current = (nodes.root.getObjectByName('ball_r') as Bone) ?? null
   }, [nodes.root])
 
   // Base locomotion layer (legs & full-body states)
@@ -228,6 +246,41 @@ export const HumanModel = ({
 
     if (clavicleAimPivotRef.current) {
       clavicleAimPivotRef.current.rotation.z = pitch * 0.3 // 30% на ліву ключицю
+    }
+
+    const footL = footLRef.current
+    const footR = footRRef.current
+
+    if (footL && footR && group.current) {
+      // Оновлюємо світові матриці лише вздовж ланцюжка предків для обох стоп
+      footL.updateWorldMatrix(true, false)
+      footR.updateWorldMatrix(true, false)
+
+      footL.getWorldPosition(_footPosL)
+      footR.getWorldPosition(_footPosR)
+
+      group.current.getWorldQuaternion(_worldQuat)
+      _worldEuler.setFromQuaternion(_worldQuat, 'YXZ')
+      const bodyRotY = _worldEuler.y
+
+      // Якщо використовуєте ball_l/ball_r, додатковий _footOffset зазвичай не потрібен
+      // (або можна дати мінімальне зміщення назад до п'яти: _footOffset.set(0, 0, -0.04).applyQuaternion(_worldQuat))
+
+      const groundThreshold = 0.35
+
+      const isLDown = _footPosL.y <= groundThreshold
+      const isRDown = _footPosR.y <= groundThreshold
+
+      // Передаємо -bodyRotY, щоб 2D-овал у площині XZ розвертався в той самий бік, що й 3D-модель
+      if (isLDown && !wasFootLDown.current) {
+        snowTracksManager.addTrack(_footPosL.x, _footPosL.z, -bodyRotY, 0.2)
+      }
+      if (isRDown && !wasFootRDown.current) {
+        snowTracksManager.addTrack(_footPosR.x, _footPosR.z, -bodyRotY, 0.2)
+      }
+
+      wasFootLDown.current = isLDown
+      wasFootRDown.current = isRDown
     }
   })
 
