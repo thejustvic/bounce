@@ -10,9 +10,11 @@ import {Button} from '@ui/primitives/button'
 import {Dropdown} from '@ui/primitives/dropdown'
 import {Navbar as Nav} from '@ui/primitives/navbar'
 import {Toggle} from '@ui/primitives/toggle'
+
 import {observer} from 'mobx-react-lite'
 import {isMobile} from 'react-device-detect'
-import tw from '../tw-styled-components'
+
+import tw from '@/components/common/tw-styled-components'
 import {NavbarLeftDrawerButton} from './navbar-left-drawer-button'
 import {NavbarOpenTeamButton} from './navbar-open-team-button'
 import {NavbarRightDrawerButton} from './navbar-right-drawer-button'

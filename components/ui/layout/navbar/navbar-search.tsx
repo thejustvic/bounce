@@ -1,4 +1,5 @@
 import {useCardsStore} from '@/components/cards/cards-store'
+import tw from '@/components/common/tw-styled-components'
 import {useBoolean} from '@/hooks/use-boolean'
 import {useGlobalKeyDown} from '@/hooks/use-global-key-down'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
@@ -7,7 +8,6 @@ import {Button} from '@ui/primitives/button'
 import {Input} from '@ui/primitives/input'
 import {observer} from 'mobx-react-lite'
 import {useId} from 'react'
-import tw from '../tw-styled-components'
 
 const TwButton = tw(Button)`
   w-full
