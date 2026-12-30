@@ -1,4 +1,4 @@
-import tw from '@/components/common/tw-styled-components'
+import tw from '@ui/tw-styled-components'
 
 import {useEffect, useRef} from 'react'
 

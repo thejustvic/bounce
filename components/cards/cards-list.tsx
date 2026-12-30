@@ -1,8 +1,8 @@
 'use client'
 
 import {useCardChecklistStore} from '@/components/cards/card-checklist/card-checklist-store'
-import tw from '@/components/common/tw-styled-components'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import dynamic from 'next/dynamic'
 import {useTeamStore} from '../team/team-store'

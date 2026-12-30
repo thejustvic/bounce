@@ -14,7 +14,7 @@ import {Toggle} from '@ui/primitives/toggle'
 import {observer} from 'mobx-react-lite'
 import {isMobile} from 'react-device-detect'
 
-import tw from '@/components/common/tw-styled-components'
+import tw from '@ui/tw-styled-components'
 import {NavbarLeftDrawerButton} from './navbar-left-drawer-button'
 import {NavbarOpenTeamButton} from './navbar-open-team-button'
 import {NavbarRightDrawerButton} from './navbar-right-drawer-button'

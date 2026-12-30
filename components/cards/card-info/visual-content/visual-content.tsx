@@ -1,6 +1,6 @@
-import tw from '@/components/common/tw-styled-components'
 import {Input} from '@ui/primitives/input'
 import {Tabs} from '@ui/primitives/tabs'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import {useCardHandlers} from '../../cards-handlers'
 import {getSearchCard} from '../../get-search-card'

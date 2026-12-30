@@ -6,12 +6,12 @@ import {
   useCheckboxStore
 } from '@/components/cards/card-checklist/checklist/checkbox/checkbox-store'
 import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
-import tw from '@/components/common/tw-styled-components'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {DraggableAttributes} from '@dnd-kit/core'
 import {SyntheticListenerMap} from '@dnd-kit/core/dist/hooks/utilities'
 import {IconGripVertical} from '@tabler/icons-react'
 import {Button} from '@ui/primitives/button'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import {PropsWithChildren, useState} from 'react'
 import {twJoin} from 'tailwind-merge'

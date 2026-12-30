@@ -1,10 +1,10 @@
-import tw from '@/components/common/tw-styled-components'
 import {CoopEntities} from '@/components/coop/coop-entities'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useAfkTracker} from '@/hooks/use-afk-tracker'
 import {BooleanHookState, useBoolean} from '@/hooks/use-boolean'
 import {getSearchParam} from '@/utils/nextjs-utils/getSearchParam'
 import {Loader} from '@ui/feedback/loader'
+import tw from '@ui/tw-styled-components'
 
 import {useProgress} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'

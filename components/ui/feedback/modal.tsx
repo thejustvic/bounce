@@ -1,7 +1,7 @@
 import {useGlobalKeyDown} from '@/hooks/use-global-key-down'
 import {Modal as ModalComponent} from '@ui/primitives/modal'
+import tw from '@ui/tw-styled-components'
 import {HTMLProps, ReactNode} from 'react'
-import tw from '../../common/tw-styled-components'
 
 const TwModalComponentHeader = tw(ModalComponent.Header)`
   font-bold

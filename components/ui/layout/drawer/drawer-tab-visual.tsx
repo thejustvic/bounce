@@ -1,10 +1,10 @@
 import {getSearchCard} from '@/components/cards/get-search-card'
-import tw from '@/components/common/tw-styled-components'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Tab} from '@/components/global-provider/types'
 import {useGlobalKeyDown} from '@/hooks/use-global-key-down'
 import {canvasContainerClasses} from '@scene/core/base-scene'
 import {Tabs} from '@ui/primitives/tabs'
+import tw from '@ui/tw-styled-components'
 
 import {observer} from 'mobx-react-lite'
 import dynamic from 'next/dynamic'

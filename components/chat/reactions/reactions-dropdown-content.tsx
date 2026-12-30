@@ -1,9 +1,9 @@
 import {ReactionsSmileyText} from '@/components/chat/reactions/reactions-smiley-text'
 import {useReactionsHandlers} from '@/components/chat/reactions/use-reactions-handlers'
 import {Message, Smiley, smileys} from '@/components/chat/types'
-import tw from '@/components/common/tw-styled-components'
 import {BooleanHookState} from '@/hooks/use-boolean'
 import {useScrollNear} from '@/hooks/use-scroll-into-nearest'
+import tw from '@ui/tw-styled-components'
 
 const TwSmileyContainer = tw.div`
   bg-info/20

@@ -8,10 +8,10 @@ import {Modal} from '@ui/feedback/modal'
 import {Button} from '@ui/primitives/button'
 import {Form} from '@ui/primitives/form'
 import {Input} from '@ui/primitives/input'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import {useCallback} from 'react'
 import {useForm} from 'react-hook-form'
-import tw from '../common/tw-styled-components'
 import {useTeamHandlers} from './team-handlers'
 
 export const ModalCreateTeam = () => {

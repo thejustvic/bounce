@@ -1,8 +1,8 @@
 'use client'
 
-import tw from '@/components/common/tw-styled-components'
 import {Button} from '@ui/primitives/button'
 import {Link} from '@ui/primitives/link'
+import tw from '@ui/tw-styled-components'
 import {KeenSliderPlugin, useKeenSlider} from 'keen-slider/react'
 import Image from 'next/image'
 import './style.scss'

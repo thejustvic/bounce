@@ -1,4 +1,3 @@
-import tw from '@/components/common/tw-styled-components'
 import {useTeamHandlers} from '@/components/team/team-handlers'
 import {TeamStore, useTeamStore} from '@/components/team/team-store'
 import {updateCurrentTeamId} from '@/components/team/update-current-team-id'
@@ -14,6 +13,7 @@ import {
 import {IconSquareRoundedPlus, IconTrash} from '@tabler/icons-react'
 import {SwitchTheme} from '@ui/layout/switch-theme'
 import {Button} from '@ui/primitives/button'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import type {MouseEvent} from 'react'
 import {useEffect} from 'react'

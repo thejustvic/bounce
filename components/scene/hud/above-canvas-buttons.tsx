@@ -1,9 +1,9 @@
-import tw from '@/components/common/tw-styled-components'
 import {useCoopStore} from '@/components/coop/coop-store'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {getSearchParam} from '@/utils/nextjs-utils/getSearchParam'
 import {Button} from '@ui/primitives/button'
+import tw from '@ui/tw-styled-components'
 
 import {IconBrowserMaximize} from '@tabler/icons-react'
 import {observer} from 'mobx-react-lite'

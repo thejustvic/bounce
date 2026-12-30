@@ -1,6 +1,6 @@
+import tw from '@ui/tw-styled-components'
 import {PropsWithChildren, RefObject} from 'react'
 import {twMerge} from 'tailwind-merge'
-import tw from '../../common/tw-styled-components'
 
 const TwLoading = tw.span`
   loading

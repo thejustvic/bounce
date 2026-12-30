@@ -1,7 +1,7 @@
 'use client'
 
-import tw from '@/components/common/tw-styled-components'
 import {Button} from '@ui/primitives/button'
+import tw from '@ui/tw-styled-components'
 import {motion} from 'framer-motion'
 import Link from 'next/link'
 

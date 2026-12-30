@@ -1,8 +1,8 @@
-import tw from '@/components/common/tw-styled-components'
 import {DraggableAttributes} from '@dnd-kit/core'
 import {SyntheticListenerMap} from '@dnd-kit/core/dist/hooks/utilities'
 import {IconDragDrop2} from '@tabler/icons-react'
 import {Button} from '@ui/primitives/button'
+import tw from '@ui/tw-styled-components'
 
 interface ITwTooltip {
   $isVisible: boolean

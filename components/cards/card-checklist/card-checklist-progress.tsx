@@ -1,4 +1,4 @@
-import tw from '@/components/common/tw-styled-components'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'
 import {useCardChecklistStore} from './card-checklist-store'

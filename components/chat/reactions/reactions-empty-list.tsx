@@ -1,9 +1,9 @@
 import {ReactionsDropdownContent} from '@/components/chat/reactions/reactions-dropdown-content'
 import {Message} from '@/components/chat/types'
-import tw from '@/components/common/tw-styled-components'
 import {BooleanHookState} from '@/hooks/use-boolean'
 import {IconMoodSmile} from '@tabler/icons-react'
 import {Dropdown} from '@ui/primitives/dropdown'
+import tw from '@ui/tw-styled-components'
 
 interface IIconReaction {
   $isDropdownOpen: boolean

@@ -1,8 +1,8 @@
 import {useCardChecklistStore} from '@/components/cards/card-checklist/card-checklist-store'
 import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import {getSearchCard} from '@/components/cards/get-search-card'
-import tw from '@/components/common/tw-styled-components'
 import {Html} from '@react-three/drei'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import {Suspense, useMemo} from 'react'
 

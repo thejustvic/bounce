@@ -1,6 +1,6 @@
 import {Profile} from '@/components/chat/types'
-import tw from '@/components/common/tw-styled-components'
 import {UserImage} from '@ui/layout/user-image'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 
 const TwUsers = tw.div`

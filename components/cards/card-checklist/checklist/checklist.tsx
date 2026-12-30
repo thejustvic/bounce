@@ -2,7 +2,6 @@ import {useCardChecklistStore} from '@/components/cards/card-checklist/card-chec
 import {CheckboxComponent} from '@/components/cards/card-checklist/checklist/checkbox/checkbox'
 import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import {getSearchCard} from '@/components/cards/get-search-card'
-import tw from '@/components/common/tw-styled-components'
 import {useBoolean} from '@/hooks/use-boolean'
 import {
   closestCenter,
@@ -28,6 +27,7 @@ import {
 } from '@dnd-kit/sortable'
 import {CSS} from '@dnd-kit/utilities'
 import {SimpleScrollbar} from '@ui/feedback/simple-scrollbar'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import {createPortal} from 'react-dom'
 

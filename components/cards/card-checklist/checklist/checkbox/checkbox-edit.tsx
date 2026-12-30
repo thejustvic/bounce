@@ -1,7 +1,7 @@
-import tw from '@/components/common/tw-styled-components'
 import {IconCancel, IconCheck, IconTrash} from '@tabler/icons-react'
 import {Button} from '@ui/primitives/button'
 import {Textarea} from '@ui/primitives/textarea'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import {useState} from 'react'
 import {CheckboxProps} from './checkbox'

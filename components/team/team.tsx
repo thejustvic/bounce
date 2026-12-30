@@ -1,5 +1,5 @@
-import tw from '@/components/common/tw-styled-components'
 import {Loader} from '@ui/feedback/loader'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'

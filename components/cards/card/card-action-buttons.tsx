@@ -1,6 +1,6 @@
-import tw from '@/components/common/tw-styled-components'
 import {DraggableAttributes} from '@dnd-kit/core'
 import {SyntheticListenerMap} from '@dnd-kit/core/dist/hooks/utilities'
+import tw from '@ui/tw-styled-components'
 import {isMobile} from 'react-device-detect'
 import {CardDeleteButton} from './card-delete-button'
 import {CardDragButton} from './card-drag-button'

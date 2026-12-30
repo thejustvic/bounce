@@ -1,5 +1,5 @@
-import tw from '@/components/common/tw-styled-components'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import {isSafari} from 'react-device-detect'
 import Tilt from 'react-parallax-tilt'

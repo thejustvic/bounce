@@ -1,6 +1,6 @@
-import tw from '@/components/common/tw-styled-components'
 import {IconTrash} from '@tabler/icons-react'
 import {Button} from '@ui/primitives/button'
+import tw from '@ui/tw-styled-components'
 
 interface ITwButton {
   $isVisible: boolean

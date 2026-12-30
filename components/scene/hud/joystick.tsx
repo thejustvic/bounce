@@ -1,5 +1,5 @@
 /* eslint-disable max-lines-per-function */
-import tw from '@/components/common/tw-styled-components'
+import tw from '@ui/tw-styled-components'
 import React, {CSSProperties, useEffect, useState} from 'react'
 import Tilt from 'react-parallax-tilt'
 import {useJoystickHandlers} from './joystick-handlers'

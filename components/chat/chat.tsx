@@ -1,6 +1,6 @@
-import tw from '@/components/common/tw-styled-components'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {Loader} from '@ui/feedback/loader'
+import tw from '@ui/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import {useEffect, useRef} from 'react'
 import {SimpleScrollbar} from '../ui/feedback/simple-scrollbar'
