@@ -1,5 +1,5 @@
-import {Card} from '@/components/daisyui/card'
 import {cardHeight} from '@/utils/const'
+import {Card} from '@ui/primitives/card'
 import {observer} from 'mobx-react-lite'
 import {CSSProperties, ReactElement} from 'react'
 import {isMobile, isTablet} from 'react-device-detect'

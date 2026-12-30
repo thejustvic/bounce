@@ -1,5 +1,5 @@
-import {Avatar, AvatarProps} from '@/components/daisyui/avatar'
 import {IconUserCircle} from '@tabler/icons-react'
+import {Avatar, AvatarProps} from '@ui/primitives/avatar'
 import {HTMLProps} from 'react'
 
 interface Props {

@@ -1,6 +1,6 @@
-import {Tabs} from '@/components/daisyui/tabs'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {IconCircle, IconCircleCheck} from '@tabler/icons-react'
+import {Tabs} from '@ui/primitives/tabs'
 import {observer} from 'mobx-react-lite'
 import {useCallback} from 'react'
 import {useCardHandlers} from '../../cards-handlers'

@@ -1,6 +1,5 @@
 import {SwitchTheme} from '@/components/common/switch-theme'
 import tw from '@/components/common/tw-styled-components'
-import {Button} from '@/components/daisyui/button'
 import {useTeamHandlers} from '@/components/team/team-handlers'
 import {TeamStore, useTeamStore} from '@/components/team/team-store'
 import {updateCurrentTeamId} from '@/components/team/update-current-team-id'
@@ -14,6 +13,7 @@ import {
   useSupabase
 } from '@/utils/supabase-utils/supabase-provider'
 import {IconSquareRoundedPlus, IconTrash} from '@tabler/icons-react'
+import {Button} from '@ui/primitives/button'
 import {observer} from 'mobx-react-lite'
 import type {MouseEvent} from 'react'
 import {useEffect} from 'react'

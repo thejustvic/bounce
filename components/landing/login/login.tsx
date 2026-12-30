@@ -1,7 +1,7 @@
 'use client'
 
-import {Hero} from '@/components/daisyui/hero'
 import {AuthView} from '@/components/global-provider/types'
+import {Hero} from '@ui/primitives/hero'
 import {CaptchaProvider} from './captcha/captcha-provider'
 import EmailLoginProvider from './email-login/email-login-provider'
 import {LoginProviders} from './login-provider'

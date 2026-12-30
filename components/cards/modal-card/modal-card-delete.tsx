@@ -2,10 +2,10 @@
 
 import {useCardHandlers} from '@/components/cards/cards-handlers'
 import {Modal} from '@/components/common/modal'
-import {Button} from '@/components/daisyui/button'
-import {Form} from '@/components/daisyui/form'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {getSearchParam} from '@/utils/nextjs-utils/getSearchParam'
+import {Button} from '@ui/primitives/button'
+import {Form} from '@ui/primitives/form'
 import {observer} from 'mobx-react-lite'
 import {useCallback, useEffect} from 'react'
 import {isMobile} from 'react-device-detect'

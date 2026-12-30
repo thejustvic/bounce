@@ -1,10 +1,10 @@
 'use client'
 
-import {Button} from '@/components/daisyui/button'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Theme} from '@/components/global-provider/types'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {IconMoon, IconSun} from '@tabler/icons-react'
+import {Button} from '@ui/primitives/button'
 import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'
 import {implementTheme} from './utils/implement-theme'

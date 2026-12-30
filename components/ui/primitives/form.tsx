@@ -1,8 +1,7 @@
 import {HTMLProps, PropsWithChildren} from 'react'
 
 interface Props
-  extends PropsWithChildren,
-    React.FormHTMLAttributes<HTMLFormElement> {
+  extends PropsWithChildren, React.FormHTMLAttributes<HTMLFormElement> {
   className?: HTMLProps<HTMLElement>['className']
 }
 

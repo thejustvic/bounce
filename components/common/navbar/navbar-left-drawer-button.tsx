@@ -1,6 +1,6 @@
-import {Button} from '@/components/daisyui/button'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {IconArrowBarLeft, IconArrowBarRight} from '@tabler/icons-react'
+import {Button} from '@ui/primitives/button'
 import {observer} from 'mobx-react-lite'
 
 export const NavbarLeftDrawerButton = observer(() => {

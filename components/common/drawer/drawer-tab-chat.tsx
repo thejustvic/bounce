@@ -1,6 +1,6 @@
-import {Tabs} from '@/components/daisyui/tabs'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Tab} from '@/components/global-provider/types'
+import {Tabs} from '@ui/primitives/tabs'
 import {observer} from 'mobx-react-lite'
 import {ChatWithInput} from './drawer-right'
 import {TwTab} from './drawer-tabs'

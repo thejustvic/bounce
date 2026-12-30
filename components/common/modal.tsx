@@ -1,5 +1,5 @@
-import {Modal as ModalComponent} from '@/components/daisyui/modal'
 import {useGlobalKeyDown} from '@/hooks/use-global-key-down'
+import {Modal as ModalComponent} from '@ui/primitives/modal'
 import {HTMLProps, ReactNode} from 'react'
 import tw from './tw-styled-components'
 

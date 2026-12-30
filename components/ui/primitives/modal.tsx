@@ -1,7 +1,8 @@
 import {IconCircleX} from '@tabler/icons-react'
 import {HTMLProps, PropsWithChildren, useEffect, useState} from 'react'
 import {twMerge} from 'tailwind-merge'
-import tw from '../common/tw-styled-components'
+
+import tw from '@/components/common/tw-styled-components'
 import {Button} from './button'
 
 interface Props extends PropsWithChildren {

@@ -1,7 +1,7 @@
-import {Button} from '@/components/daisyui/button'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {IconUsersGroup} from '@tabler/icons-react'
+import {Button} from '@ui/primitives/button'
 import {observer} from 'mobx-react-lite'
 
 export const NavbarOpenTeamButton = observer(() => {

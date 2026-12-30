@@ -1,7 +1,7 @@
 'use client'
 
 import tw from '@/components/common/tw-styled-components'
-import {Button} from '@/components/daisyui/button'
+import {Button} from '@ui/primitives/button'
 import {motion} from 'framer-motion'
 import Link from 'next/link'
 

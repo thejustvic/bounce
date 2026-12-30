@@ -1,9 +1,9 @@
 import {DrawerCardsMenu} from '@/components/common/drawer-menu'
 import {DrawerContentWrapper} from '@/components/common/drawer/drawer-wrapper'
-import {Drawer} from '@/components/daisyui/drawer'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useLeftDrawerOpenState} from '@/hooks/use-drawer-open-state'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
+import {Drawer} from '@ui/primitives/drawer'
 import {observer} from 'mobx-react-lite'
 import {PropsWithChildren} from 'react'
 
