@@ -4,7 +4,7 @@ import {Canvas as CanvasComponent} from '@react-three/fiber'
 import {observer} from 'mobx-react-lite'
 import {PropsWithChildren, useEffect, useRef, useState} from 'react'
 import {isMobile} from 'react-device-detect'
-import {InfoLogger} from './info-logger'
+import {InfoLogger} from '../ui/info-logger'
 
 const getPerformanceBounds = (): [number, number] => [50, 58]
 

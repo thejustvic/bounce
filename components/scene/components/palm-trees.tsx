@@ -1,10 +1,14 @@
 import {useGLTF} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
 import {RigidBody} from '@react-three/rapier'
+import {
+  getTerrainHeight,
+  getTrackInfo,
+  TERRAIN_CONFIG
+} from '@scene/core/terrain-utils'
 import {useEffect, useMemo, useRef} from 'react'
 import {Mesh, MeshPhysicalMaterial, MeshStandardMaterial} from 'three'
 import {GLTF} from 'three-stdlib'
-import {getTerrainHeight, getTrackInfo, TERRAIN_CONFIG} from './terrain-utils'
 
 type GLTFResult = GLTF & {
   nodes: {

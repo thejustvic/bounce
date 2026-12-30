@@ -1,4 +1,3 @@
-import {SlinkyRollingAnimation} from '@/components/common/loader/slinky-rolling-animation'
 import tw from '@/components/common/tw-styled-components'
 import {CoopEntities} from '@/components/coop/coop-entities'
 import {useCoopStore} from '@/components/coop/coop-store'
@@ -8,6 +7,7 @@ import {useAfkTracker} from '@/hooks/use-afk-tracker'
 import {BooleanHookState, useBoolean} from '@/hooks/use-boolean'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {getSearchParam} from '@/utils/nextjs-utils/getSearchParam'
+
 import {useProgress} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
 import {Physics, RapierRigidBody} from '@react-three/rapier'
@@ -23,10 +23,12 @@ import {
   useState
 } from 'react'
 import {isMobile} from 'react-device-detect'
-import {Lighting} from '../components/lights'
+
+import {Loader} from '@/components/common/loader'
+import {DualJoysticks, Vector2} from '../ui/joystick'
 import {pluralize} from '../utils/helpers'
 import {Canvas} from './canvas'
-import {DualJoysticks, Vector2} from './joystick'
+import {Lighting} from './lights'
 
 const TwDot = tw.div`
   absolute
@@ -207,12 +209,7 @@ const DomCanvasLoader = () => {
   return (
     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
       <TwCanvasLoader>
-        <SlinkyRollingAnimation
-          progress={progress}
-          minSpeed={0.5}
-          maxSpeed={2.5}
-          className="h-32 w-36"
-        />
+        <Loader className="h-32 w-36" />
         <span>{progress.toFixed(0)}%</span>
       </TwCanvasLoader>
     </div>

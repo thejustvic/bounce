@@ -11,6 +11,7 @@ import tw from '@/components/common/tw-styled-components'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Html, useGLTF} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
+import {useMainSequence} from '@scene/core/use-main-sequence'
 import {observer} from 'mobx-react-lite'
 import {Suspense, useEffect, useMemo, useRef, useState} from 'react'
 import {
@@ -25,7 +26,6 @@ import {
   type MeshStandardMaterial
 } from 'three'
 import type {GLTF} from 'three-stdlib'
-import {useMainSequence} from '../ui/use-main-sequence'
 import {Point, PositionType} from '../utils/helpers'
 import {MushroomField} from './mushrooms/mushroom-field'
 import {TextWithBg} from './tulip-instances'

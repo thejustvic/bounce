@@ -4,6 +4,7 @@ import {
   HeightfieldCollider,
   RigidBody
 } from '@react-three/rapier'
+import {getTrackInfo, TERRAIN_CONFIG} from '@scene/core/terrain-utils'
 import {useMemo, useRef} from 'react'
 import {
   Color,
@@ -21,7 +22,6 @@ import {
 } from 'three'
 import CustomShaderMaterial from 'three-custom-shader-material'
 import {EXRLoader} from 'three-stdlib'
-import {getTrackInfo, TERRAIN_CONFIG} from '../components/terrain-utils'
 import {oceanSandFragmentShader} from './shaders/ocean-sand-fragment-shader'
 import {oceanSandVertexShader} from './shaders/ocean-sand-vertex-shader'
 

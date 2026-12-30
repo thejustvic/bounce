@@ -10,6 +10,7 @@ import {isMobile} from 'react-device-detect'
 import {Euler, MathUtils, Quaternion} from 'three'
 
 import {PlayerSizeType} from '@/components/cards/types'
+import {useCustomPointerLock} from '@scene/core/use-custom-pointer-lock'
 import {BunnyModel} from '../components/bunny-model'
 import {CarModel} from '../components/car-model'
 import {HumanModel} from '../components/human-model'
@@ -21,7 +22,6 @@ import {
   ModelCharacteristics,
   useCharacterLogic
 } from './use-character-logic'
-import {useCustomPointerLock} from './use-custom-pointer-lock'
 
 // • a lower value (5–8) means the camera lags significantly, moving in a very "jelly-like" and smooth manner
 // • a medium setting (12–18) results in a smooth, pleasant lag, without the subject leaving the frame during a rapid turn

@@ -10,6 +10,7 @@ import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Html} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
+import {useMainSequence} from '@scene/core/use-main-sequence'
 import {easing} from 'maath'
 import {observer} from 'mobx-react-lite'
 import {Suspense, useMemo, useRef, useState} from 'react'
@@ -17,7 +18,6 @@ import {Group} from 'three'
 import {LawnInstances} from '../components/lawn-instances'
 import {TulipInstances} from '../components/tulip-instances'
 import {Point, PositionType} from '../utils/helpers'
-import {useMainSequence} from './use-main-sequence'
 
 const getLawnPosition = (fieldRadius: number) => {
   const positions: PositionType[] = []
