@@ -23,6 +23,15 @@
 - **State Management:** MobX (separating reactive UI state from high-frequency 3D transforms)
 - **Multiplayer & Backend:** Supabase (Auth, Realtime Broadcast & Presence, PostgreSQL)
 
+## Why This Architecture?
+
+Most open-source React Three Fiber multiplayer examples rely on dedicated Node.js/WebSocket game servers (like Colyseus or Socket.io) or outdated React 18 setups. **Bouncevik** demonstrates a serverless-friendly, modern approach to combining a full productivity workspace with a real-time 3D sandbox:
+
+- **Zero Dedicated Game Server:** Uses **Supabase Realtime (Broadcast + Presence)** instead of maintaining a separate WebSocket backend. Room state, player joins/leaves, and 20 Hz transform streams run over a single managed channel.
+- **Decoupled UI & 60 FPS Render Loop:** **MobX** handles reactive workspace state (cards, checklists, chat, drawers), while high-frequency 3D transforms bypass React's reconciliation entirely via a non-reactive `Map` read directly inside R3F's `useFrame`.
+- **Deterministic Worlds Without Network Bloat:** Instead of syncing hundreds of environment rigid bodies over the network, world layouts (trees, terrain props, seasonal variations) are generated deterministically on each client using a **Seeded PRNG** derived from the room's card data.
+- **Domain-Driven Modularity:** The 3D engine (`components/scene`), networking (`components/coop`), and workspace UI (`components/cards`, `chat`, `team`) are strictly separated so heavy WebGL/Rapier code never leaks into standard Next.js UI components.
+
 ---
 
 ## Multiplayer & Synchronization
