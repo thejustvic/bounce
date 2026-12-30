@@ -4,15 +4,13 @@ import {Tabs} from '@/components/daisyui/tabs'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Tab} from '@/components/global-provider/types'
 import {useGlobalKeyDown} from '@/hooks/use-global-key-down'
-import {
-  canvasContainerClasses,
-  useOpenVisualModal
-} from '@scene/core/base-scene'
+import {canvasContainerClasses} from '@scene/core/base-scene'
 
 import {observer} from 'mobx-react-lite'
 import dynamic from 'next/dynamic'
 import {useEffect} from 'react'
 
+import {useOpenVisualModal} from '@scene/hud/above-canvas-buttons'
 import {Loader} from '../loader'
 import {TwTab} from './drawer-tabs'
 
