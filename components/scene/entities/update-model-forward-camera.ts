@@ -1,6 +1,6 @@
+import {ModelCharacteristics} from '@scene/entities/use-character-logic'
 import {isMobile} from 'react-device-detect'
 import {Camera, Euler, Group, Quaternion, Vector3} from 'three'
-import {ModelCharacteristics} from '../ui/use-character-logic'
 import {MovementState} from '../utils/helpers'
 
 const _cameraEuler = new Euler()

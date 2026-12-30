@@ -12,8 +12,8 @@ import {
   Vector3
 } from 'three'
 import {GLTF, SkeletonUtils} from 'three-stdlib'
-import {ModelCharacteristics} from '../ui/use-character-logic'
-import {snowTracksManager} from '../winter/snow-tracks-store'
+import {snowTracksManager} from '../../winter/snow-tracks-store'
+import {ModelCharacteristics} from '../use-character-logic'
 
 type GLTFResult = GLTF & {
   nodes: {

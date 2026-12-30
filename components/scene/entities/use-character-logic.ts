@@ -6,8 +6,8 @@ import {useRapier} from '@react-three/rapier'
 import {RefObject, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {isMobile} from 'react-device-detect'
 import {Euler, Group, PerspectiveCamera, Quaternion, Vector3} from 'three'
-import {updateModelForwardCamera} from '../components/update-model-forward-camera'
 import {usePlayerControls} from '../utils/helpers'
+import {updateModelForwardCamera} from './update-model-forward-camera'
 import {useCarEngineSound} from './use-car-engine-sound'
 
 const CAMERA_AUTO_CENTER_DELAY = 1.0 // time in seconds until alignment begins

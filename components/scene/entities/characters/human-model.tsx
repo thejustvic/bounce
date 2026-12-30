@@ -17,10 +17,13 @@ import {
   Vector3
 } from 'three'
 import {GLTF, SkeletonUtils} from 'three-stdlib'
-import {ModelCharacteristics} from '../ui/use-character-logic'
-import {usePlayerControls} from '../utils/helpers'
-import {snowTracksManager} from '../winter/snow-tracks-store'
-import {ActionNameHuman, getNextActionHuman} from './model-helpers'
+import {
+  ActionNameHuman,
+  getNextActionHuman
+} from '../../components/model-helpers'
+import {usePlayerControls} from '../../utils/helpers'
+import {snowTracksManager} from '../../winter/snow-tracks-store'
+import {ModelCharacteristics} from '../use-character-logic'
 
 const _aimEuler = new Euler()
 const _footPosL = new Vector3()

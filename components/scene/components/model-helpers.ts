@@ -1,4 +1,4 @@
-import {ModelCharacteristics} from '../ui/use-character-logic'
+import {ModelCharacteristics} from '@scene/entities/use-character-logic'
 import {MovementState} from '../utils/helpers'
 
 export type ActionNameBunny =

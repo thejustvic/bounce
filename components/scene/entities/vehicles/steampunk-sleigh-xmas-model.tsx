@@ -3,7 +3,7 @@ import {useFrame} from '@react-three/fiber'
 import {useEffect, useLayoutEffect, useRef} from 'react'
 import {Group, Mesh, MeshStandardMaterial} from 'three'
 import {GLTF} from 'three-stdlib'
-import {ModelCharacteristics} from '../ui/use-character-logic'
+import {ModelCharacteristics} from '../use-character-logic'
 
 type GLTFResult = GLTF & {
   nodes: {

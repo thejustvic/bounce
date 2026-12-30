@@ -10,7 +10,7 @@ import {getSearchCard} from './get-search-card'
 import {PlayerSizeType} from './types'
 
 import {BasicScene} from '@scene/core/base-scene'
-import {BaseCharacter} from '@scene/ui/base-character'
+import {BaseCharacter} from '@scene/entities/base-character'
 import {Snowfall} from '@scene/ui/base-snowfall'
 import {ConeWithSpheres} from '@scene/ui/cone'
 import {Forest} from '@scene/ui/forest'

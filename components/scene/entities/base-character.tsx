@@ -11,17 +11,17 @@ import {Euler, MathUtils, Quaternion} from 'three'
 
 import {PlayerSizeType} from '@/components/cards/types'
 import {useCustomPointerLock} from '@scene/core/use-custom-pointer-lock'
-import {BunnyModel} from '../components/bunny-model'
-import {CarModel} from '../components/car-model'
-import {HumanModel} from '../components/human-model'
-import {SteampunkSleighXmasModel} from '../components/steampunk-sleigh-xmas-model'
-import {getPlayerStartPosition, usePlayerControls} from '../utils/helpers'
-import {Vector2} from './joystick'
+import {BunnyModel} from '@scene/entities/characters/bunny-model'
+import {HumanModel} from '@scene/entities/characters/human-model'
 import {
   HeadPointType,
   ModelCharacteristics,
   useCharacterLogic
-} from './use-character-logic'
+} from '@scene/entities/use-character-logic'
+import {CarModel} from '@scene/entities/vehicles/car-model'
+import {SteampunkSleighXmasModel} from '@scene/entities/vehicles/steampunk-sleigh-xmas-model'
+import {Vector2} from '../ui/joystick'
+import {getPlayerStartPosition, usePlayerControls} from '../utils/helpers'
 
 // • a lower value (5–8) means the camera lags significantly, moving in a very "jelly-like" and smooth manner
 // • a medium setting (12–18) results in a smooth, pleasant lag, without the subject leaving the frame during a rapid turn
