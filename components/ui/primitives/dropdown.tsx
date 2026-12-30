@@ -1,4 +1,4 @@
-import {useClickOutside} from '@/hooks/use-cilck-outside'
+import {useClickOutside} from '@/hooks/use-click-outside'
 import {HTMLProps, PropsWithChildren} from 'react'
 import {twMerge} from 'tailwind-merge'
 
