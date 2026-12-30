@@ -4,8 +4,8 @@ import {observer} from 'mobx-react-lite'
 import {CSSProperties, ReactElement} from 'react'
 import {isMobile, isTablet} from 'react-device-detect'
 import Tilt from 'react-parallax-tilt'
-import {useGlobalStore} from '../global-provider/global-store'
-import tw from './tw-styled-components'
+import tw from '../../common/tw-styled-components'
+import {useGlobalStore} from '../../global-provider/global-store'
 
 interface Props {
   disableParallax?: boolean

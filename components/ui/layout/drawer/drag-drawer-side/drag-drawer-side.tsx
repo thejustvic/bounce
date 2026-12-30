@@ -1,8 +1,8 @@
 'use client'
 
-import {useDragDrawerSideHandlers} from '@/components/common/drag-drawer-side/drag-drawer-side-handlers'
+import tw from '@/components/common/tw-styled-components'
 import {observer} from 'mobx-react-lite'
-import tw from '../tw-styled-components'
+import {useDragDrawerSideHandlers} from './drag-drawer-side-handlers'
 
 interface TwDragWrap {
   $isVisible: boolean

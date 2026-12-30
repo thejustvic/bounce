@@ -1,4 +1,3 @@
-import {SwitchTheme} from '@/components/common/switch-theme'
 import tw from '@/components/common/tw-styled-components'
 import {useTeamHandlers} from '@/components/team/team-handlers'
 import {TeamStore, useTeamStore} from '@/components/team/team-store'
@@ -13,6 +12,7 @@ import {
   useSupabase
 } from '@/utils/supabase-utils/supabase-provider'
 import {IconSquareRoundedPlus, IconTrash} from '@tabler/icons-react'
+import {SwitchTheme} from '@ui/layout/switch-theme'
 import {Button} from '@ui/primitives/button'
 import {observer} from 'mobx-react-lite'
 import type {MouseEvent} from 'react'

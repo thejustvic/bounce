@@ -1,10 +1,10 @@
 'use client'
 
-import {DragDrawerSide} from '@/components/common/drag-drawer-side/drag-drawer-side'
 import tw from '@/components/common/tw-styled-components'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useResize} from '@/hooks/use-resize'
 import {minDrawerWidth, minMainPanelWidth} from '@/utils/const'
+import {DragDrawerSide} from '@ui/layout/drawer/drag-drawer-side/drag-drawer-side'
 import {Tabs} from '@ui/primitives/tabs'
 import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'

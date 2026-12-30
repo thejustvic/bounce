@@ -9,8 +9,9 @@ import {Drawer} from '@ui/primitives/drawer'
 import {observer} from 'mobx-react-lite'
 import {PropsWithChildren, useEffect} from 'react'
 import {isMobile} from 'react-device-detect'
-import {TwMenu} from '../drawer-menu'
-import tw from '../tw-styled-components'
+import {TwMenu} from './drawer-menu'
+
+import tw from '@/components/common/tw-styled-components'
 import {DrawerContentWrapper} from './drawer-wrapper'
 
 export const DrawerRight = observer(({children}: PropsWithChildren) => {

@@ -1,11 +1,11 @@
 'use client'
 
 import {getSearchCard} from '@/components/cards/get-search-card'
-import {UserImage} from '@/components/common/user-image'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useCheckCardExistInCurrentTeam} from '@/hooks/use-check-card-exist-in-current-team'
 import {useLoggingOff} from '@/hooks/use-logging-off'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
+import {UserImage} from '@ui/layout/user-image'
 import {Button} from '@ui/primitives/button'
 import {Dropdown} from '@ui/primitives/dropdown'
 import {Navbar as Nav} from '@ui/primitives/navbar'

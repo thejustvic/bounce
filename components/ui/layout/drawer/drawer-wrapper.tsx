@@ -1,13 +1,13 @@
 'use client'
 
+import tw from '@/components/common/tw-styled-components'
 import {observer} from 'mobx-react-lite'
 import dynamic from 'next/dynamic'
 import {ReactNode} from 'react'
-import tw from '../tw-styled-components'
 
 const DrawerLeftClient = dynamic(
   () =>
-    import('@/components/common/drawer/drawer-left').then(mod =>
+    import('@ui/layout/drawer/drawer-left').then(mod =>
       Promise.resolve(mod.DrawerLeft)
     ),
   {
@@ -17,7 +17,7 @@ const DrawerLeftClient = dynamic(
 
 const DrawerRightClient = dynamic(
   () =>
-    import('@/components/common/drawer/drawer-right').then(mod =>
+    import('@ui/layout/drawer/drawer-right').then(mod =>
       Promise.resolve(mod.DrawerRight)
     ),
   {

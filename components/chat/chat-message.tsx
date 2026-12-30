@@ -1,4 +1,4 @@
-import {UserImage} from '@/components/common/user-image'
+import {UserImage} from '@ui/layout/user-image'
 import {Button} from '@ui/primitives/button'
 import {ChatBubble} from '@ui/primitives/chat-bubble'
 import {Dropdown} from '@ui/primitives/dropdown'

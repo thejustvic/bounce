@@ -1,7 +1,7 @@
-import {ParallaxCardContainer} from '@/components/common/parallax-card-container'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {IconSquareRoundedPlus} from '@tabler/icons-react'
+import {ParallaxCardContainer} from '@ui/layout/parallax-card-container'
 import {Button} from '@ui/primitives/button'
 import {Card as CardUI} from '@ui/primitives/card'
 import {observer} from 'mobx-react-lite'

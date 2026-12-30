@@ -7,8 +7,8 @@ import {IconMoon, IconSun} from '@tabler/icons-react'
 import {Button} from '@ui/primitives/button'
 import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'
-import {implementTheme} from './utils/implement-theme'
-import {updateTheme} from './utils/update-theme'
+import {implementTheme} from './implement-theme'
+import {updateTheme} from './update-theme'
 
 export const SwitchTheme = observer(() => {
   const {supabase, user} = useSupabase()

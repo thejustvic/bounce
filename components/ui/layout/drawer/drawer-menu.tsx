@@ -1,11 +1,11 @@
 import tw from '@/components/common/tw-styled-components'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {minDrawerWidth} from '@/utils/const'
+import {SimpleScrollbar} from '@ui/feedback/simple-scrollbar'
 import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'
 import {isMobile} from 'react-device-detect'
-import {CardsList} from '../cards/cards-list'
-import {SimpleScrollbar} from '../ui/feedback/simple-scrollbar'
+import {CardsList} from '../../../cards/cards-list'
 
 const bouncevikGradient =
   'bg-linear-to-b from-[#0057b7]/10 via-[#2e7d32]/10 to-[#ffdd00]/10'

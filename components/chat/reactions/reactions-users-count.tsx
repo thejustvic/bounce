@@ -1,7 +1,7 @@
 import {useChatStore} from '@/components/chat/chat-store'
 import {Profile} from '@/components/chat/types'
 import tw from '@/components/common/tw-styled-components'
-import {UserImage} from '@/components/common/user-image'
+import {UserImage} from '@ui/layout/user-image'
 import {observer} from 'mobx-react-lite'
 
 const TwWrapper = tw.span`
