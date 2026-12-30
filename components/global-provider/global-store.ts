@@ -1,6 +1,6 @@
 'use client'
 
-import {Checkbox} from '@/components/checklist/types'
+import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import {minDrawerWidth} from '@/utils/const'
 import {createUseStore} from '@/utils/mobx-utils/create-use-store'
 import {makeAutoPersist} from '@/utils/mobx-utils/make-auto-persist'

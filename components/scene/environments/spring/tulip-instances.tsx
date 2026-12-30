@@ -1,8 +1,8 @@
 /* eslint-disable max-lines */
 /* eslint-disable max-lines-per-function */
+import {useCheckboxHandlers} from '@/components/cards/card-checklist/checklist/checkbox/checkbox-handlers'
+import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import {Card, GameModeType} from '@/components/cards/types'
-import {useCheckboxHandlers} from '@/components/checklist/checkbox/checkbox-handlers'
-import {Checkbox} from '@/components/checklist/types'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Center, Merged, RoundedBox, Text3D, useGLTF} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'

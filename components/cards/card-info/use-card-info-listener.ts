@@ -3,7 +3,7 @@ import {Card, CardVisualType} from '@/components/cards/types'
 import {GlobalStore} from '@/components/global-provider/global-store'
 import {SupabaseContext} from '@/utils/supabase-utils/supabase-provider'
 import {useEffect} from 'react'
-import {CardsStore} from '../../cards-store'
+import {CardsStore} from '../cards-store'
 
 interface CardProps {
   cardId: Card['id']

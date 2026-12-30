@@ -2,11 +2,11 @@
 /* eslint-disable max-lines-per-function */
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 import {useCardChecklistStore} from '@/components/cards/card-checklist/card-checklist-store'
+import {useCheckboxHandlers} from '@/components/cards/card-checklist/checklist/checkbox/checkbox-handlers'
+import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import {useCardInfoStore} from '@/components/cards/card-info/card-info-store'
 import {getSearchCard} from '@/components/cards/get-search-card'
 import {Card} from '@/components/cards/types'
-import {useCheckboxHandlers} from '@/components/checklist/checkbox/checkbox-handlers'
-import {Checkbox} from '@/components/checklist/types'
 import tw from '@/components/common/tw-styled-components'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Html, useGLTF} from '@react-three/drei'

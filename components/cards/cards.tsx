@@ -1,7 +1,7 @@
 'use client'
 
 import {useCardChecklistStore} from '@/components/cards/card-checklist/card-checklist-store'
-import {useCheckboxHandlers} from '@/components/checklist/checkbox/checkbox-handlers'
+import {useCheckboxHandlers} from '@/components/cards/card-checklist/checklist/checkbox/checkbox-handlers'
 import {cardHeight} from '@/utils/const'
 import {defaultDropAnimationSideEffects, DragOverlay} from '@dnd-kit/core'
 import {SortableContext, useSortable} from '@dnd-kit/sortable'

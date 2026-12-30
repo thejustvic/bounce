@@ -1,11 +1,11 @@
-import {CheckboxEdit} from '@/components/checklist/checkbox/checkbox-edit'
-import {useCheckboxHandlers} from '@/components/checklist/checkbox/checkbox-handlers'
+import {CheckboxEdit} from '@/components/cards/card-checklist/checklist/checkbox/checkbox-edit'
+import {useCheckboxHandlers} from '@/components/cards/card-checklist/checklist/checkbox/checkbox-handlers'
 import {
   CheckboxContext,
   CheckboxStore,
   useCheckboxStore
-} from '@/components/checklist/checkbox/checkbox-store'
-import {Checkbox} from '@/components/checklist/types'
+} from '@/components/cards/card-checklist/checklist/checkbox/checkbox-store'
+import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import tw from '@/components/common/tw-styled-components'
 import {Button} from '@/components/daisyui/button'
 import {useGlobalStore} from '@/components/global-provider/global-store'

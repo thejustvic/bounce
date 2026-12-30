@@ -1,4 +1,4 @@
-import {Checkbox} from '@/components/checklist/types'
+import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import {useTeamStore} from '@/components/team/team-store'
 import {
   SupabaseContext,

@@ -1,7 +1,7 @@
 import {useCardChecklistStore} from '@/components/cards/card-checklist/card-checklist-store'
+import {CheckboxComponent} from '@/components/cards/card-checklist/checklist/checkbox/checkbox'
+import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import {getSearchCard} from '@/components/cards/get-search-card'
-import {CheckboxComponent} from '@/components/checklist/checkbox/checkbox'
-import {Checkbox} from '@/components/checklist/types'
 import {SimpleScrollbar} from '@/components/common/simple-scrollbar'
 import tw from '@/components/common/tw-styled-components'
 import {useBoolean} from '@/hooks/use-boolean'
@@ -30,8 +30,9 @@ import {
 import {CSS} from '@dnd-kit/utilities'
 import {observer} from 'mobx-react-lite'
 import {createPortal} from 'react-dom'
-import {Loader} from '../common/loader'
-import {useGlobalStore} from '../global-provider/global-store'
+
+import {Loader} from '@/components/common/loader'
+import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useCheckboxDragHandlers} from './checkbox/checkbox-drag-handlers'
 
 export const Checklist = () => {

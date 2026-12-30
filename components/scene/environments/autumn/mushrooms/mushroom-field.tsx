@@ -1,6 +1,6 @@
 import {useCardChecklistStore} from '@/components/cards/card-checklist/card-checklist-store'
+import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import {getSearchCard} from '@/components/cards/get-search-card'
-import {Checkbox} from '@/components/checklist/types'
 import tw from '@/components/common/tw-styled-components'
 import {Html} from '@react-three/drei'
 import {observer} from 'mobx-react-lite'

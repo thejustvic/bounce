@@ -1,5 +1,5 @@
-import {useCheckboxHandlers} from '@/components/checklist/checkbox/checkbox-handlers'
-import {Checkbox} from '@/components/checklist/types'
+import {useCheckboxHandlers} from '@/components/cards/card-checklist/checklist/checkbox/checkbox-handlers'
+import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import {Sphere} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
 import {easing} from 'maath'

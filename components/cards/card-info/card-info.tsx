@@ -13,7 +13,7 @@ import {useCardInfoStore} from './card-info-store'
 import {CardInfoText} from './card-info-text'
 import {CardInfoTime} from './card-info-time'
 import {CardInfoVisual} from './card-info-visual'
-import {useCardInfoListener} from './fetch/use-card-info-listener'
+import {useCardInfoListener} from './use-card-info-listener'
 import {useSetVisual} from './visual-content/visual-content-autumn'
 
 const TwMenu = tw(Menu)`

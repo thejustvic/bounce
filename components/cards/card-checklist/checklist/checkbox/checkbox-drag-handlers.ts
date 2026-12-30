@@ -1,6 +1,6 @@
 import {useCardChecklistStore} from '@/components/cards/card-checklist/card-checklist-store'
+import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import {getSearchCard} from '@/components/cards/get-search-card'
-import {Checkbox} from '@/components/checklist/types'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {DragEndEvent, DragStartEvent} from '@dnd-kit/core'
 import {arrayMove} from '@dnd-kit/sortable'
