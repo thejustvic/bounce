@@ -1,13 +1,10 @@
 import {getSearchCard} from '@/components/cards/get-search-card'
-import {
-  canvasContainerClasses,
-  useOpenVisualModal
-} from '@/components/cards/visual/ui/base-scene'
 import tw from '@/components/common/tw-styled-components'
 import {Tabs} from '@/components/daisyui/tabs'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Tab} from '@/components/global-provider/types'
 import {useGlobalKeyDown} from '@/hooks/use-global-key-down'
+import {canvasContainerClasses, useOpenVisualModal} from '@scene/ui/base-scene'
 import {observer} from 'mobx-react-lite'
 import dynamic from 'next/dynamic'
 import {useEffect} from 'react'

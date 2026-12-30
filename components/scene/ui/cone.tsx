@@ -1,5 +1,6 @@
 /* eslint-disable max-lines */
 /* eslint-disable max-lines-per-function */
+import {Checkbox} from '@/components/cards/card-checklist/types'
 import {ArrUtil} from '@/utils/arr-util'
 import {Cone} from '@react-three/drei'
 import {useFrame} from '@react-three/fiber'
@@ -7,11 +8,14 @@ import {easing} from 'maath'
 import {observer} from 'mobx-react-lite'
 import {Dispatch, SetStateAction, useEffect, useRef, useState} from 'react'
 import {Group} from 'three'
-import {useCardChecklistStore} from '../../card-checklist/card-checklist-store'
-import {Checkbox} from '../../card-checklist/types'
-import {CardInfoStore, useCardInfoStore} from '../../card-info/card-info-store'
-import {getSearchCard} from '../../get-search-card'
-import {Card} from '../../types'
+
+import {useCardChecklistStore} from '@/components/cards/card-checklist/card-checklist-store'
+import {
+  CardInfoStore,
+  useCardInfoStore
+} from '@/components/cards/card-info/card-info-store'
+import {getSearchCard} from '@/components/cards/get-search-card'
+import {Card} from '@/components/cards/types'
 import {TreeModel} from '../components/tree-model'
 import {
   createSeededRandom,

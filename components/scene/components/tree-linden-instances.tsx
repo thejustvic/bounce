@@ -1,6 +1,10 @@
 /* eslint-disable max-lines */
 /* eslint-disable max-lines-per-function */
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
+import {useCardChecklistStore} from '@/components/cards/card-checklist/card-checklist-store'
+import {useCardInfoStore} from '@/components/cards/card-info/card-info-store'
+import {getSearchCard} from '@/components/cards/get-search-card'
+import {Card} from '@/components/cards/types'
 import {useCheckboxHandlers} from '@/components/checklist/checkbox/checkbox-handlers'
 import {Checkbox} from '@/components/checklist/types'
 import tw from '@/components/common/tw-styled-components'
@@ -21,10 +25,6 @@ import {
   type MeshStandardMaterial
 } from 'three'
 import type {GLTF} from 'three-stdlib'
-import {useCardChecklistStore} from '../../card-checklist/card-checklist-store'
-import {useCardInfoStore} from '../../card-info/card-info-store'
-import {getSearchCard} from '../../get-search-card'
-import {Card} from '../../types'
 import {useMainSequence} from '../ui/use-main-sequence'
 import {Point, PositionType} from '../utils/helpers'
 import {MushroomField} from './mushrooms/mushroom-field'

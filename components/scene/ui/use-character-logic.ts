@@ -1,11 +1,11 @@
 // oxlint-disable max-lines-per-function max-depth
+import {PlayerSizeType} from '@/components/cards/types'
 import {useFrame, useThree} from '@react-three/fiber'
 import type {RapierRigidBody} from '@react-three/rapier'
 import {useRapier} from '@react-three/rapier'
 import {RefObject, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {isMobile} from 'react-device-detect'
 import {Euler, Group, PerspectiveCamera, Quaternion, Vector3} from 'three'
-import {PlayerSizeType} from '../../types'
 import {updateModelForwardCamera} from '../components/update-model-forward-camera'
 import {usePlayerControls} from '../utils/helpers'
 import {useCarEngineSound} from './use-car-engine-sound'

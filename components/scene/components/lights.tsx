@@ -1,3 +1,4 @@
+import {CardVisualType} from '@/components/cards/types'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Sphere} from '@react-three/drei'
 import {useFrame, useThree} from '@react-three/fiber'
@@ -6,7 +7,6 @@ import {observer} from 'mobx-react-lite'
 import {RefObject, useEffect, useMemo, useRef} from 'react'
 import {isMobile} from 'react-device-detect'
 import {BackSide, Color, DirectionalLight, MathUtils, Vector3} from 'three'
-import {CardVisualType} from '../../types'
 
 interface GradientSkyProps {
   sunPosition: SunPosition

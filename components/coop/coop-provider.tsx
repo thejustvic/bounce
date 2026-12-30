@@ -1,7 +1,7 @@
 'use client'
 
-import {getPlayerStartPosition} from '@/components/cards/visual/utils/helpers'
 import {useGlobalStore} from '@/components/global-provider/global-store'
+import {getPlayerStartPosition} from '@scene/utils/helpers'
 import {observer} from 'mobx-react-lite'
 import {useEffect, useState} from 'react'
 import {CoopContext, CoopStore} from './coop-store'

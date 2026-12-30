@@ -2,8 +2,8 @@ import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useBoolean} from '@/hooks/use-boolean'
 import {Edges, RoundedBox, Text} from '@react-three/drei'
 import {observer} from 'mobx-react-lite'
-
 import {useEffect, useState} from 'react'
+
 import {TetrominoCat} from './tetromino-cat'
 import {
   BOARD_HEIGHT,

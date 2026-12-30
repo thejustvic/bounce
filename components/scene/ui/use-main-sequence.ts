@@ -1,7 +1,7 @@
+import {Checkbox} from '@/components/cards/card-checklist/types'
+import {Card} from '@/components/cards/types'
 import {ArrUtil} from '@/utils/arr-util'
 import {Dispatch, SetStateAction, useEffect} from 'react'
-import {Checkbox} from '../../card-checklist/types'
-import {Card} from '../../types'
 import {
   generateNonOverlappingPoints,
   Point,

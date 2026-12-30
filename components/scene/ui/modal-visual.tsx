@@ -1,5 +1,6 @@
 'use client'
 
+import {useSetFocusAfterTransitionEnd} from '@/components/cards/modal-card/use-set-focus-after-transitionend'
 import {CardVisualTab} from '@/components/common/drawer/drawer-tab-visual'
 import {Modal} from '@/components/common/modal'
 import {useGlobalStore} from '@/components/global-provider/global-store'
@@ -8,7 +9,6 @@ import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {getSearchParam} from '@/utils/nextjs-utils/getSearchParam'
 import {observer} from 'mobx-react-lite'
 import {useCallback, useEffect} from 'react'
-import {useSetFocusAfterTransitionEnd} from '../../modal-card/use-set-focus-after-transitionend'
 
 export const ModalVisualTab = observer(() => {
   const [state, store] = useGlobalStore()

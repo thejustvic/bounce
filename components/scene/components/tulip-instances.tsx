@@ -1,5 +1,6 @@
 /* eslint-disable max-lines */
 /* eslint-disable max-lines-per-function */
+import {Card, GameModeType} from '@/components/cards/types'
 import {useCheckboxHandlers} from '@/components/checklist/checkbox/checkbox-handlers'
 import {Checkbox} from '@/components/checklist/types'
 import {useGlobalStore} from '@/components/global-provider/global-store'
@@ -16,7 +17,6 @@ import {
   type MeshStandardMaterial
 } from 'three'
 import type {GLTF} from 'three-stdlib'
-import {Card, GameModeType} from '../../types'
 
 import {PositionType} from '../utils/helpers'
 import {EggsGLTFResult, EggsModel, useEggModels} from './eggs-model'

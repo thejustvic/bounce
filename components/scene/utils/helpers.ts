@@ -1,6 +1,6 @@
 /* eslint-disable max-lines-per-function */
+import {CardVisualType, PlayerSizeType} from '@/components/cards/types'
 import {useEffect, useRef, useState} from 'react'
-import {CardVisualType, PlayerSizeType} from '../../types'
 
 export interface Point {
   x: number

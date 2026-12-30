@@ -1,4 +1,8 @@
 /* eslint-disable max-lines-per-function */
+import {useCardChecklistStore} from '@/components/cards/card-checklist/card-checklist-store'
+import {useCardInfoStore} from '@/components/cards/card-info/card-info-store'
+import {getSearchCard} from '@/components/cards/get-search-card'
+import {Card} from '@/components/cards/types'
 import {useCheckboxHandlers} from '@/components/checklist/checkbox/checkbox-handlers'
 import {Checkbox} from '@/components/checklist/types'
 import {useGlobalStore} from '@/components/global-provider/global-store'
@@ -6,10 +10,6 @@ import {useFrame} from '@react-three/fiber'
 import {observer} from 'mobx-react-lite'
 import {useMemo, useRef} from 'react'
 import {Group, Vector3} from 'three'
-import {useCardChecklistStore} from '../../card-checklist/card-checklist-store'
-import {useCardInfoStore} from '../../card-info/card-info-store'
-import {getSearchCard} from '../../get-search-card'
-import {Card} from '../../types'
 import {JellyfishModel} from '../components/jellyfish-model'
 import {
   torusToTubeCenterRadius,

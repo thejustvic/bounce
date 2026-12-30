@@ -10,13 +10,14 @@ import {Suspense} from 'react'
 
 import {ModalCardCreate} from '@/components/cards/modal-card/modal-card-create'
 import {ModalCardDelete} from '@/components/cards/modal-card/modal-card-delete'
-import {ModalVisualTab} from '@/components/cards/visual/ui/modal-visual'
+
 import {ModalCreateTeam} from '@/components/team/modal-create-team'
 import {ModalCreateTeamMember} from '@/components/team/modal-create-team-member'
 import {ModalTeam} from '@/components/team/modal-team'
 
 import {Navbar} from '@/components/common/navbar/navbar'
 import {CoopProvider} from '@/components/coop/coop-provider'
+import {ModalVisualTab} from '@scene/ui/modal-visual'
 
 export default async function CardsLayout({
   children

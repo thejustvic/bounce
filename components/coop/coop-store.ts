@@ -4,9 +4,9 @@
 import {CardVisualType, PlayerSizeType} from '@/components/cards/types'
 import {createUseStore} from '@/utils/mobx-utils/create-use-store'
 import {createClient} from '@/utils/supabase-utils/supabase-browser'
+import {getPlayerStartPosition} from '@scene/utils/helpers'
 import {RealtimeChannel} from '@supabase/supabase-js'
 import {makeAutoObservable, runInAction} from 'mobx'
-import {getPlayerStartPosition} from '../cards/visual/utils/helpers'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 const round3 = (n: number) => Math.round(n * 1000) / 1000

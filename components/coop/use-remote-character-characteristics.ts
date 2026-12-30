@@ -1,13 +1,10 @@
 import {useCoopStore} from '@/components/coop/coop-store'
 import {useFrame} from '@react-three/fiber'
 import type {RapierRigidBody} from '@react-three/rapier'
+import {CarTelemetry, ModelCharacteristics} from '@scene/ui/use-character-logic'
 import {RefObject, useRef} from 'react'
 import type {Group} from 'three'
 import {MathUtils} from 'three'
-import {
-  CarTelemetry,
-  ModelCharacteristics
-} from '../cards/visual/ui/use-character-logic'
 
 export const useRemoteCharacterCharacteristics = (
   groupRef: RefObject<Group | null>,
