@@ -1,9 +1,9 @@
 'use client'
 
 import {getSearchCard} from '@/components/cards/get-search-card'
+import {useCheckCardExistInCurrentTeam} from '@/components/cards/use-check-card-exist-in-current-team'
 import {useGlobalStore} from '@/components/global-provider/global-store'
-import {useCheckCardExistInCurrentTeam} from '@/hooks/use-check-card-exist-in-current-team'
-import {useLoggingOff} from '@/hooks/use-logging-off'
+import {useLoggingOff} from '@/components/global-provider/use-logging-off'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
 import {UserImage} from '@ui/layout/user-image'
 import {Button} from '@ui/primitives/button'

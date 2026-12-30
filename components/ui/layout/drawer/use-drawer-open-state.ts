@@ -1,7 +1,7 @@
 import {getSearchCard} from '@/components/cards/get-search-card'
 import {useGlobalStore} from '@/components/global-provider/global-store'
+import {useMousePosition} from '@/hooks/use-mouse-position'
 import {useEffect} from 'react'
-import {useMousePosition} from './use-mouse-position'
 
 export const useRightDrawerOpenState = (): void => {
   const {x} = useMousePosition()

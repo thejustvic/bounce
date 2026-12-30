@@ -2,8 +2,8 @@ import {useCardsStore} from '@/components/cards/cards-store'
 import {getSearchCard} from '@/components/cards/get-search-card'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useTeamStore} from '@/components/team/team-store'
+import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {useEffect} from 'react'
-import {useUpdateSearchParams} from './use-update-search-params'
 
 export const useCheckCardExistInCurrentTeam = (): void => {
   const [teamState] = useTeamStore()
