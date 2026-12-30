@@ -82,14 +82,30 @@ All participants in a room see the exact same placement of environment objects (
 ## Project Structure
 
 ```text
-src/
-├── app/                  # Next.js App Router, pages, providers, API routes
+├── app/                      # Next.js App Router: (landing), (protected)/cards, auth, API routes
 ├── components/
-│   ├── 3d/               # R3F scene, characters (BaseCharacter, CoopPlayerMesh), models, physics
-│   └── ui/               # Chat interface, settings, cards, modals
-├── stores/               # MobX stores (CoopStore, scene state, UI state)
-├── hooks/                # Custom hooks for 3D animations, interpolation, inputs, and audio
-└── lib/                  # Supabase client, Seeded PRNG, math and physics utilities
+│   ├── scene/                # 3D engine (R3F + Rapier)
+│   │   ├── core/             # Canvas, BaseScene, lighting, terrain utils, main sequence
+│   │   ├── entities/         # BaseCharacter, characters (human, bunny), vehicles (car, sleigh)
+│   │   ├── environments/     # Seasonal worlds (autumn, winter, summer, spring) & custom shaders
+│   │   ├── canopy/           # Procedural canopy builder, asset loader & object pool
+│   │   ├── minigames/        # Isolated 3D mini-games (tetromino)
+│   │   ├── hud/              # 2D overlays over canvas (joysticks, buttons, crosshair, info logger)
+│   │   └── utils/            # 3D helpers, model actions, procedural textures
+│   ├── coop/                 # Real-time multiplayer sync (CoopStore, CoopPlayerMesh, CoopEntities)
+│   ├── cards/                # Cards workspace, checklists, card info & seasonal previews
+│   ├── chat/                 # Live room chat & emoji reactions
+│   ├── team/                 # Team management & member permissions
+│   ├── landing/              # Landing page, animations & auth flows (email login, captcha)
+│   ├── ui/                   # Reusable UI system
+│   │   ├── layout/           # Navbar, resizable drawers, theme switcher, parallax containers
+│   │   ├── feedback/         # Loaders (3D & SVG), modals, custom scrollbars
+│   │   └── primitives/       # DaisyUI base wrappers
+│   └── global-provider/      # Root MobX GlobalStore & context provider
+├── hooks/                    # Shared React hooks (input, resize, AFK tracker, Supabase fetch)
+├── utils/                    # MobX helpers (makeAutoPersist), Supabase types, math/array utilities
+├── scss/                     # Global styles, Tailwind & DaisyUI overrides
+└── public/                   # 3D models (.glb), PBR textures, fonts & static assets
 ```
 
 ---
