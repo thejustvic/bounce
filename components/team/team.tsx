@@ -1,12 +1,12 @@
-import {Loader} from '@/components/common/loader'
 import tw from '@/components/common/tw-styled-components'
+import {Loader} from '@ui/feedback/loader'
 import {observer} from 'mobx-react-lite'
 
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {IconSquareRoundedPlus} from '@tabler/icons-react'
 import {Button} from '@ui/primitives/button'
 import type {MouseEvent} from 'react'
-import {SimpleScrollbar} from '../common/simple-scrollbar'
+import {SimpleScrollbar} from '../ui/feedback/simple-scrollbar'
 import {useTeamMemberHandlers} from './team-member-handlers'
 import {useTeamStore} from './team-store'
 

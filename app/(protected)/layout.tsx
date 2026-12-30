@@ -2,10 +2,10 @@ import CardChecklistProvider from '@/components/cards/card-checklist/card-checkl
 import CardInfoProvider from '@/components/cards/card-info/card-info-provider'
 import CardsProvider from '@/components/cards/cards'
 import ChatProvider from '@/components/chat/chat-provider'
-import {Load} from '@/components/common/load'
 import TeamProvider from '@/components/team/team-provider'
 import {getServerProfile} from '@/utils/supabase-utils/get-server-profile'
 import {getServerUser} from '@/utils/supabase-utils/get-server-user'
+import {Load} from '@ui/feedback/loader/load'
 import {Suspense} from 'react'
 
 import {ModalCardCreate} from '@/components/cards/modal-card/modal-card-create'

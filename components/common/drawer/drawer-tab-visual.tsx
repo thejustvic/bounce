@@ -11,7 +11,7 @@ import dynamic from 'next/dynamic'
 import {useEffect} from 'react'
 
 import {useOpenVisualModal} from '@scene/hud/above-canvas-buttons'
-import {Loader} from '../loader'
+import {Loader} from '@ui/feedback/loader'
 import {TwTab} from './drawer-tabs'
 
 const CardVisual = dynamic(

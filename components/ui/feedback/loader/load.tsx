@@ -1,5 +1,5 @@
 import tw from '@/components/common/tw-styled-components'
-import {Loader} from './loader'
+import {Loader} from '@ui/feedback/loader'
 
 const TwLoad = tw.div<{$center?: boolean}>`
   mt-8

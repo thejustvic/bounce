@@ -2,11 +2,11 @@
 
 import {useCardHandlers} from '@/components/cards/cards-handlers'
 import {useSetFocusAfterTransitionEnd} from '@/components/cards/modal-card/use-set-focus-after-transitionend'
-import {Modal} from '@/components/common/modal'
 import tw from '@/components/common/tw-styled-components'
 import {useBoolean} from '@/hooks/use-boolean'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {getSearchParam} from '@/utils/nextjs-utils/getSearchParam'
+import {Modal} from '@ui/feedback/modal'
 import {Button} from '@ui/primitives/button'
 import {Form} from '@ui/primitives/form'
 import {Textarea} from '@ui/primitives/textarea'

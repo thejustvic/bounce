@@ -2,7 +2,7 @@ import 'server-only'
 
 import {AllTabs} from '@/components/common/drawer/drawer-tabs'
 import {DrawerWrapper} from '@/components/common/drawer/drawer-wrapper'
-import {Load} from '@/components/common/load'
+import {Load} from '@ui/feedback/loader/load'
 
 import {Suspense} from 'react'
 

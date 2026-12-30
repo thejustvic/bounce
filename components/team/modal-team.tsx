@@ -1,8 +1,8 @@
 'use client'
 
-import {Modal} from '@/components/common/modal'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {getSearchParam} from '@/utils/nextjs-utils/getSearchParam'
+import {Modal} from '@ui/feedback/modal'
 import {observer} from 'mobx-react-lite'
 import {useCallback} from 'react'
 import {Team} from './team'

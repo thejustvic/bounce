@@ -5,7 +5,7 @@ import {observer} from 'mobx-react-lite'
 import {useEffect} from 'react'
 import {isMobile} from 'react-device-detect'
 import {CardsList} from '../cards/cards-list'
-import {SimpleScrollbar} from './simple-scrollbar'
+import {SimpleScrollbar} from '../ui/feedback/simple-scrollbar'
 
 const bouncevikGradient =
   'bg-linear-to-b from-[#0057b7]/10 via-[#2e7d32]/10 to-[#ffdd00]/10'

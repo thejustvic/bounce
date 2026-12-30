@@ -2,7 +2,6 @@ import {useCardChecklistStore} from '@/components/cards/card-checklist/card-chec
 import {CheckboxComponent} from '@/components/cards/card-checklist/checklist/checkbox/checkbox'
 import {Checkbox} from '@/components/cards/card-checklist/checklist/types'
 import {getSearchCard} from '@/components/cards/get-search-card'
-import {SimpleScrollbar} from '@/components/common/simple-scrollbar'
 import tw from '@/components/common/tw-styled-components'
 import {useBoolean} from '@/hooks/use-boolean'
 import {
@@ -28,11 +27,12 @@ import {
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import {CSS} from '@dnd-kit/utilities'
+import {SimpleScrollbar} from '@ui/feedback/simple-scrollbar'
 import {observer} from 'mobx-react-lite'
 import {createPortal} from 'react-dom'
 
-import {Loader} from '@/components/common/loader'
 import {useGlobalStore} from '@/components/global-provider/global-store'
+import {Loader} from '@ui/feedback/loader'
 import {useCheckboxDragHandlers} from './checkbox/checkbox-drag-handlers'
 
 export const Checklist = () => {

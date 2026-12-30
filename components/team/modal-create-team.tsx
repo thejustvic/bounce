@@ -1,10 +1,10 @@
 'use client'
 
 import {useSetFocusAfterTransitionEnd} from '@/components/cards/modal-card/use-set-focus-after-transitionend'
-import {Modal} from '@/components/common/modal'
 import {useUpdateSearchParams} from '@/hooks/use-update-search-params'
 import {getSearchParam} from '@/utils/nextjs-utils/getSearchParam'
 import {useSupabase} from '@/utils/supabase-utils/supabase-provider'
+import {Modal} from '@ui/feedback/modal'
 import {Button} from '@ui/primitives/button'
 import {Form} from '@ui/primitives/form'
 import {Input} from '@ui/primitives/input'

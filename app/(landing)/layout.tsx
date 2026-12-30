@@ -1,4 +1,4 @@
-import {Load} from '@/components/common/load'
+import {Load} from '@ui/feedback/loader/load'
 import {Suspense} from 'react'
 
 export default async function LoginLayout({

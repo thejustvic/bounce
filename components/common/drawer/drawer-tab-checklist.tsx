@@ -7,9 +7,9 @@ import {getSearchCard} from '@/components/cards/get-search-card'
 import tw from '@/components/common/tw-styled-components'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {Tab} from '@/components/global-provider/types'
+import {Loader} from '@ui/feedback/loader'
 import {Tabs} from '@ui/primitives/tabs'
 import {observer} from 'mobx-react-lite'
-import {Loader} from '../loader'
 import {TwTab} from './drawer-tabs'
 
 export const DrawerTabChecklist = observer(() => {

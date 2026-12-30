@@ -2,7 +2,7 @@
 import {useEffect, useState} from 'react'
 
 import {JellyfishGrid} from '@scene/environments/summer/jellyfish/jellyfish-grid'
-import {Loader3D} from '../common/loader/loader-3d'
+import {Loader3D} from '@ui/feedback/loader/loader-3d'
 import {CANOPY_CONFIG, CanopyParams} from './canopy-config'
 import {CanopyScene} from './canopy-scene'
 
