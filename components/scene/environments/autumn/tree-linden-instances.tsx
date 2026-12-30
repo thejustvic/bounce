@@ -26,9 +26,9 @@ import {
   type MeshStandardMaterial
 } from 'three'
 import type {GLTF} from 'three-stdlib'
-import {Point, PositionType} from '../utils/helpers'
+import {Point, PositionType} from '../../utils/helpers'
+import {TextWithBg} from '../spring/tulip-instances'
 import {MushroomField} from './mushrooms/mushroom-field'
-import {TextWithBg} from './tulip-instances'
 import {WeatherClouds} from './weather-clouds'
 import {WeatherRain} from './weather-rain'
 

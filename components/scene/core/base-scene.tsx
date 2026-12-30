@@ -25,7 +25,7 @@ import {
 import {isMobile} from 'react-device-detect'
 
 import {Loader} from '@/components/common/loader'
-import {DualJoysticks, Vector2} from '../ui/joystick'
+import {DualJoysticks, Vector2} from '@scene/hud/joystick'
 import {pluralize} from '../utils/helpers'
 import {Canvas} from './canvas'
 import {Lighting} from './lights'

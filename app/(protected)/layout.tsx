@@ -17,7 +17,7 @@ import {ModalTeam} from '@/components/team/modal-team'
 
 import {Navbar} from '@/components/common/navbar/navbar'
 import {CoopProvider} from '@/components/coop/coop-provider'
-import {ModalVisualTab} from '@scene/ui/modal-visual'
+import {ModalVisualTab} from '@scene/hud/modal-visual'
 
 export default async function CardsLayout({
   children

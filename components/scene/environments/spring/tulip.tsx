@@ -15,9 +15,9 @@ import {easing} from 'maath'
 import {observer} from 'mobx-react-lite'
 import {Suspense, useMemo, useRef, useState} from 'react'
 import {Group} from 'three'
-import {LawnInstances} from '../components/lawn-instances'
-import {TulipInstances} from '../components/tulip-instances'
-import {Point, PositionType} from '../utils/helpers'
+import {Point, PositionType} from '../../utils/helpers'
+import {LawnInstances} from './lawn-instances'
+import {TulipInstances} from './tulip-instances'
 
 const getLawnPosition = (fieldRadius: number) => {
   const positions: PositionType[] = []

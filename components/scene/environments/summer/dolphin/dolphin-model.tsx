@@ -6,6 +6,7 @@ Files: public/dolphin.glb [59.49KB] > /dolphin.glb [22.38KB] (62%)
 */
 import {useAnimations, useGLTF} from '@react-three/drei'
 import {useGraph} from '@react-three/fiber'
+import {ActionNameDolphin} from '@scene/utils/actions-of-models'
 import {useEffect, useMemo, useRef} from 'react'
 import {
   AnimationClip,
@@ -16,7 +17,6 @@ import {
   SkinnedMesh
 } from 'three'
 import {GLTF, SkeletonUtils} from 'three-stdlib'
-import {ActionNameDolphin} from './model-helpers'
 
 interface GLTFAction extends AnimationClip {
   name: ActionNameDolphin

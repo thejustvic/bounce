@@ -7,15 +7,15 @@ import {useCheckboxHandlers} from '@/components/checklist/checkbox/checkbox-hand
 import {Checkbox} from '@/components/checklist/types'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useFrame} from '@react-three/fiber'
-import {observer} from 'mobx-react-lite'
-import {useMemo, useRef} from 'react'
-import {Group, Vector3} from 'three'
-import {JellyfishModel} from '../components/jellyfish-model'
 import {
   torusToTubeCenterRadius,
   torusTubeRadius,
   torusYScale
-} from './ocean-plankton'
+} from '@scene/environments/summer/ocean/ocean-plankton'
+import {observer} from 'mobx-react-lite'
+import {useMemo, useRef} from 'react'
+import {Group, Vector3} from 'three'
+import {JellyfishModel} from './jellyfish-model'
 
 interface ISwimmer {
   initialTheta: number

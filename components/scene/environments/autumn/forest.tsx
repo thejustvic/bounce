@@ -8,7 +8,7 @@ import {
   Vector2
 } from 'three'
 import CustomShaderMaterial from 'three-custom-shader-material'
-import {Trees} from '../components/tree-linden-instances'
+import {Trees} from './tree-linden-instances'
 
 export const Forest = () => {
   const materialRef = useRef(null)

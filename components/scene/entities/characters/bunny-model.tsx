@@ -4,6 +4,11 @@ Files: bunny.gltf [1.45MB] > bunny.glb [397.81KB] (73%)
 */
 import {useAnimations, useGLTF} from '@react-three/drei'
 import {useFrame, useGraph} from '@react-three/fiber'
+import {snowTracksManager} from '@scene/environments/winter/snow-tracks-store'
+import {
+  ActionNameBunny,
+  getNextActionBunny
+} from '@scene/utils/actions-of-models'
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {
   AnimationClip,
@@ -18,12 +23,7 @@ import {
   Vector3
 } from 'three'
 import {GLTF, SkeletonUtils} from 'three-stdlib'
-import {
-  ActionNameBunny,
-  getNextActionBunny
-} from '../../components/model-helpers'
 import {usePlayerControls} from '../../utils/helpers'
-import {snowTracksManager} from '../../winter/snow-tracks-store'
 import {ModelCharacteristics} from '../use-character-logic'
 
 // Допоміжні вектори поза компонентом (щоб не навантажувати GC)

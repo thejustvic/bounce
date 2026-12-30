@@ -1,7 +1,7 @@
 import {useFrame} from '@react-three/fiber'
 import {useRef} from 'react'
 import {Group, Matrix4, Vector3} from 'three'
-import {DolphinModel} from '../components/dolphin-model'
+import {DolphinModel} from './dolphin-model'
 
 export const DolphinScene = () => {
   return (

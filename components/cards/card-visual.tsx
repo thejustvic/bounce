@@ -11,13 +11,13 @@ import {PlayerSizeType} from './types'
 
 import {BasicScene} from '@scene/core/base-scene'
 import {BaseCharacter} from '@scene/entities/base-character'
-import {Snowfall} from '@scene/ui/base-snowfall'
-import {ConeWithSpheres} from '@scene/ui/cone'
-import {Forest} from '@scene/ui/forest'
-import {Ocean} from '@scene/ui/ocean'
-import {Snowland} from '@scene/ui/snowland'
-import {TetrominoBox} from '@scene/ui/tetromino/tetromino-box'
-import {Tulip} from '@scene/ui/tulip'
+import {Forest} from '@scene/environments/autumn/forest'
+import {Tulip} from '@scene/environments/spring/tulip'
+import {Ocean} from '@scene/environments/summer/ocean/ocean'
+import {ConeWithSpheres} from '@scene/environments/winter/cone'
+import {Snowfall} from '@scene/environments/winter/snowfall'
+import {Snowland} from '@scene/environments/winter/snowland'
+import {TetrominoBox} from '@scene/minigames/tetromino/tetromino-box'
 
 type Vector2 = {x: number; y: number}
 

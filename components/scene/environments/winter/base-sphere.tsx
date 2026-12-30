@@ -5,7 +5,7 @@ import {useFrame} from '@react-three/fiber'
 import {easing} from 'maath'
 import {useEffect, useMemo, useRef} from 'react'
 import {CanvasTexture, Group, RepeatWrapping} from 'three'
-import {createTextTexture} from '../utils/create-text-texture'
+import {createTextTexture} from '../../utils/create-text-texture'
 
 interface BaseBoxProps {
   shouldShrink: boolean

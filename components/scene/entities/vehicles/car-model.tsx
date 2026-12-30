@@ -2,6 +2,7 @@
 import {useGLTF} from '@react-three/drei'
 import {useFrame, useGraph} from '@react-three/fiber'
 import {useRapier} from '@react-three/rapier'
+import {snowTracksManager} from '@scene/environments/winter/snow-tracks-store'
 import {useEffect, useLayoutEffect, useMemo, useRef} from 'react'
 import {
   Color,
@@ -12,7 +13,6 @@ import {
   Vector3
 } from 'three'
 import {GLTF, SkeletonUtils} from 'three-stdlib'
-import {snowTracksManager} from '../../winter/snow-tracks-store'
 import {ModelCharacteristics} from '../use-character-logic'
 
 type GLTFResult = GLTF & {

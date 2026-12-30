@@ -1,5 +1,5 @@
 import {ModelCharacteristics} from '@scene/entities/use-character-logic'
-import {MovementState} from '../utils/helpers'
+import {MovementState} from './helpers'
 
 export type ActionNameBunny =
   | 'Death'

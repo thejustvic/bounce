@@ -16,13 +16,13 @@ import {
 } from '@/components/cards/card-info/card-info-store'
 import {getSearchCard} from '@/components/cards/get-search-card'
 import {Card} from '@/components/cards/types'
-import {TreeModel} from '../components/tree-model'
 import {
   createSeededRandom,
   hashStringToSeed,
   seededRandomRange
-} from '../utils/helpers'
+} from '../../utils/helpers'
 import {BaseSphere} from './base-sphere'
+import {TreeModel} from './tree-model'
 
 type Position = [number, number, number]
 

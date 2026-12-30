@@ -4,6 +4,13 @@ Files: public/one.glb [8.11MB] > one.glb [2.43MB] (70%)
 */
 import {useAnimations, useGLTF} from '@react-three/drei'
 import {useFrame, useGraph} from '@react-three/fiber'
+import {ModelCharacteristics} from '@scene/entities/use-character-logic'
+import {snowTracksManager} from '@scene/environments/winter/snow-tracks-store'
+import {
+  ActionNameHuman,
+  getNextActionHuman
+} from '@scene/utils/actions-of-models'
+import {usePlayerControls} from '@scene/utils/helpers'
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {
   AnimationClip,
@@ -17,13 +24,6 @@ import {
   Vector3
 } from 'three'
 import {GLTF, SkeletonUtils} from 'three-stdlib'
-import {
-  ActionNameHuman,
-  getNextActionHuman
-} from '../../components/model-helpers'
-import {usePlayerControls} from '../../utils/helpers'
-import {snowTracksManager} from '../../winter/snow-tracks-store'
-import {ModelCharacteristics} from '../use-character-logic'
 
 const _aimEuler = new Euler()
 const _footPosL = new Vector3()

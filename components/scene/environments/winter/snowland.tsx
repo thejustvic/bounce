@@ -1,5 +1,10 @@
 import {useFrame, useLoader} from '@react-three/fiber'
 import {CuboidCollider, RigidBody} from '@react-three/rapier'
+import {
+  snowTracksManager,
+  TRACK_AREA_SIZE,
+  TRACK_TEX_SIZE
+} from '@scene/environments/winter/snow-tracks-store'
 import {useEffect, useMemo, useRef} from 'react'
 import {
   MathUtils,
@@ -11,11 +16,6 @@ import {
   Vector2
 } from 'three'
 import CustomShaderMaterial from 'three-custom-shader-material'
-import {
-  snowTracksManager,
-  TRACK_AREA_SIZE,
-  TRACK_TEX_SIZE
-} from '../winter/snow-tracks-store'
 
 const SNOW_LAYER_HEIGHT = 0.35 // висота пухкого шару снігу (має бути > uMaxDepth)
 const VISIBLE_WINDOW_SIZE = 36

@@ -8,10 +8,10 @@ import {useCheckboxHandlers} from '@/components/checklist/checkbox/checkbox-hand
 import {Checkbox} from '@/components/checklist/types'
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useFrame} from '@react-three/fiber'
+import {JellyfishModel} from '@scene/environments/summer/jellyfish/jellyfish-model'
 import {observer} from 'mobx-react-lite'
 import {useMemo, useRef} from 'react'
 import {Group} from 'three'
-import {JellyfishModel} from '../components/jellyfish-model'
 
 // a function that takes the number of jellyfish and the width of the roof, and returns the required depth.
 export const calculateDepthByCount = (count: number, width: number): number => {

@@ -10,7 +10,7 @@ import {
   generateNonOverlappingPoints,
   Point,
   PositionType
-} from '../../utils/helpers'
+} from '../../../utils/helpers'
 import {MushroomInstance, MushroomVariant} from './mushroom-instance'
 import {MushroomInstances} from './mushroom-instances'
 

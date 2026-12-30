@@ -20,7 +20,7 @@ import {
 } from '@scene/entities/use-character-logic'
 import {CarModel} from '@scene/entities/vehicles/car-model'
 import {SteampunkSleighXmasModel} from '@scene/entities/vehicles/steampunk-sleigh-xmas-model'
-import {Vector2} from '../ui/joystick'
+import {Vector2} from '@scene/hud/joystick'
 import {getPlayerStartPosition, usePlayerControls} from '../utils/helpers'
 
 // • a lower value (5–8) means the camera lags significantly, moving in a very "jelly-like" and smooth manner
