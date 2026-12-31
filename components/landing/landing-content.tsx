@@ -404,7 +404,7 @@ export function LandingContent({
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               {/* Репозиторій проєкту (Star on GitHub) */}
               <a
-                href="https://github.com/thejustvic/bounce"
+                href="https://github.com/thejustvic/bouncevik"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Project Repository on GitHub"
