@@ -196,7 +196,7 @@ export const DiegeticPlayerMenu = ({
 
       {/* Інтерактивна 3D-кнопка */}
       <Button3d text="Human" onClick={setHuman} position={[0, -0.6, 0]} />
-      <Button3d text="RC car" onClick={setCar} position={[0, 0.2, 0]} />
+      <Button3d text="RC Car" onClick={setCar} position={[0, 0.2, 0]} />
       <Button3d text="Bunny" onClick={setBunny} position={[0, -0.2, 0]} />
       <Button3d text="Sleigh" onClick={setSleigh} position={[0, 0.6, 0]} />
     </group>
