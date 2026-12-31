@@ -1,34 +1,46 @@
 {
-  "typescript.tsdk": "node_modules/typescript/lib",
-  "typescript.enablePromptUseWorkspaceTsdk": true,
-  "cSpell.words": [
-    "autorun",
-    "creazilla",
-    "deadzone",
-    "digitaloceanspaces",
-    "fkey",
-    "frameloop",
-    "googleusercontent",
-    "lerp",
-    "postgrest",
-    "rootscrollgutter",
-    "spacebar",
-    "Swipeable",
-    "tabler",
-    "turbopack",
-    "WASD"
+  // --- TypeScript 7 (tsgo) ---
+  "js/ts.experimental.useTsgo": true,
+  "js/ts.suggest.completeFunctionCalls": true,
+  "js/ts.preferences.autoImportFileExcludePatterns": [
+    "**/node_modules/@types/node/**",
+    "**/node_modules/lodash/**",
+    "**/node_modules/rxjs/**"
   ],
-  "eslint.problems.shortenToSingleLine": true,
-  "tailwindCSS.experimental.classRegex": [
-    
-    "(?:twMerge|twJoin)\\(([^;]*)[\\);]", "[`'\"`]([^'\"`;]*)[`'\"`]",
-    "tw`([^`]*)",
-    "tw\\..+`([^`]*)",
-    "tw\\(.*?\\).*?`([^`]*)",
-    ["Classes \\=([^;]*);", "'([^']*)'"],
-    ["Classes \\=([^;]*);", "\"([^\"]*)\""],
-    ["Classes \\=([^;]*);", "\\`([^\\`]*)\\`"]
-  ],
+  "js/ts.format.insertSpaceAfterOpeningAndBeforeClosingNonemptyBraces": false,
+  "js/ts.format.semicolons": "remove",
+
+  // --- Oxlint + Prettier (instead of ESLint) ---
+  "oxc.enable": true,
+  "oxc.lint.run": "onSave",
+  "oxc.typeAware": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[scss]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": "explicit",
+    "source.organizeImports": "explicit"
+  },
+
+  // --- Error Lens ---
+  "errorLens.enabled": true,
+  "errorLens.statusBarIconsEnabled": true,
+
+  // --- Tailwind CSS and SCSS ---
+  "css.lint.unknownAtRules": "ignore",
+  "scss.lint.unknownAtRules": "ignore",
+  "tailwindCSS.experimental.configFile": "scss/app.scss",
+  "tailwindCSS.includeLanguages": {
+    "typescript": "javascript",
+    "typescriptreact": "html"
+  },
   "tailwindCSS.classAttributes": [
     "class",
     "className",
@@ -36,4 +48,40 @@
     "class:list",
     ".*ClassName.*"
   ],
+  "tailwindCSS.classFunctions": ["twMerge", "twJoin"],
+  "tailwindCSS.experimental.classRegex": [
+    ["Classes\\s*=\\s*([^;]*);", "['\"`]([^'\"`]*)['\"`]"],
+    "tw\\.[a-z0-9]+`([^`]*)`",
+    "tw\\([^)]*\\)`([^`]*)`"
+  ],
+
+  // --- Combined file and search exclusions (speeds up indexing) ---
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/node_modules/**": true,
+    "**/.next/**": true,
+    "**/dist/**": true,
+    "**/build/**": true,
+    "**/database/**": true,
+    "**/supabase/.temp/**": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/build": true,
+    "**/.next": true
+  },
+  "files.exclude": {
+    ".idea": true,
+    ".log": true,
+    "**/.DS_Store": true,
+    "**/.git": true,
+    "**/dist": true,
+    "**/node_modules": true,
+    "database": true,
+    "target": true
+  },
+
+  "vscode-pets.theme": "library"
 }

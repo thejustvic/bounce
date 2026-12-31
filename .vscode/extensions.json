@@ -1,0 +1,14 @@
+{
+  "recommendations": [
+    // Linting & Formatting (Oxlint + Prettier)
+    "oxc.oxc-vscode",
+    "esbenp.prettier-vscode",
+
+    // Styling (Tailwind CSS)
+    "bradlc.vscode-tailwindcss",
+
+    // Diagnostics
+    "usernamehw.errorlens"
+  ],
+  "unwantedRecommendations": ["dbaeumer.vscode-eslint"]
+}
