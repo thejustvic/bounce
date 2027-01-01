@@ -7,13 +7,14 @@ import tw from '@ui/tw-styled-components'
 
 import {IconBrowserMaximize} from '@tabler/icons-react'
 import {observer} from 'mobx-react-lite'
-import {useCallback, useState} from 'react'
+import {useCallback, useEffect, useState} from 'react'
 import {isMobile} from 'react-device-detect'
 
 import {pluralize} from '../utils/helpers'
 
 const TwEnterButton = tw(Button)`
   absolute
+  max-w-sm
   h-14
   ml-2
   mt-2
@@ -131,6 +132,9 @@ export const AboveCanvasButtons = observer(() => {
       <TwRoomHud>
         <RoomHud />
       </TwRoomHud>
+      <TwEnergyBanner>
+        <EnergyBanner />
+      </TwEnergyBanner>
       {process.env.NODE_ENV === 'development' && (
         <>
           <CoopDebugPanel />
@@ -160,6 +164,10 @@ export const AboveCanvasButtons = observer(() => {
       <TwRoomHud>
         <RoomHud />
       </TwRoomHud>
+      <TwEnergyBanner>
+        <EnergyBanner />
+      </TwEnergyBanner>
+
       {process.env.NODE_ENV === 'development' && (
         <>
           <CoopDebugPanel />
@@ -171,6 +179,19 @@ export const AboveCanvasButtons = observer(() => {
 
 const TwRoomHud = tw.div`
   right-0
+  m-2
+  text-pretty
+  absolute
+  z-10
+  font-bold
+  text-xl
+  p-2
+  py-0
+`
+
+const TwEnergyBanner = tw.div`
+  right-0
+  bottom-0
   m-2
   text-pretty
   absolute
@@ -200,8 +221,44 @@ const GameModeInfo = observer(() => {
 })
 
 export const RoomHud = observer(() => {
+  const [globalState] = useGlobalStore()
   const [coopState, coopStore] = useCoopStore()
   const {isConnected, totalCount, players, activeGames} = coopStore.roomSummary
+
+  const getEnergyColor = (percent = 100) => {
+    if (percent <= 10) {
+      return 'text-error'
+    }
+    if (percent <= 30) {
+      return 'text-warning'
+    }
+    return 'text-success'
+  }
+
+  const getQuotaTooltip = (
+    player: {
+      name: string
+      isMe?: boolean
+      isSynced?: boolean
+      isAfk?: boolean
+      quotaPercent?: number
+    },
+    isSpectating: boolean
+  ) => {
+    const status = !player.isSynced
+      ? 'offline'
+      : isSpectating
+        ? 'spectating'
+        : player.isAfk
+          ? 'afk'
+          : 'online'
+    const percent = player.quotaPercent ?? 0
+
+    if (player.isMe) {
+      return `Status: ${status} • Sync energy: ${percent}% (click yellow button to recharge at 0%)`
+    }
+    return `Status: ${status} • Sync energy: ${percent}%`
+  }
 
   if (!coopState.isOnline) {
     return (
@@ -223,7 +280,7 @@ export const RoomHud = observer(() => {
 
   return (
     <div className="dropdown dropdown-end pointer-events-auto">
-      {/* Кнопка-плашка зверху */}
+      {/* button/panel at the top */}
       <div
         tabIndex={0}
         role="button"
@@ -233,18 +290,9 @@ export const RoomHud = observer(() => {
           className={`${coopState.isConnected ? 'status status-success' : 'status status-error'}`}
         />
         <span>grove street: {totalCount}</span>
-        {coopState.isSessionLimitReached && (
-          <button
-            type="button"
-            onClick={coopStore.resetSessionBroadcastLimit}
-            className="btn btn-warning btn-xs gap-1 shadow-md"
-          >
-            Sync paused (session limit) — Click to resume
-          </button>
-        )}
       </div>
 
-      {/* Випадаючий список учасників */}
+      {/* drop-down list of participants */}
       <div
         tabIndex={0}
         className="dropdown-content card card-compact p-2 bg-base-100/95 backdrop-blur z-50 mt-2 w-64 shadow-xl border border-base-300"
@@ -252,10 +300,18 @@ export const RoomHud = observer(() => {
         <div className="card-body gap-1 p-1">
           <ul className="flex flex-col gap-1.5">
             {players.map(player => {
-              // Перевіряємо, чи тримає гравець зараз якусь гру
+              // checking whether the player is currently holding a game
               const isPlayingBox = activeGames.some(
                 g => g.ownerId === player.userId
               )
+
+              const isPlayerOnPause = player.isMe
+                ? globalState.is3DSceneLocked
+                : player.isOnPause
+
+              const isSpectating = player.isMe
+                ? coopState.isSessionLimitReached
+                : (player.quotaPercent ?? 100) === 0
 
               return (
                 <li
@@ -263,27 +319,68 @@ export const RoomHud = observer(() => {
                   className="flex items-center justify-between text-sm py-1 px-2 rounded-lg bg-base-200/50"
                 >
                   <div className="flex items-center gap-2 truncate">
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        !player.isSynced
-                          ? 'bg-warning animate-pulse'
-                          : player.isAfk
-                            ? 'bg-primary animate-pulse'
-                            : 'bg-success'
-                      }`}
-                    />
-                    <span className="truncate font-medium">
-                      {player.name}
-                      {player.isMe && ' (you)'}
-                    </span>
+                    <div
+                      className="relative inline-grid place-items-center"
+                      title={getQuotaTooltip(player, isSpectating)}
+                    >
+                      {/* background contrast track (100%) */}
+                      <div
+                        className="radial-progress text-base-content/20 col-start-1 row-start-1"
+                        style={
+                          {
+                            '--value': 100,
+                            '--size': '1.15rem',
+                            '--thickness': '2px'
+                          } as React.CSSProperties
+                        }
+                      />
+
+                      {/* active quota progress */}
+                      <div
+                        className={`radial-progress col-start-1 row-start-1 transition-colors duration-300 ${getEnergyColor(player.quotaPercent)}`}
+                        style={
+                          {
+                            '--value': player.quotaPercent ?? 0,
+                            '--size': '1.15rem',
+                            '--thickness': '2px'
+                          } as React.CSSProperties
+                        }
+                        role="progressbar"
+                      />
+
+                      {/* status indicator (online / afk / offline) is perfectly centered */}
+                      <span
+                        className={`col-start-1 row-start-1 w-2 h-2 rounded-full ${
+                          !player.isSynced
+                            ? 'bg-warning animate-pulse'
+                            : isSpectating
+                              ? 'bg-orange-400 animate-pulse'
+                              : player.isAfk
+                                ? 'bg-primary animate-pulse'
+                                : 'bg-success'
+                        }`}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="truncate font-medium">
+                        {player.name}
+                        {player.isMe && ' (you)'}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Бейдж ролі / статусу */}
-                  {isPlayingBox && (
-                    <span className="badge badge-xs badge-primary">
-                      playing
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5 ml-auto shrink-0">
+                    {isPlayerOnPause && (
+                      <span className="badge badge-error badge-outline badge-xs text-[10px]">
+                        on pause
+                      </span>
+                    )}
+                    {isPlayingBox && (
+                      <span className="badge badge-info badge-outline badge-xs text-[10px]">
+                        playing
+                      </span>
+                    )}
+                  </div>
                 </li>
               )
             })}
@@ -292,6 +389,51 @@ export const RoomHud = observer(() => {
       </div>
     </div>
   )
+})
+
+const EnergyBanner = observer(() => {
+  const [coopState, coopStore] = useCoopStore()
+  const [isLowEnergyDismissed, setIsLowEnergyDismissed] = useState(false)
+
+  // reset the close flag if the energy is restored (for example, after AFK or clicking on the ring)
+  useEffect(() => {
+    if (coopStore.myQuotaPercent > 20 && isLowEnergyDismissed) {
+      setIsLowEnergyDismissed(false)
+    }
+  }, [coopStore.myQuotaPercent, isLowEnergyDismissed])
+
+  if (coopState.isSessionLimitReached) {
+    return (
+      <button
+        type="button"
+        onClick={coopStore.resetSessionBroadcastLimit}
+        className="btn btn-warning btn-xs gap-1.5 shadow-lg"
+      >
+        Out of sync energy (0%) — Click to recharge
+      </button>
+    )
+  }
+
+  if (coopStore.myQuotaPercent <= 20 && !isLowEnergyDismissed) {
+    return (
+      <div className="badge badge-warning badge-outline bg-base-100/80 backdrop-blur-sm text-xs py-2.5 px-3 shadow gap-2">
+        <span>
+          {`Sync energy low (${coopStore.myQuotaPercent}%) — movement sync will pause at 0%`}
+        </span>
+        <button
+          type="button"
+          onClick={e => {
+            e.stopPropagation()
+            setIsLowEnergyDismissed(true)
+          }}
+          className="btn btn-ghost btn-xs btn-circle h-4 w-4 min-h-0 text-[10px]"
+          aria-label="Dismiss warning"
+        >
+          ✕
+        </button>
+      </div>
+    )
+  }
 })
 
 export const CoopDebugPanel = observer(function CoopDebugPanel() {
@@ -309,7 +451,10 @@ export const CoopDebugPanel = observer(function CoopDebugPanel() {
       id: p.userId,
       name: p.name,
       isMe: p.isMe,
-      isSynced: p.isSynced
+      isSynced: p.isSynced,
+      isAfk: p.isAfk,
+      isOnPause: p.isOnPause,
+      quotaPercent: p.quotaPercent
     })),
     userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'ssr'
   }
@@ -323,27 +468,21 @@ export const CoopDebugPanel = observer(function CoopDebugPanel() {
   }
 
   return (
-    <div
-      className={`
-                  p-1
-                  mt-2
-                  text-pretty
-                  absolute
-                  z-10
-                  font-bold
-                  py-0 top-10 right-3 font-mono text-xs`}
-    >
+    <div className="p-1 mt-2 text-pretty absolute z-10 font-bold py-0 bottom-1.5 font-mono text-xs">
       <button
         type="button"
         onClick={() => setIsOpen(prev => !prev)}
         className="rounded border border-white/20 bg-black/70 px-2.5 py-1 text-white/80 backdrop-blur-sm hover:bg-black/90"
       >
-        {isOpen ? '✕ Close Debug' : `⚙ Net: ${coopState.debugInfo.status}`}
-        <div>
-          Traffic: {coopState.debugInfo.sessionBroadcasts} /{' '}
-          {coopState.debugInfo.sessionBroadcastLimit} (
-          {coopState.debugInfo.currentHz} Hz)
-        </div>
+        {isOpen ? (
+          '✕ Close Debug'
+        ) : (
+          <div>
+            Traffic: {coopState.debugInfo.sessionBroadcasts} /{' '}
+            {coopState.debugInfo.sessionBroadcastLimit} (
+            {coopState.debugInfo.currentHz} Hz)
+          </div>
+        )}
       </button>
 
       {isOpen && (

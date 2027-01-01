@@ -41,6 +41,7 @@ export const CoopPlayerMesh = observer(({player}: {player: CoopPlayer}) => {
   const [, coopStore] = useCoopStore()
   const groupRef = useRef<Group>(null)
   const nameTagGroupRef = useRef<Group>(null)
+  const spectatorGroupRef = useRef<Group>(null)
   const lockGroupRef = useRef<Group>(null)
   const afkGroupRef = useRef<Group>(null)
   const {camera} = useThree()
@@ -88,14 +89,34 @@ export const CoopPlayerMesh = observer(({player}: {player: CoopPlayer}) => {
       nameTagGroupRef.current.lookAt(camera.position)
     }
 
-    // toggling the visibility of a 3D menu badge without a React re-render
+    const showSpectating = Boolean(live.isSpectating)
+    const showLock = Boolean(live.is3DSceneLocked)
+    const showAfk = Boolean(live.isAfk)
+
+    if (spectatorGroupRef.current) {
+      spectatorGroupRef.current.visible = showSpectating
+    }
     if (lockGroupRef.current) {
-      lockGroupRef.current.visible = live.is3DSceneLocked
+      lockGroupRef.current.visible = showLock
+    }
+    if (afkGroupRef.current) {
+      afkGroupRef.current.visible = showAfk
     }
 
-    // toggling the visibility of a 3D menu badge without a React re-render
-    if (afkGroupRef.current) {
-      afkGroupRef.current.visible = live.isAfk
+    // dynamically arrange active tiles from bottom to top, without any empty gaps
+    let stackY = 0.45 // starting height above the nickname
+    const stepY = 0.55 // spacing between inscriptions
+
+    if (showSpectating && spectatorGroupRef.current) {
+      spectatorGroupRef.current.position.y = stackY
+      stackY += stepY
+    }
+    if (showLock && lockGroupRef.current) {
+      lockGroupRef.current.position.y = stackY
+      stackY += stepY
+    }
+    if (showAfk && afkGroupRef.current) {
+      afkGroupRef.current.position.y = stackY
     }
 
     targetPos.set(...live.position)
@@ -171,12 +192,16 @@ export const CoopPlayerMesh = observer(({player}: {player: CoopPlayer}) => {
         ref={nameTagGroupRef}
         position={[0, getNameTagHeight(player.playerSize), 0]}
       >
-        {/* 3D indicator when the player is afk */}
-        <group ref={afkGroupRef} position={[0, 1, 0]} visible={false}>
+        <group ref={afkGroupRef} position={[0, 1.3, 0]} visible={false}>
           <Loader3D text="afk" position={[0, 0, 0]} color={'purple'} />
         </group>
-        <group ref={lockGroupRef} position={[0, 0.5, 0]} visible={false}>
+
+        <group ref={lockGroupRef} position={[0, 0.9, 0]} visible={false}>
           <Loader3D text="on pause" position={[0, 0, 0]} color={'red'} />
+        </group>
+
+        <group ref={spectatorGroupRef} position={[0, 0.5, 0]} visible={false}>
+          <Loader3D text="spectating" position={[0, 0, 0]} color={'orange'} />
         </group>
 
         <Center key={player.name}>

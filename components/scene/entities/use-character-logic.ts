@@ -59,6 +59,7 @@ interface CharacterLogicProps {
   }
   characteristics: {
     is3DSceneLocked: boolean
+    isSpectatorMode?: boolean // coopState.isSessionLimitReached
     smoothnessFactor: number
     isThirdPersonView: boolean
     speed: number
@@ -97,6 +98,7 @@ export const useCharacterLogic = (
   const {moveData, lookData} = movement
   const {
     is3DSceneLocked,
+    isSpectatorMode,
     smoothnessFactor,
     isThirdPersonView,
     speed,
@@ -107,7 +109,7 @@ export const useCharacterLogic = (
   } = characteristics
   const isVehicle = playerSize === 'car' || playerSize === 'sleigh'
   const {updateEngineSound} = useCarEngineSound(
-    playerSize === 'car' && !is3DSceneLocked
+    playerSize === 'car' && !is3DSceneLocked && !isSpectatorMode
   )
   const controls = usePlayerControls({is3DSceneLocked})
   const {camera} = useThree()
@@ -121,6 +123,7 @@ export const useCharacterLogic = (
   const [isJumping, setIsJumping] = useState(false)
   const [isFalling, setIsFalling] = useState(false)
 
+  const spectatorPosRef = useRef<Vector3 | null>(null)
   const modelGroupRef = useRef<Group | null>(null)
   const isFlying = useRef(false)
   const wasFlying = useRef(false) // flight status in the last frame
@@ -313,6 +316,104 @@ export const useCharacterLogic = (
     // 'flight mode' entry detection
     if (!wasFlying.current && flyingNow) {
       body.setLinvel({x: 0, y: 0, z: 0}, true)
+    }
+
+    // === SPECTATOR MODE BRANCH (when synchronization energy = 0%) ===
+    if (isSpectatorMode) {
+      // initialize the observer camera's starting position upon entering the mode
+      // one-time full state reset upon entering observer mode
+      if (!spectatorPosRef.current) {
+        spectatorPosRef.current = camera.position.clone()
+
+        // stop the character's/vehicle's physical body
+        const curVel = body.linvel()
+        body.setLinvel({x: 0, y: Math.min(curVel.y, 0), z: 0}, true)
+        body.setAngvel({x: 0, y: 0, z: 0}, true)
+
+        // adjusting speed, steering, acceleration, and car sound
+        currentSpeed.current = 0
+        currentSteer.current = 0
+        carTelemetryRef.current = {
+          currentSpeed: 0,
+          currentSteer: 0,
+          acceleration: 0,
+          verticalSpeed: 0
+        }
+        updateEngineSound(0, false, 0)
+
+        // reset flight and jump states, as well as accumulated movement
+        isFlying.current = false
+        wasFlying.current = false
+        jumpTargetTime.current = null
+        jumpPressed.current = false
+        smoothedMobileMove.current = {x: 0, y: 0}
+        setIsJumping(false)
+        setIsFalling(false)
+        setIsPreparingJump(false)
+      }
+
+      if (!is3DSceneLocked) {
+        // 2. free look with mouse / right joystick
+        _tempEuler.setFromQuaternion(camera.quaternion, 'YXZ')
+        let deltaYaw = 0
+        let deltaPitch = 0
+
+        if (isMobile) {
+          deltaYaw = -lookData.current.x * 2 * delta
+          deltaPitch = -lookData.current.y * 2 * delta
+        } else {
+          const sensitivity = 0.001
+          deltaYaw = -lookData.current.x * sensitivity
+          deltaPitch = -lookData.current.y * sensitivity
+          const lookDecay = Math.exp(-smoothnessFactor * delta)
+          lookData.current.x *= lookDecay
+          lookData.current.y *= lookDecay
+        }
+
+        _tempEuler.y += deltaYaw
+        _tempEuler.x = Math.max(
+          MAX_PITCH_DOWN,
+          Math.min(Math.PI / 2 - PITCH_MARGIN, _tempEuler.x + deltaPitch)
+        )
+        camera.quaternion.setFromEuler(_tempEuler)
+        lastCamQuat.copy(camera.quaternion)
+
+        // 3. free camera flight (WASD + Space for up + Shift/SitDown for down)
+        const inputX = isMobile
+          ? moveData.current.x
+          : Number(controls.right) - Number(controls.left)
+        const inputZ = isMobile
+          ? -moveData.current.y
+          : Number(controls.backward) - Number(controls.forward)
+        const inputY = isMobile
+          ? 0
+          : Number(controls.jump) - Number(controls.sitDown)
+
+        v.direction.set(inputX, 0, inputZ)
+        if (v.direction.lengthSq() > 0) {
+          v.direction.normalize().applyQuaternion(camera.quaternion)
+        }
+        v.direction.y += inputY
+        if (v.direction.lengthSq() > 1) {
+          v.direction.normalize()
+        }
+
+        const spectatorSpeed = controls.shift ? 18 : 10 // acceleration on Shift
+        spectatorPosRef.current.addScaledVector(
+          v.direction,
+          spectatorSpeed * delta
+        )
+      }
+
+      camera.position.copy(spectatorPosRef.current)
+      return // finalizing the shot: body physics and camera attachment to the model are not being performed
+    }
+
+    // when exiting Spectator Mode (after energy has been restored), clear the ref
+    // so that the camera instantly returns to your character
+    if (spectatorPosRef.current) {
+      spectatorPosRef.current = null
+      isFocusInitialized.current = false
     }
 
     // === STAGE 1: Reading mouse rotation (prior to physics) ===

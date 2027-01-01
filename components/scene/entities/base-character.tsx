@@ -93,7 +93,7 @@ export const BaseCharacter = observer(
     })
 
     const {shift, sitDown, leftClick, interact} = usePlayerControls({
-      is3DSceneLocked,
+      is3DSceneLocked: is3DSceneLocked || coopState.isSessionLimitReached,
       withClickTimer: true
     })
 
@@ -146,6 +146,7 @@ export const BaseCharacter = observer(
       },
       characteristics: {
         is3DSceneLocked,
+        isSpectatorMode: coopState.isSessionLimitReached,
         smoothnessFactor,
         isThirdPersonView,
         speed,
@@ -218,6 +219,9 @@ export const BaseCharacter = observer(
     }, [hasRemotePlayers, coopState.isConnected])
 
     useFrame(({clock}) => {
+      if (coopState.isSessionLimitReached) {
+        return
+      }
       if (!rigidBodyRef.current || !coopState.isConnected) {
         return
       }
@@ -326,8 +330,7 @@ export const BaseCharacter = observer(
           isShooting: leftClick,
           isSitting: effectiveSitDown,
           isPreparingJump: characteristics.isPreparingJump,
-          is3DSceneLocked,
-          isAfk: false
+          is3DSceneLocked
         })
         lastPos.current = currentPos
         lastAimPitch.current = aimPitch

@@ -84,6 +84,8 @@ export interface CoopPlayer {
   playerSize: PlayerSizeType[number]
   isSynced?: boolean
   isAfk?: boolean
+  quotaPercent?: number // 0..100
+  isOnPause?: boolean
 }
 
 // high-frequency data (20 Hz) and actions are stored in a standard Map, without MobX reactivity
@@ -101,6 +103,7 @@ export interface LivePlayerTransform {
   isPreparingJump: boolean
   is3DSceneLocked: boolean
   isAfk: boolean
+  isSpectating: boolean
 }
 
 interface CoopState {
@@ -148,6 +151,8 @@ export class CoopStore {
 
   private sessionBroadcastCount = 0
 
+  private lastBroadcastedQuotaStep = 100 // starting at 100%
+
   // a standard Map outside of 'makeAutoObservable' — 0 re-renders when coordinates and actions are updated
   liveTransforms = new Map<string, LivePlayerTransform>()
 
@@ -163,6 +168,47 @@ export class CoopStore {
   private lastConnectArgs: ConnectArgs | null = null
   private connectWatchdogTimer: ReturnType<typeof setTimeout> | null = null
   private heartbeatInterval: ReturnType<typeof setInterval> | null = null
+
+  private getQuotaPercent = (): number => {
+    const remainingRatio =
+      1 - this.sessionBroadcastCount / MAX_SESSION_BROADCASTS
+    return Math.max(0, Math.min(100, Math.round(remainingRatio * 100)))
+  }
+
+  /**
+   * Since `this.state.debugInfo.sessionBroadcasts` is already updated
+   * reactively via `syncDebugTrafficStats`, the `myQuotaPercent` getter should
+   * rely specifically on `this.state.debugInfo` so that
+   * components wrapped in `observer(...)` can
+   * see the percentage changes on the screen.
+   */
+  get myQuotaPercent(): number {
+    const {sessionBroadcasts, sessionBroadcastLimit} = this.state.debugInfo
+    if (sessionBroadcastLimit <= 0) {
+      return 0
+    }
+    const remainingRatio = 1 - sessionBroadcasts / sessionBroadcastLimit
+    return Math.max(0, Math.min(100, Math.round(remainingRatio * 100)))
+  }
+
+  private maybeSyncQuotaStep = (): void => {
+    const percent = this.getQuotaPercent()
+    const currentStep = Math.ceil(percent / 10) * 10 // update every 10%
+
+    if (currentStep !== this.lastBroadcastedQuotaStep) {
+      this.lastBroadcastedQuotaStep = currentStep
+      if (this.state.isConnected && this.hasRemotePlayers) {
+        this.channel?.send({
+          type: 'broadcast',
+          event: 'player_action',
+          payload: {
+            userId: this.myUserId,
+            quotaPercent: currentStep
+          }
+        })
+      }
+    }
+  }
 
   private syncDebugTrafficStats = (force = false): void => {
     const now = performance.now()
@@ -209,8 +255,9 @@ export class CoopStore {
             steer: 0,
             speed: 0,
             verticalSpeed: 0,
-            is3DSceneLocked: true,
-            isAfk: true
+            is3DSceneLocked: this.lastSentState?.is3DSceneLocked ?? false,
+            isAfk: this.state.myIsAfk,
+            isSpectating: true
           }
         })
       }
@@ -218,6 +265,7 @@ export class CoopStore {
     }
 
     this.sessionBroadcastCount++
+    this.maybeSyncQuotaStep()
     this.syncDebugTrafficStats()
     this.channel.send({
       type: 'broadcast',
@@ -283,6 +331,39 @@ export class CoopStore {
     if (!this.lastSentState || !this.state.isConnected) {
       return
     }
+
+    // if currently in Spectator Mode (limit reached), send the spectator state
+    if (this.state.isSessionLimitReached) {
+      this.channel?.send({
+        type: 'broadcast',
+        event: 'player_move',
+        payload: {
+          userId: this.myUserId,
+          position: this.lastSentState.position,
+          aimPitch: this.lastSentState.aimPitch,
+          rotationY: this.lastSentState.rotationY,
+          playerSize: this.lastSentState.playerSize,
+          isFlying: false,
+          steer: 0,
+          speed: 0,
+          verticalSpeed: 0,
+          is3DSceneLocked: this.lastSentState?.is3DSceneLocked ?? false,
+          isAfk: this.state.myIsAfk,
+          isSpectating: true
+        }
+      })
+      this.channel?.send({
+        type: 'broadcast',
+        event: 'player_action',
+        payload: {
+          userId: this.myUserId,
+          quotaPercent: 0,
+          isSpectating: true
+        }
+      })
+      return
+    }
+
     const {
       position,
       aimPitch,
@@ -306,7 +387,10 @@ export class CoopStore {
       verticalSpeed,
       ...actions
     })
-    this.sendAction(actions)
+    this.sendAction({
+      ...actions,
+      quotaPercent: this.getQuotaPercent()
+    })
   }
 
   private handleOffline = (): void => {
@@ -512,6 +596,7 @@ export class CoopStore {
       isPreparingJump: false,
       is3DSceneLocked: true,
       isAfk: this.state.myIsAfk,
+      isSpectating: false,
       playerSize: initialData.playerSize
     }
 
@@ -581,7 +666,9 @@ export class CoopStore {
                   name: p.name,
                   playerSize: p.playerSize,
                   isSynced: false,
-                  isAfk: Boolean(p.isAfk ?? false)
+                  isAfk: Boolean(p.isAfk ?? false),
+                  isOnPause: Boolean(p.is3DSceneLocked ?? true),
+                  quotaPercent: p.quotaPercent ?? 100
                 }
 
                 // initialize the initial coordinates in liveTransforms
@@ -603,7 +690,10 @@ export class CoopStore {
                   is3DSceneLocked:
                     existingLive?.is3DSceneLocked ??
                     Boolean(p.is3DSceneLocked ?? true),
-                  isAfk: existingLive?.isAfk ?? Boolean(p.isAfk ?? false)
+                  isAfk: existingLive?.isAfk ?? Boolean(p.isAfk ?? false),
+                  isSpectating:
+                    existingLive?.isSpectating ??
+                    Boolean(p.isSpectating ?? false)
                 })
 
                 // fallback timer in case the join packet is delayed
@@ -691,6 +781,7 @@ export class CoopStore {
           prev.isFlying = payload.isFlying ?? prev.isFlying
           prev.is3DSceneLocked = payload.is3DSceneLocked ?? prev.is3DSceneLocked
           prev.isAfk = payload.isAfk ?? prev.isAfk
+          prev.isSpectating = payload.isSpectating ?? false
         } else {
           this.liveTransforms.set(payload.userId, {
             position: [...payload.position] as [number, number, number],
@@ -705,7 +796,8 @@ export class CoopStore {
             isSitting: false,
             isPreparingJump: false,
             is3DSceneLocked: payload.is3DSceneLocked ?? false,
-            isAfk: payload.isAfk ?? false
+            isAfk: payload.isAfk ?? false,
+            isSpectating: payload.isSpectating ?? false
           })
         }
 
@@ -715,7 +807,9 @@ export class CoopStore {
           player &&
           (player.playerSize !== payload.playerSize ||
             !player.isSynced ||
-            (payload.isAfk !== undefined && player.isAfk !== payload.isAfk))
+            (payload.isAfk !== undefined && player.isAfk !== payload.isAfk) ||
+            (payload.is3DSceneLocked !== undefined &&
+              player.isOnPause !== payload.is3DSceneLocked))
         ) {
           if (this.syncTimers[payload.userId]) {
             clearTimeout(this.syncTimers[payload.userId])
@@ -726,6 +820,9 @@ export class CoopStore {
             player.isSynced = true
             if (payload.isAfk !== undefined) {
               player.isAfk = payload.isAfk
+            }
+            if (payload.is3DSceneLocked !== undefined) {
+              player.isOnPause = payload.is3DSceneLocked
             }
           })
         }
@@ -744,7 +841,8 @@ export class CoopStore {
           isSitting: false,
           isPreparingJump: false,
           is3DSceneLocked: false,
-          isAfk: false
+          isAfk: false,
+          isSpectating: false
         }
 
         if (payload.isInteracting !== undefined) {
@@ -768,10 +866,18 @@ export class CoopStore {
         if (payload.isAfk !== undefined) {
           current.isAfk = payload.isAfk
         }
+        if (payload.isSpectating !== undefined) {
+          current.isSpectating = payload.isSpectating
+        }
 
         this.liveTransforms.set(payload.userId, current)
 
-        if (payload.isAfk !== undefined || payload.playerSize !== undefined) {
+        if (
+          payload.isAfk !== undefined ||
+          payload.playerSize !== undefined ||
+          payload.quotaPercent !== undefined ||
+          payload.is3DSceneLocked !== undefined
+        ) {
           runInAction(() => {
             const player = this.state.players[payload.userId]
             if (player) {
@@ -780,6 +886,12 @@ export class CoopStore {
               }
               if (payload.playerSize !== undefined) {
                 player.playerSize = payload.playerSize
+              }
+              if (payload.quotaPercent !== undefined) {
+                player.quotaPercent = payload.quotaPercent
+              }
+              if (payload.is3DSceneLocked !== undefined) {
+                player.isOnPause = payload.is3DSceneLocked
               }
             }
           })
@@ -891,7 +1003,9 @@ export class CoopStore {
             position: this.lastSentState?.position ?? initialData.position,
             aimPitch: this.lastSentState?.aimPitch ?? 0,
             rotationY: this.lastSentState?.rotationY ?? 0,
-            playerSize: this.lastSentState?.playerSize ?? initialData.playerSize
+            playerSize:
+              this.lastSentState?.playerSize ?? initialData.playerSize,
+            quotaPercent: this.getQuotaPercent()
           })
           this.scheduleSyncRetries()
         } else if (
@@ -912,6 +1026,7 @@ export class CoopStore {
 
   resetSessionBroadcastLimit = (): void => {
     this.sessionBroadcastCount = 0
+    this.lastBroadcastedQuotaStep = 100
     this.syncDebugTrafficStats(true)
     if (this.state.isSessionLimitReached) {
       runInAction(() => {
@@ -919,6 +1034,19 @@ export class CoopStore {
       })
       // sync the current position right away so other players can see where I am
       this.broadcastMyCurrentState()
+    }
+
+    // informing other participants in the room that my session quota has reset
+    if (this.state.isConnected && this.hasRemotePlayers) {
+      this.channel?.send({
+        type: 'broadcast',
+        event: 'player_action',
+        payload: {
+          userId: this.myUserId,
+          quotaPercent: 100,
+          isSpectating: false // instantly hides the 3D "spectating" tile
+        }
+      })
     }
   }
 
@@ -953,6 +1081,14 @@ export class CoopStore {
     is3DSceneLocked?: boolean
     isAfk?: boolean
   }): void => {
+    // if `isAfk: false` is explicitly passed to `sendTransform` (for example, during movement in `BaseCharacter`),
+    // update our own reactive status `myIsAfk` and reset the session limit
+    if (isAfk !== undefined && this.state.myIsAfk !== isAfk) {
+      runInAction(() => {
+        this.state.myIsAfk = isAfk
+      })
+    }
+
     const resolvedAfk = isAfk ?? this.state.myIsAfk
     this.lastSentState = {
       ...(this.lastSentState ?? {
@@ -961,7 +1097,8 @@ export class CoopStore {
         isSitting: false,
         isPreparingJump: false,
         is3DSceneLocked: true,
-        isAfk: resolvedAfk
+        isAfk: resolvedAfk,
+        isSpectating: false
       }),
       position,
       aimPitch,
@@ -995,7 +1132,8 @@ export class CoopStore {
       speed: round2(speed),
       verticalSpeed: round2(verticalSpeed),
       is3DSceneLocked,
-      isAfk: resolvedAfk
+      isAfk: resolvedAfk,
+      isSpectating: false // <-- явний сигнал, що ми в активному тілі
     })
   }
 
@@ -1008,23 +1146,19 @@ export class CoopStore {
     is3DSceneLocked?: boolean
     isAfk?: boolean
     playerSize?: PlayerSizeType[number]
+    quotaPercent?: number
   }): void => {
     // updating the reactive state for our custom RoomHud, even in solo mode
     if (action.isAfk !== undefined && this.state.myIsAfk !== action.isAfk) {
-      const wasAfk = this.state.myIsAfk
       runInAction(() => {
         this.state.myIsAfk = action.isAfk!
       })
-      // if a player returns from AFK, update their session packet quota
-      if (wasAfk && !action.isAfk) {
-        this.resetSessionBroadcastLimit()
-      }
     }
 
     let sizeChanged = false
     if (this.lastSentState) {
       const state = this.lastSentState
-      let changed = false
+      let changed = action.quotaPercent !== undefined // guarantees transmission upon explicit quota transfer
 
       if (
         action.isInteracting !== undefined &&
@@ -1097,12 +1231,32 @@ export class CoopStore {
         position: this.lastSentState.position,
         aimPitch: this.lastSentState.aimPitch,
         rotationY: this.lastSentState.rotationY,
-        playerSize: this.lastSentState.playerSize
+        playerSize: this.lastSentState.playerSize,
+        quotaPercent: this.getQuotaPercent()
       })
     }
 
     // do not send broadcast messages if there is no one else in the room
     if (!this.hasRemotePlayers) {
+      return
+    }
+
+    const isCriticalStatusChange =
+      action.isAfk !== undefined || action.is3DSceneLocked !== undefined
+
+    if (this.state.isSessionLimitReached && isCriticalStatusChange) {
+      // only send the change in pause/AFK status so that other players can see the current state
+      this.channel?.send({
+        type: 'broadcast',
+        event: 'player_action',
+        payload: {
+          userId: this.myUserId,
+          ...(action.isAfk !== undefined && {isAfk: action.isAfk}),
+          ...(action.is3DSceneLocked !== undefined && {
+            is3DSceneLocked: action.is3DSceneLocked
+          })
+        }
+      })
       return
     }
 
@@ -1218,14 +1372,18 @@ export class CoopStore {
         name: this.myName,
         isMe: true,
         isSynced: true,
-        isAfk: this.state.myIsAfk
+        isAfk: this.state.myIsAfk,
+        isOnPause: Boolean(this.lastSentState?.is3DSceneLocked ?? true),
+        quotaPercent: this.myQuotaPercent
       },
       ...otherPlayers.map(p => ({
         userId: p.userId,
         name: p.name,
         isMe: false,
         isSynced: p.isSynced ?? false,
-        isAfk: Boolean(p.isAfk)
+        isAfk: Boolean(p.isAfk),
+        isOnPause: Boolean(p.isOnPause),
+        quotaPercent: p.quotaPercent ?? 100
       }))
     ]
 
@@ -1307,6 +1465,7 @@ export class CoopStore {
       this.channel = null
     }
     this.sessionBroadcastCount = 0
+    this.lastBroadcastedQuotaStep = 100
     runInAction(() => {
       this.state.debugInfo.sessionBroadcasts = 0
       this.state.debugInfo.currentHz = 0

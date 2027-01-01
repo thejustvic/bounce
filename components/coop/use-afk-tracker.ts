@@ -14,18 +14,16 @@ export function useAfkTracker(timeoutMs: number = DEFAULT_AFK_TIMEOUT_MS) {
     }
 
     let timerId: ReturnType<typeof setTimeout> | null = null
-    let isCurrentlyAfk = false
 
     const setAfk = (nextAfk: boolean) => {
-      if (isCurrentlyAfk === nextAfk) {
+      if (coopStore.state.myIsAfk === nextAfk) {
         return
       }
-      isCurrentlyAfk = nextAfk
       coopStore.sendAction({isAfk: nextAfk})
     }
 
     const resetTimer = () => {
-      if (isCurrentlyAfk) {
+      if (coopStore.state.myIsAfk) {
         setAfk(false)
       }
       if (timerId) {
@@ -47,19 +45,22 @@ export function useAfkTracker(timeoutMs: number = DEFAULT_AFK_TIMEOUT_MS) {
       }
     }
 
-    const events: (keyof WindowEventMap)[] = [
+    const windowEvents: (keyof WindowEventMap)[] = [
       'mousemove',
+      'pointermove',
       'mousedown',
+      'pointerdown',
       'keydown',
       'wheel',
       'touchstart',
-      'pointerdown'
+      'touchmove'
     ]
 
-    events.forEach(event =>
+    windowEvents.forEach(event =>
       window.addEventListener(event, resetTimer, {passive: true})
     )
     document.addEventListener('visibilitychange', handleVisibilityChange)
+    document.addEventListener('pointerlockchange', resetTimer)
 
     // Запускаємо відлік одразу після підключення
     resetTimer()
@@ -68,8 +69,11 @@ export function useAfkTracker(timeoutMs: number = DEFAULT_AFK_TIMEOUT_MS) {
       if (timerId) {
         clearTimeout(timerId)
       }
-      events.forEach(event => window.removeEventListener(event, resetTimer))
+      windowEvents.forEach(event =>
+        window.removeEventListener(event, resetTimer)
+      )
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      document.removeEventListener('pointerlockchange', resetTimer)
     }
   }, [coopState.isConnected, coopStore, timeoutMs])
 }
