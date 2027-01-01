@@ -225,6 +225,15 @@ export const RoomHud = observer(() => {
           className={`${coopState.isConnected ? 'status status-success' : 'status status-error'}`}
         />
         <span>grove street: {totalCount}</span>
+        {coopState.isSessionLimitReached && (
+          <button
+            type="button"
+            onClick={coopStore.resetSessionBroadcastLimit}
+            className="btn btn-warning btn-xs gap-1 shadow-md"
+          >
+            Sync paused (session limit) — Click to resume
+          </button>
+        )}
       </div>
 
       {/* Випадаючий список учасників */}

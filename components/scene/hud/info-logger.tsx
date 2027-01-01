@@ -1,6 +1,6 @@
 import {useGlobalStore} from '@/components/global-provider/global-store'
 import {useFrame, useThree} from '@react-three/fiber'
-import {DirectionalLight, Light, PointLight, SpotLight} from 'three'
+import type {DirectionalLight, Light, PointLight, SpotLight} from 'three'
 
 type ShadowCastingLight = DirectionalLight | SpotLight | PointLight
 

@@ -8,6 +8,8 @@ import {getPlayerStartPosition} from '@scene/utils/helpers'
 import {RealtimeChannel} from '@supabase/supabase-js'
 import {makeAutoObservable, runInAction} from 'mobx'
 
+const MAX_SESSION_BROADCASTS = 20000 // ~20–40 min of active movement per session
+
 const round2 = (n: number) => Math.round(n * 100) / 100
 const round3 = (n: number) => Math.round(n * 1000) / 1000
 
@@ -102,6 +104,7 @@ interface CoopState {
   isConnected: boolean
   isOnline: boolean
   myIsAfk: boolean
+  isSessionLimitReached: boolean
   players: Record<string, CoopPlayer>
   tetrominoGames: Record<string, TetrominoSyncPayload>
   debugInfo: CoopDebugInfo
@@ -121,6 +124,7 @@ export class CoopStore {
     isConnected: false,
     isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
     myIsAfk: false,
+    isSessionLimitReached: false,
     players: {},
     tetrominoGames: {},
     debugInfo: {
@@ -133,6 +137,8 @@ export class CoopStore {
       updatedAt: new Date().toISOString()
     }
   }
+
+  private sessionBroadcastCount = 0
 
   // a standard Map outside of 'makeAutoObservable' — 0 re-renders when coordinates and actions are updated
   liveTransforms = new Map<string, LivePlayerTransform>()
@@ -149,6 +155,46 @@ export class CoopStore {
   private lastConnectArgs: ConnectArgs | null = null
   private connectWatchdogTimer: ReturnType<typeof setTimeout> | null = null
   private heartbeatInterval: ReturnType<typeof setInterval> | null = null
+
+  private safeBroadcast = (event: string, payload: object): void => {
+    if (!this.state.isConnected || !this.channel || !this.hasRemotePlayers) {
+      return
+    }
+
+    if (this.sessionBroadcastCount >= MAX_SESSION_BROADCASTS) {
+      if (!this.state.isSessionLimitReached) {
+        runInAction(() => {
+          this.state.isSessionLimitReached = true
+        })
+        // send one final stop packet so that the running animation doesn't get stuck for friends
+        this.channel.send({
+          type: 'broadcast',
+          event: 'player_move',
+          payload: {
+            userId: this.myUserId,
+            position: this.lastSentState?.position ?? [0, 0, 0],
+            aimPitch: this.lastSentState?.aimPitch ?? 0,
+            rotationY: this.lastSentState?.rotationY ?? 0,
+            playerSize: this.lastSentState?.playerSize ?? 'human',
+            isFlying: false,
+            steer: 0,
+            speed: 0,
+            verticalSpeed: 0,
+            is3DSceneLocked: true,
+            isAfk: true
+          }
+        })
+      }
+      return
+    }
+
+    this.sessionBroadcastCount++
+    this.channel.send({
+      type: 'broadcast',
+      event,
+      payload
+    })
+  }
 
   private lastSentState:
     | (LivePlayerTransform & {
@@ -826,6 +872,17 @@ export class CoopStore {
     return () => this.disconnect()
   }
 
+  resetSessionBroadcastLimit = (): void => {
+    this.sessionBroadcastCount = 0
+    if (this.state.isSessionLimitReached) {
+      runInAction(() => {
+        this.state.isSessionLimitReached = false
+      })
+      // sync the current position right away so other players can see where I am
+      this.broadcastMyCurrentState()
+    }
+  }
+
   sendTransform = ({
     position,
     aimPitch,
@@ -888,26 +945,18 @@ export class CoopStore {
     // if you have joined a room and are standing still, the very first 'player_move' packet
     // from another player will provide their actual 'is3DSceneLocked: false' and 'speed' values,
     // instantly triggering the walking animation
-    this.channel?.send({
-      type: 'broadcast',
-      event: 'player_move',
-      payload: {
-        userId: this.myUserId,
-        position: [
-          round3(position[0]),
-          round3(position[1]),
-          round3(position[2])
-        ],
-        aimPitch: round2(aimPitch),
-        rotationY: round2(rotationY),
-        playerSize,
-        isFlying,
-        steer: round2(steer),
-        speed: round2(speed),
-        verticalSpeed: round2(verticalSpeed),
-        is3DSceneLocked,
-        isAfk: resolvedAfk
-      }
+    this.safeBroadcast('player_move', {
+      userId: this.myUserId,
+      position: [round3(position[0]), round3(position[1]), round3(position[2])],
+      aimPitch: round2(aimPitch),
+      rotationY: round2(rotationY),
+      playerSize,
+      isFlying,
+      steer: round2(steer),
+      speed: round2(speed),
+      verticalSpeed: round2(verticalSpeed),
+      is3DSceneLocked,
+      isAfk: resolvedAfk
     })
   }
 
@@ -923,9 +972,14 @@ export class CoopStore {
   }): void => {
     // updating the reactive state for our custom RoomHud, even in solo mode
     if (action.isAfk !== undefined && this.state.myIsAfk !== action.isAfk) {
+      const wasAfk = this.state.myIsAfk
       runInAction(() => {
         this.state.myIsAfk = action.isAfk!
       })
+      // if a player returns from AFK, update their session packet quota
+      if (wasAfk && !action.isAfk) {
+        this.resetSessionBroadcastLimit()
+      }
     }
 
     let sizeChanged = false
@@ -1013,11 +1067,7 @@ export class CoopStore {
       return
     }
 
-    void this.channel?.send({
-      type: 'broadcast',
-      event: 'player_action',
-      payload: {userId: this.myUserId, ...action}
-    })
+    this.safeBroadcast('player_action', {userId: this.myUserId, ...action})
   }
 
   get currentUserId(): string {
@@ -1057,11 +1107,7 @@ export class CoopStore {
       return
     }
 
-    void this.channel?.send({
-      type: 'broadcast',
-      event: 'tetromino_move',
-      payload
-    })
+    this.safeBroadcast('tetromino_move', payload)
   }
 
   sendTetrominoState = (
@@ -1098,25 +1144,17 @@ export class CoopStore {
       return
     }
 
-    void this.channel?.send({
-      type: 'broadcast',
-      event: 'tetromino_sync',
-      payload
-    })
+    this.safeBroadcast('tetromino_sync', payload)
   }
 
   broadcastRawTetrominoState = (payload: TetrominoSyncPayload): void => {
     if (!this.state.isConnected) {
       return
     }
-    this.channel?.send({
-      type: 'broadcast',
-      event: 'tetromino_sync',
-      payload: {
-        ...payload,
-        soundEvent: null, // won't settle for an outdated sound for a beginner.
-        updatedAt: Date.now()
-      }
+    this.safeBroadcast('tetromino_sync', {
+      ...payload,
+      soundEvent: null, // won't settle for an outdated sound for a beginner.
+      updatedAt: Date.now()
     })
   }
 
@@ -1229,7 +1267,9 @@ export class CoopStore {
       this.supabase.removeChannel(this.channel)
       this.channel = null
     }
+    this.sessionBroadcastCount = 0
     runInAction(() => {
+      this.state.isSessionLimitReached = false
       this.state.isConnected = false
       this.state.myIsAfk = false
       this.state.players = {}
