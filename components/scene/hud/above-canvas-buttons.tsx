@@ -131,7 +131,11 @@ export const AboveCanvasButtons = observer(() => {
       <TwRoomHud>
         <RoomHud />
       </TwRoomHud>
-      {/* <CoopDebugPanel /> */}
+      {process.env.NODE_ENV === 'development' && (
+        <>
+          <CoopDebugPanel />
+        </>
+      )}
     </>
   ) : (
     <>
@@ -156,7 +160,11 @@ export const AboveCanvasButtons = observer(() => {
       <TwRoomHud>
         <RoomHud />
       </TwRoomHud>
-      {/* <CoopDebugPanel /> */}
+      {process.env.NODE_ENV === 'development' && (
+        <>
+          <CoopDebugPanel />
+        </>
+      )}
     </>
   )
 })
@@ -316,14 +324,14 @@ export const CoopDebugPanel = observer(function CoopDebugPanel() {
 
   return (
     <div
-      className="
-  p-1
-  mt-2
-  text-pretty
-  absolute
-  z-10
-  font-bold
-  py-0 top-10 right-3 font-mono text-xs"
+      className={`
+                  p-1
+                  mt-2
+                  text-pretty
+                  absolute
+                  z-10
+                  font-bold
+                  py-0 top-10 right-3 font-mono text-xs`}
     >
       <button
         type="button"
@@ -331,6 +339,11 @@ export const CoopDebugPanel = observer(function CoopDebugPanel() {
         className="rounded border border-white/20 bg-black/70 px-2.5 py-1 text-white/80 backdrop-blur-sm hover:bg-black/90"
       >
         {isOpen ? '✕ Close Debug' : `⚙ Net: ${coopState.debugInfo.status}`}
+        <div>
+          Traffic: {coopState.debugInfo.sessionBroadcasts} /{' '}
+          {coopState.debugInfo.sessionBroadcastLimit} (
+          {coopState.debugInfo.currentHz} Hz)
+        </div>
       </button>
 
       {isOpen && (

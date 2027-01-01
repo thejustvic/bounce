@@ -20,6 +20,9 @@ export interface CoopDebugInfo {
   channelState: string | null
   error: string | null
   reconnectAttempts: number
+  sessionBroadcasts: number // number of packets sent during the session
+  sessionBroadcastLimit: number // limit (MAX_SESSION_BROADCASTS)
+  currentHz: number // current frequency (0, 8.3, 12.5, or 20)
   updatedAt: string
 }
 
@@ -134,9 +137,14 @@ export class CoopStore {
       channelState: null,
       error: null,
       reconnectAttempts: 0,
+      sessionBroadcasts: 0,
+      sessionBroadcastLimit: MAX_SESSION_BROADCASTS,
+      currentHz: 0,
       updatedAt: new Date().toISOString()
     }
   }
+
+  private lastDebugSyncTime = 0
 
   private sessionBroadcastCount = 0
 
@@ -156,6 +164,26 @@ export class CoopStore {
   private connectWatchdogTimer: ReturnType<typeof setTimeout> | null = null
   private heartbeatInterval: ReturnType<typeof setInterval> | null = null
 
+  private syncDebugTrafficStats = (force = false): void => {
+    const now = performance.now()
+    if (!force && now - this.lastDebugSyncTime < 1000) {
+      return
+    }
+    this.lastDebugSyncTime = now
+
+    const interval = this.recommendedSendInterval
+    const currentHz =
+      interval === Infinity || this.state.isSessionLimitReached
+        ? 0
+        : Number((1 / interval).toFixed(1))
+
+    runInAction(() => {
+      this.state.debugInfo.sessionBroadcasts = this.sessionBroadcastCount
+      this.state.debugInfo.currentHz = currentHz
+      this.state.debugInfo.updatedAt = new Date().toISOString()
+    })
+  }
+
   private safeBroadcast = (event: string, payload: object): void => {
     if (!this.state.isConnected || !this.channel || !this.hasRemotePlayers) {
       return
@@ -166,6 +194,7 @@ export class CoopStore {
         runInAction(() => {
           this.state.isSessionLimitReached = true
         })
+        this.syncDebugTrafficStats(true) // so that currentHz drops instantly to 0
         // send one final stop packet so that the running animation doesn't get stuck for friends
         this.channel.send({
           type: 'broadcast',
@@ -189,6 +218,7 @@ export class CoopStore {
     }
 
     this.sessionBroadcastCount++
+    this.syncDebugTrafficStats()
     this.channel.send({
       type: 'broadcast',
       event,
@@ -623,6 +653,9 @@ export class CoopStore {
 
           this.state.players = active
         })
+
+        // instantly update currentHz in debugInfo after the number of players changes
+        this.syncDebugTrafficStats(true)
       })
       .on('presence', {event: 'join'}, ({newPresences}) => {
         const someoneElseJoined = newPresences.some(
@@ -826,12 +859,17 @@ export class CoopStore {
       .subscribe(async (status, err) => {
         runInAction(() => {
           this.state.debugInfo = {
+            ...this.state.debugInfo,
             roomId,
             userId: this.myUserId,
             status,
             channelState: this.channel?.state ?? null,
             error: err ? `${err.name}: ${err.message}` : null,
             reconnectAttempts: this.reconnectAttempts,
+            sessionBroadcasts: this.sessionBroadcastCount,
+            sessionBroadcastLimit: MAX_SESSION_BROADCASTS,
+            currentHz:
+              status === 'SUBSCRIBED' ? this.state.debugInfo.currentHz : 0,
             updatedAt: new Date().toISOString()
           }
         })
@@ -874,6 +912,7 @@ export class CoopStore {
 
   resetSessionBroadcastLimit = (): void => {
     this.sessionBroadcastCount = 0
+    this.syncDebugTrafficStats(true)
     if (this.state.isSessionLimitReached) {
       runInAction(() => {
         this.state.isSessionLimitReached = false
@@ -1269,6 +1308,8 @@ export class CoopStore {
     }
     this.sessionBroadcastCount = 0
     runInAction(() => {
+      this.state.debugInfo.sessionBroadcasts = 0
+      this.state.debugInfo.currentHz = 0
       this.state.isSessionLimitReached = false
       this.state.isConnected = false
       this.state.myIsAfk = false
