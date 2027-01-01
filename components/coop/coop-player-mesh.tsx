@@ -77,6 +77,12 @@ export const CoopPlayerMesh = observer(({player}: {player: CoopPlayer}) => {
       return
     }
 
+    /* Adaptive interpolation speed based on packet frequency in the room.
+     * Accessing `coopStore.liveTransforms.size` inside non-observable `coopStore.recommendedSmoothRate` costs zero resources (an O(1) Map property read)
+     * and ensures that `smoothRate` always reflects the current number of players in the room.
+     */
+    const smoothRate = coopStore.recommendedSmoothRate
+
     // turn the entire unit (nickname + menu badge) to face the camera
     if (nameTagGroupRef.current) {
       nameTagGroupRef.current.lookAt(camera.position)
@@ -99,7 +105,7 @@ export const CoopPlayerMesh = observer(({player}: {player: CoopPlayer}) => {
       groupRef.current.position.copy(targetPos)
       groupRef.current.rotation.y = live.rotationY
     } else {
-      const smoothFactor = 1 - Math.exp(-15 * delta)
+      const smoothFactor = 1 - Math.exp(-smoothRate * delta)
       groupRef.current.position.lerp(targetPos, smoothFactor)
 
       const currentY = groupRef.current.rotation.y

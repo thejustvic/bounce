@@ -14,8 +14,6 @@ export const useRemoteCharacterCharacteristics = (
   userId: string
 ): ModelCharacteristics => {
   const [, coopStore] = useCoopStore()
-  const prevYRef = useRef(0)
-  const isInitialized = useRef(false)
 
   const dummyRigidBodyRef = useRef<RapierRigidBody | null>(null)
   const dummyMoveData = useRef({x: 0, y: 0})
@@ -58,19 +56,17 @@ export const useRemoteCharacterCharacteristics = (
     const delta = Math.min(Math.max(rawDelta, 0.001), 0.1)
     const currentY = groupRef.current.position.y
 
-    if (!isInitialized.current) {
-      prevYRef.current = currentY
-      isInitialized.current = true
-      return
-    }
-
-    prevYRef.current = currentY
+    /* Adaptive interpolation speed based on packet frequency in the room.
+     * Accessing `coopStore.liveTransforms.size` inside non-observable `coopStore.recommendedSmoothRate` costs zero resources (an O(1) Map property read)
+     * and ensures that `smoothFactor` always reflects the current number of players in the room.
+     */
+    const smoothFactor = 1 - Math.exp(-coopStore.recommendedSmoothRate * delta)
 
     // smooth velocity in network player physics (without jumps resulting from dx/dz)
     const smoothedSpeed = MathUtils.lerp(
       characteristicsRef.current.speed,
       live.speed,
-      1 - Math.exp(-15 * delta)
+      smoothFactor
     )
     characteristicsRef.current.speed = smoothedSpeed
     dummyMoveData.current.y = Math.abs(smoothedSpeed) > 0.2 ? 1 : 0
@@ -80,7 +76,7 @@ export const useRemoteCharacterCharacteristics = (
     carTelemetryRef.current.currentSteer = MathUtils.lerp(
       carTelemetryRef.current.currentSteer,
       live.steer,
-      1 - Math.exp(-15 * delta)
+      smoothFactor
     )
     carTelemetryRef.current.acceleration = (smoothedSpeed - prevSpeed) / delta
     carTelemetryRef.current.verticalSpeed = live.verticalSpeed

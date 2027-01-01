@@ -162,7 +162,8 @@ export class CoopStore {
     this.state.debugInfo.userId = userId
     makeAutoObservable(this, {
       liveTransforms: false,
-      recommendedSendInterval: false
+      recommendedSendInterval: false,
+      recommendedSmoothRate: false
     })
   }
 
@@ -1194,6 +1195,16 @@ export class CoopStore {
       return 0.08 // 12.5 Hz for 3–5 players (interpolation 1 - Math.exp(-15 * delta) will still smooth out the movement, imperceptibly to the eye)
     }
     return 0.12 // ~8 Hz for 6+ players
+  }
+  get recommendedSmoothRate(): number {
+    const count = this.liveTransforms.size
+    if (count <= 1) {
+      return 15
+    }
+    if (count <= 4) {
+      return 10
+    }
+    return 7.5
   }
   disconnect = (): void => {
     this.lastConnectArgs = null
