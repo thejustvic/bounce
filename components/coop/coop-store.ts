@@ -21,7 +21,7 @@ export interface CoopDebugInfo {
   updatedAt: string
 }
 
-// 1. Легкий пакет руху фігури (без board і placedCats — ~80 байтів)
+// lightweight figure movement packet (excluding `board` and `placedCats` — ~80 bytes)
 export interface TetrominoMovePayload {
   seedKey: string
   ownerId: string
@@ -33,7 +33,7 @@ export interface TetrominoMovePayload {
     pivotY: number
   }
   soundEvent?: 'rotate' | null
-  lastPressedKey?: string | null // Наприклад: 'KeyI', 'KeyJ', 'KeyK', 'KeyL', 'KeyM', 'KeyP'
+  lastPressedKey?: string | null // For example: 'KeyI', 'KeyJ', 'KeyK', 'KeyL', 'KeyM', 'KeyP'
   updatedAt: number
 }
 
@@ -49,7 +49,7 @@ export interface SyncedPlacedCat {
 
 export interface TetrominoSyncPayload {
   seedKey: string
-  ownerId: string | null // хто зараз грає (!isPaused)
+  ownerId: string | null // who is playing right now (!isPaused)
   ownerName: string | null
   placedCats: SyncedPlacedCat[]
   active: {
@@ -161,7 +161,8 @@ export class CoopStore {
     this.myName = userName
     this.state.debugInfo.userId = userId
     makeAutoObservable(this, {
-      liveTransforms: false
+      liveTransforms: false,
+      recommendedSendInterval: false
     })
   }
 
@@ -187,7 +188,7 @@ export class CoopStore {
         if (
           force ||
           hasUnsyncedPlayers ||
-          Object.keys(this.state.players).length === 0
+          !this.hasRemotePlayers // `!this.hasRemotePlayers` needed in case the `presence` -> `sync` event following a connection is delayed, or the packet is lost
         ) {
           this.channel.send({
             type: 'broadcast',
@@ -329,26 +330,26 @@ export class CoopStore {
           this.state.isConnected = false
         })
         this.releaseRemoteTetrominoLocks()
-        this.reconnectAttempts = 0 // скидаємо затримку, бо користувач щойно повернувся
+        this.reconnectAttempts = 0 // Resetting the delay because the user has just returned.
         this.triggerReconnect()
       } else {
-        // Сокет живий, але за час сну могли пропустити події — оновлюємо стан
+        // The socket is active, but events might have been missed during sleep — updating the state.
         this.scheduleSyncRetries(true)
       }
     }
   }
 
   private handlePageHide = (event: PageTransitionEvent): void => {
-    // Миттєво повідомляємо сервер, що гравець вийшов, щоб не чекати таймауту сокета
+    // immediately notify the server that the player has left, so as not to wait for a socket timeout.
     if (this.channel) {
       void this.channel.untrack()
     }
 
-    // Якщо сторінка НЕ зберігається в кеш браузера (закриття вкладки), робимо повний disconnect
+    // if the page is NOT stored in the browser cache (e.g., upon closing the tab), we perform a full disconnect.
     if (!event.persisted) {
       this.disconnect()
     } else {
-      // Якщо сторінка йде в bfcache (навігація на iOS), ставимо на паузу без втрати lastConnectArgs
+      // if the page enters the bfcache (navigation on iOS), we pause without losing `lastConnectArgs`.
       this.clearAllTimers()
       runInAction(() => {
         this.state.isConnected = false
@@ -358,7 +359,7 @@ export class CoopStore {
   }
 
   private handlePageShow = (event: PageTransitionEvent): void => {
-    // Якщо сторінка відновилася з bfcache — перепідключаємося до кімнати
+    // if the page was restored from the bfcache, reconnect to the room.
     if (event.persisted && this.lastConnectArgs && this.state.isOnline) {
       this.reconnectAttempts = 0
       this.connect(
@@ -442,14 +443,18 @@ export class CoopStore {
       this.channel = null
     }
 
-    // Якщо стався «тихий» обрив і triggerReconnect() перезапустив connect(), у this.state.players могли залишитися «привиди» гравців, які вийшли з кімнати саме під час вашого розриву
+    /**
+     * if a "silent" disconnection occurred and `triggerReconnect()` restarted `connect()`,
+     * `this.state.players` might still contain "ghosts" of players
+     * who left the room precisely while you were disconnected.
+     */
     this.liveTransforms.clear()
 
     this.channel = this.supabase.channel(`coop:${roomId}`, {
       config: {presence: {key: this.myUserId}}
     })
 
-    // 1. Страховка, якщо .subscribe() завис і не відповів за 7 секунд
+    // a safeguard in case .subscribe() hangs and fails to respond within 7 seconds
     if (this.connectWatchdogTimer) {
       clearTimeout(this.connectWatchdogTimer)
     }
@@ -459,7 +464,7 @@ export class CoopStore {
       }
     }, 7000)
 
-    // 2. Перевірка реального стану сокета раз на 10 секунд («тихий» обрив)
+    // checking the actual state of the socket once every 10 seconds ("silent" disconnection)
     if (this.heartbeatInterval) {
       clearInterval(this.heartbeatInterval)
     }
@@ -539,7 +544,7 @@ export class CoopStore {
             }
           }
 
-          // звільняємо коробку, якщо її власник вийшов із кімнати
+          // clear the box if its owner has left the room.
           for (const key in this.state.tetrominoGames) {
             const game = this.state.tetrominoGames[key]
             if (
@@ -707,7 +712,7 @@ export class CoopStore {
         }
         runInAction(() => {
           const game = this.state.tetrominoGames[move.seedKey]
-          // Приймаємо рух тільки від поточного власника коробки і для тієї ж активної фігури
+          // We accept movement only from the current owner of the box and for the same active piece.
           if (
             game &&
             game.ownerId === move.ownerId &&
@@ -718,7 +723,7 @@ export class CoopStore {
               active: move.active,
               soundEvent: move.soundEvent ?? null,
               lastPressedKey: move.lastPressedKey ?? null,
-              updatedAt: Date.now() // фіксуємо локальний час отримання
+              updatedAt: Date.now() // record the local time of receipt
             }
           }
         })
@@ -738,8 +743,8 @@ export class CoopStore {
             current.ownerId === this.myUserId &&
             incoming.ownerId !== null
           ) {
-            // Якщо ми вже тримаємо коробку, а хтось намагається її перехопити —
-            // вирішуємо конфлікт детерміновано за userId, без залежності від годинника
+            // if we are already holding the box, and someone else tries to take it —
+            // we resolve the conflict deterministically based on userId, without relying on the clock
             if (this.myUserId < incoming.ownerId) {
               shouldReassertOwnership = current
               return
@@ -766,7 +771,7 @@ export class CoopStore {
           return
         }
 
-        // Відповідає активний власник або будь-хто, хто має збережену дошку на паузі
+        // The active owner or anyone who has a saved board on pause responds.
         if (game.ownerId === this.myUserId || game.ownerId === null) {
           this.broadcastRawTetrominoState(game)
         }
@@ -915,7 +920,7 @@ export class CoopStore {
     isAfk?: boolean
     playerSize?: PlayerSizeType[number]
   }): void => {
-    // Оновлюємо реактивний стан для власного RoomHud
+    // updating the reactive state for our custom RoomHud, even in solo mode
     if (action.isAfk !== undefined && this.state.myIsAfk !== action.isAfk) {
       runInAction(() => {
         this.state.myIsAfk = action.isAfk!
@@ -986,13 +991,9 @@ export class CoopStore {
     if (!this.state.isConnected) {
       return
     }
-    this.channel?.send({
-      type: 'broadcast',
-      event: 'player_action',
-      payload: {userId: this.myUserId, ...action}
-    })
 
-    // Оновлюємо presence при зміні моделі, щоб нові учасники кімнати бачили актуальний розмір
+    // update presence when the model changes, even in solo mode,
+    // so that the next player loads the correct model immediately upon joining
     if (sizeChanged && this.lastSentState) {
       void this.channel?.track({
         userId: this.myUserId,
@@ -1005,6 +1006,17 @@ export class CoopStore {
         playerSize: this.lastSentState.playerSize
       })
     }
+
+    // do not send broadcast messages if there is no one else in the room
+    if (!this.hasRemotePlayers) {
+      return
+    }
+
+    void this.channel?.send({
+      type: 'broadcast',
+      event: 'player_action',
+      payload: {userId: this.myUserId, ...action}
+    })
   }
 
   get currentUserId(): string {
@@ -1034,17 +1046,17 @@ export class CoopStore {
       updatedAt: Date.now()
     }
 
-    // Оновлюємо локальний кеш без тригера реактивності MobX для самого хоста
+    // Updating the local cache without triggering MobX reactivity for the host itself
     if (existing) {
       existing.active = payload.active
       existing.updatedAt = payload.updatedAt
     }
 
-    if (!this.state.isConnected) {
+    if (!this.state.isConnected || !this.hasRemotePlayers) {
       return
     }
 
-    this.channel?.send({
+    void this.channel?.send({
       type: 'broadcast',
       event: 'tetromino_move',
       payload
@@ -1058,7 +1070,7 @@ export class CoopStore {
   ): void => {
     const existing = this.state.tetrominoGames[data.seedKey]
 
-    // Забороняємо перезапис, якщо коробку вже тримає інший гравець
+    // Overwriting is prohibited if another player is already holding the box.
     if (existing?.ownerId && existing.ownerId !== this.myUserId) {
       return
     }
@@ -1072,7 +1084,7 @@ export class CoopStore {
       updatedAt: Date.now()
     }
 
-    // Обов'язково через runInAction при створенні запису або зміні власника
+    // Must be done via `runInAction` when creating a record or changing the owner.
     if (!existing || existing.ownerId !== nextOwnerId) {
       runInAction(() => {
         this.state.tetrominoGames[data.seedKey] = payload
@@ -1081,11 +1093,11 @@ export class CoopStore {
       this.state.tetrominoGames[data.seedKey] = payload
     }
 
-    if (!this.state.isConnected) {
+    if (!this.state.isConnected || !this.hasRemotePlayers) {
       return
     }
 
-    this.channel?.send({
+    void this.channel?.send({
       type: 'broadcast',
       event: 'tetromino_sync',
       payload
@@ -1101,7 +1113,7 @@ export class CoopStore {
       event: 'tetromino_sync',
       payload: {
         ...payload,
-        soundEvent: null, // Не програємо старий звук для новачка
+        soundEvent: null, // won't settle for an outdated sound for a beginner.
         updatedAt: Date.now()
       }
     })
@@ -1121,7 +1133,7 @@ export class CoopStore {
   get roomSummary() {
     const otherPlayers = Object.values(this.state.players)
 
-    // Об'єднуємо поточного гравця та інших учасників
+    // Bringing together the current player and other participants
     const allPlayers = [
       {
         userId: this.myUserId,
@@ -1139,7 +1151,7 @@ export class CoopStore {
       }))
     ]
 
-    // Визначаємо, хто зараз грає в коробку (якщо є активна гра)
+    // Determine who is currently playing in the court (if a game is in progress)
     const activeGames = Object.values(this.state.tetrominoGames).filter(
       g => g.ownerId !== null
     )
@@ -1151,6 +1163,37 @@ export class CoopStore {
       players: allPlayers,
       activeGames
     }
+  }
+
+  get remotePlayersCount(): number {
+    return this.liveTransforms.size
+  }
+
+  // reactive computed: changes only when transitioning between 0 and 1+ players
+  get hasRemotePlayers(): boolean {
+    return Object.keys(this.state.players).length > 0
+  }
+
+  /**
+   *   Non-reactive O(1) getter for use inside a 60 FPS `useFrame` loop
+   *
+   *   Adaptive frequency based on the number of players in Presence:
+   *   • 2 players in the room → 0.05(20 Hz)  (maximum smoothness)
+   *   • 3–5 players → 0.08(12–15 Hz) (interpolation 1 - Math.exp(-15 * delta) will still smooth out the movement, imperceptibly to the eye)
+   *   • 6+ players → 0.12(8–10 Hz)
+   */
+  get recommendedSendInterval(): number {
+    const count = this.liveTransforms.size
+    if (count === 0) {
+      return Infinity
+    }
+    if (count === 1) {
+      return 0.05 // 20 Hz for two-player gaming (maximum smoothness)
+    }
+    if (count <= 4) {
+      return 0.08 // 12.5 Hz for 3–5 players (interpolation 1 - Math.exp(-15 * delta) will still smooth out the movement, imperceptibly to the eye)
+    }
+    return 0.12 // ~8 Hz for 6+ players
   }
   disconnect = (): void => {
     this.lastConnectArgs = null

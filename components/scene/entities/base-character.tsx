@@ -55,6 +55,8 @@ export const BaseCharacter = observer(
     const lastRotY = useRef(0)
     const lastSteer = useRef(0) // ref for the last steering angle
     const wasMovingRef = useRef(false)
+    const prevHasRemoteRef = useRef(false)
+    const hasRemotePlayers = coopStore.hasRemotePlayers
 
     const is3DSceneLocked = globalState.is3DSceneLocked
     const playerSize = globalState.playerSize
@@ -187,13 +189,47 @@ export const BaseCharacter = observer(
       playerSize
     ])
 
+    // instantly send the current position when the first player enters an empty room
+    useEffect(() => {
+      if (
+        !prevHasRemoteRef.current &&
+        hasRemotePlayers &&
+        rigidBodyRef.current &&
+        coopState.isConnected
+      ) {
+        const t = rigidBodyRef.current.translation()
+        coopStore.sendTransform({
+          position: [t.x, t.y, t.z],
+          aimPitch: lastAimPitch.current,
+          rotationY: lastRotY.current,
+          playerSize,
+          isFlying: characteristics.isFlying,
+          steer: lastSteer.current,
+          speed: 0,
+          verticalSpeed: 0,
+          isInteracting: interact,
+          isShooting: leftClick,
+          isSitting: effectiveSitDown,
+          isPreparingJump: characteristics.isPreparingJump,
+          is3DSceneLocked
+        })
+      }
+      prevHasRemoteRef.current = hasRemotePlayers
+    }, [hasRemotePlayers, coopState.isConnected])
+
     useFrame(({clock}) => {
       if (!rigidBodyRef.current || !coopState.isConnected) {
         return
       }
-      // цикл відправки трансформацій раз на 50 мс
+
+      const sendInterval = coopStore.recommendedSendInterval
+      if (sendInterval === Infinity) {
+        return
+      }
+
       const now = clock.getElapsedTime()
-      if (now - lastSentTime.current < 0.05) {
+      if (now - lastSentTime.current < sendInterval) {
+        // transformation dispatch cycle occurring once every sendInterval
         return
       }
 
